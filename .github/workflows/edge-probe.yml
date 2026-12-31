@@ -1,0 +1,86 @@
+name: edge-probe
+
+# Does the free edge-tts voice work from a GitHub runner, at the pace the show settled on, and
+# does it refuse or throttle anywhere? Ten runners, ten different machines, IPs and regions, run
+# one after another (max-parallel: 1) so a block that is per-IP shows up as a block rather than
+# as ten coincidences. Every number in the summary is measured from the audio that came back.
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "edge voice"
+        default: "ar-EG-ShakirNeural"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        runner:
+          - ubuntu-22.04
+          - ubuntu-24.04
+          - ubuntu-latest
+          - windows-2022
+          - windows-2025
+          - windows-latest
+          - macos-13
+          - macos-14
+          - macos-15
+          - macos-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: deps
+        shell: bash
+        run: pip install edge-tts soundfile numpy
+
+      # A refusal is data: the probe writes probe.json either way and says which sentences failed.
+      - name: probe
+        shell: bash
+        continue-on-error: true
+        run: python scripts/edge_probe.py --out out --label "${{ matrix.runner }}" --voice "${{ inputs.voice }}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-${{ matrix.runner }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
+
+  summary:
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: probe-*
+          path: artifacts
+
+      - name: one table
+        shell: bash
+        run: |
+          python scripts/edge_probe_table.py artifacts --expect \
+            "ubuntu-22.04,ubuntu-24.04,ubuntu-latest,windows-2022,windows-2025,windows-latest,macos-13,macos-14,macos-15,macos-latest" \
+            | tee table.md
+          { echo "### edge-probe"; echo; cat table.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edge-probe-table
+          path: table.md
+          retention-days: 14
