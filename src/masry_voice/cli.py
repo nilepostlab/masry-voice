@@ -91,6 +91,14 @@ def main(argv=None):
 
     if not os.path.exists(args.script):
         p.error(f"script not found: {args.script}")
+    try:
+        with open(args.script, encoding="utf-8") as fh:
+            fh.read()
+    except UnicodeDecodeError:
+        raise SystemExit(f"masry-voice: {args.script} is not UTF-8 text "
+                         f"(a script is plain text, not a document or an audio file)")
+    except OSError as e:
+        raise SystemExit(f"masry-voice: cannot read {args.script}: {e}")
 
     voices = {"narrator": args.voice}
     for pair in filter(None, args.voice_map.split(",")):

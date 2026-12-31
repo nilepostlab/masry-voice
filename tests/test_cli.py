@@ -75,3 +75,36 @@ def test_say_help_lists_its_options():
 def test_voices_needs_an_engine_that_exists():
     out = run("voices", "--engine", "nope")
     assert out.returncode == 2
+
+
+def test_a_script_that_is_not_text_is_reported_not_traced(tmp_path):
+    path = tmp_path / "ep.txt"
+    path.write_bytes(b"\x00\x01\xff\xfe binary")
+    out = run("render", str(path))
+    assert out.returncode != 0
+    assert "not UTF-8 text" in out.stderr
+    assert "Traceback" not in out.stderr
+
+
+def test_a_script_path_with_spaces_and_arabic_letters_is_found(tmp_path):
+    folder = tmp_path / "مجلد فيه مسافات"
+    folder.mkdir()
+    script = folder / "حلقة ١.txt"
+    script.write_text("سطر\n", encoding="utf-8")
+    out = run("render", str(script), "--engine", "nope")
+    assert "invalid choice" in out.stderr      # got past the path, stopped at the engine
+
+
+def test_an_unreadable_script_says_why(tmp_path):
+    import os
+    path = tmp_path / "ep.txt"
+    path.write_text("سطر\n", encoding="utf-8")
+    os.chmod(path, 0o000)
+    try:
+        out = run("render", str(path))
+    finally:
+        os.chmod(path, 0o644)
+    if os.geteuid() == 0:                       # root reads it anyway
+        pytest.skip("running as root")
+    assert out.returncode != 0
+    assert "cannot read" in out.stderr

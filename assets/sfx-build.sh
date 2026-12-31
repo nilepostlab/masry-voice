@@ -9,6 +9,15 @@
 #
 set -euo pipefail
 SRC=${1:-src}; OUT=${2:-lib}
+
+# fail with a sentence, not a wall of ffmpeg errors, when the sources are not there
+if [ ! -f "$SRC/400353.wav" ]; then
+  echo "sfx-build: $SRC does not look like the CC0 source directory." >&2
+  echo "  It needs the files listed in assets/manifest.json, named <freesound-id>.wav" >&2
+  echo "  (48 kHz stereo). docs/assets.md says where each id comes from." >&2
+  exit 2
+fi
+
 mkdir -p "$OUT"
 
 # ---------- 1. beds (60 s, -28 LUFS) -----------------------------------------

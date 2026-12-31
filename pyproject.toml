@@ -35,3 +35,8 @@ Changelog = "https://github.com/nilepostlab/masry-voice/commits/master"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# the lexicon and the asset manifest are data the package reads at run time, not modules it
+# imports, so an installed wheel has to carry them somewhere findable
+[tool.setuptools.data-files]
+"share/masry-voice" = ["lexicon/eg.tsv", "assets/manifest.json"]

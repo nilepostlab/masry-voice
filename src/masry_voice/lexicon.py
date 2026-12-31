@@ -7,15 +7,25 @@ lexicon/eg.tsv, no model change, no retraining.
 from __future__ import annotations
 import os
 import re
+import sys
 
-DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))), "lexicon", "eg.tsv")
+from . import paths
+
+DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "eg.tsv")
+_warned = False
 
 
 def load(path: str | None = None) -> dict[str, str]:
+    global _warned
     path = path or DEFAULT
     table: dict[str, str] = {}
     if not path or not os.path.exists(path):
+        # a missing default file means every pronunciation fix is silently gone, which is worth
+        # one line on stderr: it is a broken install, not a script without a lexicon
+        if path == DEFAULT and not _warned:
+            _warned = True
+            print(f"masry-voice: no pronunciation lexicon at {DEFAULT}; "
+                  f"words in lexicon/eg.tsv will be read the model's way", file=sys.stderr)
         return table
     for line in open(path, encoding="utf-8"):
         line = line.rstrip("\n")

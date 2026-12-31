@@ -14,8 +14,10 @@ import json
 import os
 import subprocess
 
+from . import paths
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-MANIFEST = os.path.join(os.path.dirname(os.path.dirname(HERE)), "assets", "manifest.json")
+MANIFEST = str(paths.find("assets", "manifest.json") or paths.CHECKOUT / "assets" / "manifest.json")
 
 
 def _ff(*args):
@@ -147,6 +149,9 @@ def build_all(out_dir: str = "assets/audio", verbose=True, src_dir: str | None =
     """With src_dir: run the verified recipes. Without: generate documented stand-ins."""
     if src_dir:
         return build_verified(src_dir, out_dir, verbose=verbose)
+    if not os.path.exists(MANIFEST):
+        raise SystemExit(f"masry-voice: no asset manifest at {MANIFEST}. It ships with the source "
+                         f"tree; reinstall from a checkout, or run this from the repository root.")
     manifest = json.load(open(MANIFEST, encoding="utf-8"))
     os.makedirs(out_dir, exist_ok=True)
     made = []
