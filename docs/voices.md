@@ -16,6 +16,8 @@ voice.
 | tiny-voca | **2** | `arzcs_male`, `arzcs_female`. Two 192-number speaker embeddings in the checkpoint. Nothing else is a different person. |
 | VoiceTut-TTS | **15** | Abdelrahman, Aly, Abdullah, Kamal, Hossam, Mohamed, Omar, Sayed, Zaki / Asmaa, Esraa, Hanan, Sarah, Yasmin, Omnia. Each ships its own reference clip; `masry-voice voices --engine voicetut` prints the list the installed version actually has. |
 | edge | 2 | Microsoft `ar-EG` neural voices. Correct and unlimited-ish, flatter delivery. |
+| KemeTone | **1** | `kemetone`. Female, Cairene, CPU-only, Apache-2.0, 82M. One speaker and no cloning. |
+| Chatterbox | 1 + cloning | `default` (the checkpoint's own voice), or a path to a 6-10 s reference clip. MIT, `oddadmix/lahgtna-chatterbox-v1`. |
 
 ## Derived variants (labelled, not sold as a cast)
 

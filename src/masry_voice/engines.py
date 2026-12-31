@@ -165,7 +165,9 @@ def resample(x: np.ndarray, sr_in: int, sr_out: int) -> np.ndarray:
     return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
 
 
-ENGINES = {"tinyvoca": TinyVoca, "voicetut": VoiceTut, "edge": Edge}
+from .engines_open import OPEN_ENGINES  # noqa: E402  (lazy: torch stays out of import time)
+
+ENGINES = {"tinyvoca": TinyVoca, "voicetut": VoiceTut, "edge": Edge, **OPEN_ENGINES}
 
 
 def build(name: str, **kw):

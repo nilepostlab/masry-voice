@@ -79,3 +79,19 @@ def test_the_voicetut_cast_is_the_librarys_own_list():
     assert engine.voices == engines.VoiceTut.FALLBACK_VOICES     # nothing loaded: the known cast
     assert len(engines.VoiceTut.FALLBACK_VOICES) == 15
     assert "Ahmed" not in engines.VoiceTut.FALLBACK_VOICES
+
+
+def test_open_engines_are_registered():
+    from masry_voice.engines import ENGINES
+    assert "kemetone" in ENGINES and "chatterbox" in ENGINES
+
+
+def test_the_open_engines_refuse_a_pace_they_cannot_keep():
+    """`--speed` on an engine that has one pace has to say so, not speak at 1.0."""
+    import pytest as _pytest
+    from masry_voice.engines_open import Chatterbox, KemeTone
+    for cls in (KemeTone, Chatterbox):
+        engine = cls.__new__(cls)          # no model, no download: the check runs before that
+        with _pytest.raises(SystemExit) as caught:
+            engine.speak("سطر", "default", speed=1.1)
+        assert "one pace" in str(caught.value)

@@ -1,0 +1,152 @@
+name: render
+
+# A whole episode, or a measured slice of one, on a free public-repo runner:
+# 4 CPU cores, 16 GB RAM, no GPU, no quota, no key.
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: "kemetone | chatterbox | edge | tinyvoca | voicetut"
+        default: "kemetone"
+        required: true
+      script:
+        description: "path to the script file in the repo"
+        default: "examples/ep01_after_midnight.txt"
+        required: true
+      voice:
+        description: "voice name for the narrator (engine-specific)"
+        default: "kemetone"
+        required: true
+      voice_map:
+        description: "speaker=voice,speaker=voice (optional)"
+        default: ""
+        required: false
+      max_chars:
+        description: "render only the first N characters of the script (0 = all)"
+        default: "0"
+        required: false
+
+concurrency:
+  group: render-${{ inputs.engine }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: system deps
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: base deps
+        run: pip install -r requirements-lock.txt
+
+      # Each engine carries its own weight. KemeTone is torch + kokoro (small,
+      # CPU). Chatterbox is a 0.5B model with its own pinned torch (big). edge
+      # is a network client with nothing to download.
+      - name: engine deps
+        run: |
+          case "${{ inputs.engine }}" in
+            kemetone)
+              pip install torch --index-url https://download.pytorch.org/whl/cpu
+              pip install kokoro soundfile espeakng-loader
+              ;;
+            chatterbox)
+              pip install chatterbox-tts
+              ;;
+            edge)
+              pip install edge-tts
+              ;;
+            *)
+              echo "::notice::engine ${{ inputs.engine }} needs its own install step; see docs/engines.md"
+              ;;
+          esac
+
+      # KemeTone's G2P talks to espeak-ng through these two variables. The pip
+      # package espeakng-loader ships a build, so the runner does not depend on
+      # the distro's library path.
+      - name: espeak for KemeTone
+        if: inputs.engine == 'kemetone'
+        id: espeak
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import espeakng_loader
+          print("lib=" + espeakng_loader.get_library_path())
+          print("data=" + espeakng_loader.get_data_path())
+          EOF
+          cat "$GITHUB_OUTPUT"
+
+      - name: slice the script
+        run: |
+          python - "${{ inputs.script }}" "${{ inputs.max_chars }}" <<'EOF'
+          import pathlib, sys
+          src, limit = sys.argv[1], int(sys.argv[2] or 0)
+          text = pathlib.Path(src).read_text(encoding="utf-8")
+          if limit and len(text) > limit:
+              cut = text[:limit]
+              # cut on a sentence end, so the sample is speech and not a fragment
+              best = -1
+              for sep in ("\n", ".", "؟", "!", "،"):
+                  i = cut.rfind(sep)
+                  if i > best and i > limit * 0.6:
+                      best = i
+              text = cut[: best + 1] if best > 0 else cut
+          out = pathlib.Path("out/script.txt")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(text, encoding="utf-8")
+          print(f"chars={len(text)}")
+          EOF
+
+      - name: render, with the clock running
+        env:
+          PYTHONPATH: src
+          KEMETONE_ESPEAK_LIB: ${{ steps.espeak.outputs.lib }}
+          KEMETONE_ESPEAK_DATA: ${{ steps.espeak.outputs.data }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          ENGINE: ${{ inputs.engine }}
+          VOICE: ${{ inputs.voice }}
+          VOICE_MAP: ${{ inputs.voice_map }}
+        run: |
+          set -euo pipefail
+          args=(out/script.txt -o out/episode.wav --engine "$ENGINE" --voice "$VOICE" --timeline out/timeline.json)
+          if [ -n "$VOICE_MAP" ]; then
+            args+=(--voice-map "$VOICE_MAP")
+          fi
+          start=$(date +%s)
+          python -m masry_voice.cli render "${args[@]}"
+          end=$(date +%s)
+          python - "$start" "$end" <<'EOF'
+          import json, subprocess, sys
+          start, end = int(sys.argv[1]), int(sys.argv[2])
+          dur = float(subprocess.check_output(
+              ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+               "-of", "csv=p=0", "out/episode.wav"]).decode().strip())
+          wall = end - start
+          rtf = wall / dur
+          print(f"audio={dur/60:.2f} min  wall={wall/60:.2f} min  realtime_factor={rtf:.2f}")
+          json.dump({"audio_seconds": dur, "wall_seconds": wall,
+                     "realtime_factor": round(rtf, 3)},
+                    open("out/timing.json", "w"), indent=1)
+          EOF
+
+      - name: mp3 for listening
+        if: hashFiles('out/episode.wav') != ''
+        run: ffmpeg -v error -y -i out/episode.wav -c:a libmp3lame -b:a 128k out/episode.mp3
+
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('out/episode.wav') != ''
+        with:
+          name: episode-${{ inputs.engine }}-${{ github.run_id }}
+          path: |
+            out/episode.wav
+            out/episode.mp3
+            out/timeline.json
+            out/timing.json
+            out/script.txt
+          retention-days: 14
