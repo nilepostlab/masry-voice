@@ -105,6 +105,26 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav --engine voicetut --voice 
 
 ---
 
+## Mix rules · قواعد المكس
+
+These are the defaults, and they are one config value each in `src/masry_voice/mix.py`:
+
+| value | default | what it does |
+|---|---|---|
+| `DUCK_DB` | 18 | how far the bed drops under dialogue. The voice always wins; the bed is felt, not heard |
+| `DUCK_FLOOR_DB` | -60 | below this the bed is silent rather than quiet |
+| `SFX_GAIN` | 0.45 | effects sit under the voice, never over it |
+| `SFX_DUCK_DB` | 6 | the bed steps back a little further while an effect plays |
+
+`--duck-db 12` overrides the depth for one render.
+
+**Effects are events, not decoration.** An `[sfx:]` line belongs where something happens in the
+story — a door opens, the ground is closed, something lands. If a line has no event, it gets no
+effect. The mixer will not invent one on a timer.
+
+الصوت دايمًا بيكسب: الخلفية بتنزل ١٨ ديسبل تحت الكلام وبترجع في السكتات، والمؤثرات بتيجي
+عند حدث في الحكاية بس — مش زينة ومش على مؤقت.
+
 ## Pronunciation lexicon · قاموس النطق
 
 Some words the model reads wrong however they are spelled normally. `lexicon/eg.tsv` is a

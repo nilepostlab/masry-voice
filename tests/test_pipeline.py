@@ -24,3 +24,18 @@ def test_duck_lowers_bed_under_speech():
     speech[24000:24000 * 3] = 0.5
     out = mix.duck(bed, speech)
     assert out[24000 * 2] < out[0]
+
+def test_duck_depth_is_the_config_value():
+    bed = np.ones(24000 * 4, dtype=np.float32) * 0.5
+    speech = np.zeros_like(bed)
+    speech[24000:24000 * 3] = 0.5
+    out = mix.duck(bed, speech, depth_db=mix.DUCK_DB)
+    quiet = float(np.median(np.abs(out[24000 * 2 - 2000:24000 * 2])))
+    loud = float(np.median(np.abs(out[500:2000])))
+    drop = 20 * np.log10(loud / max(quiet, 1e-9))
+    assert 14 <= drop <= 22, f"bed dropped {drop:.1f} dB, expected about {mix.DUCK_DB}"
+
+def test_hash_lines_are_comments():
+    s = parse("#\n# a comment\n#speaker: host\nمرحبا")
+    assert [c.kind for c in s.cues] == ["line"]
+    assert s.cues[0].speaker == "host"

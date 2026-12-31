@@ -10,9 +10,15 @@ PAUSE_S = {"line": 0.35, "scene": 1.2}
 
 
 def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
-          log=print, lexicon_path: str | None = None) -> tuple[np.ndarray, list[dict]]:
+          log=print, lexicon_path: str | None = None,
+          duck_db: float | None = None) -> tuple[np.ndarray, list[dict]]:
+    """Render every line, place beds and effects, return (master, timeline).
+
+    Mix rule (his ear, 31 Dec 2026): the voice wins. The bed sits well under dialogue —
+    DUCK_DB below its own level — and returns in the gaps. Effects land only where the
+    script has an event, never on a timer.
+    """
     table = lex.load(lexicon_path)
-    """Render every line, place beds and effects, return (master, timeline)."""
     timeline, t = [], 0
     speech = np.zeros(0, dtype=np.float32)
     parts: list[np.ndarray] = []
@@ -36,6 +42,20 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
     speech = np.concatenate(parts) if parts else np.zeros(render.SR, dtype=np.float32)
     total = len(speech)
 
+    # one-shot effects first, so the bed can duck under them too
+    sfx_mix = np.zeros(total, dtype=np.float32)
+    for ev in timeline:
+        if ev["kind"] != "sfx":
+            continue
+        path = os.path.join(assets_dir, ev["name"] if ev["name"].endswith(".wav") else f"{ev['name']}.wav")
+        if not os.path.exists(path):
+            log(f"  ! missing sfx {ev['name']} — skipped")
+            continue
+        snd = mix.load_asset(path) * mix.SFX_GAIN
+        start = int(ev["at"] * render.SR)
+        end = min(total, start + len(snd))
+        sfx_mix[start:end] += snd[:end - start]
+
     # beds underneath
     bed_mix = np.zeros(total, dtype=np.float32)
     for at, name, level in amb:
@@ -46,21 +66,11 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
         b = mix.bed(mix.load_asset(path), total)
         bed_mix += b * float(level)
     if bed_mix.any():
-        bed_mix = mix.duck(bed_mix, speech)
-
-    # one-shot effects
-    sfx_mix = np.zeros(total, dtype=np.float32)
-    for ev in timeline:
-        if ev["kind"] != "sfx":
-            continue
-        path = os.path.join(assets_dir, ev["name"] if ev["name"].endswith(".wav") else f"{ev['name']}.wav")
-        if not os.path.exists(path):
-            log(f"  ! missing sfx {ev['name']} — skipped")
-            continue
-        s = mix.load_asset(path)
-        start = int(ev["at"] * render.SR)
-        end = min(total, start + len(s))
-        sfx_mix[start:end] += s[:end - start]
+        # the voice wins: the bed drops DUCK_DB under dialogue and comes back in the gaps
+        duck_against = speech.copy()
+        if sfx_mix.any():
+            duck_against = np.maximum(duck_against, sfx_mix / max(mix.SFX_GAIN, 1e-6) * 0.5)
+        bed_mix = mix.duck(bed_mix, duck_against, depth_db=duck_db if duck_db is not None else mix.DUCK_DB)
 
     master = speech + bed_mix + sfx_mix
     master = mix.loudness_normalize(master)
@@ -68,14 +78,15 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
 
 
 def run(script_path: str, out_path: str, engine, voices: dict[str, str],
-        assets_dir: str = "assets/audio", log=print, lexicon_path: str | None = None):
+        assets_dir: str = "assets/audio", log=print, lexicon_path: str | None = None,
+        duck_db: float | None = None):
     text = open(script_path, encoding="utf-8").read()
     script = parse(text, title=os.path.basename(script_path))
     log(f"script: {len([c for c in script.cues if c.kind=='line'])} lines, "
         f"{len([c for c in script.cues if c.kind=='amb'])} beds, "
         f"{len([c for c in script.cues if c.kind=='sfx'])} effects")
     master, timeline = build(script, engine, voices, assets_dir, log=log,
-                             lexicon_path=lexicon_path)
+                             lexicon_path=lexicon_path, duck_db=duck_db)
     mix.write(out_path, mix.to_stereo(master))
     log(f"wrote {out_path}  {len(master)/render.SR:.1f}s")
     return master, timeline

@@ -43,7 +43,7 @@ def parse(text: str, title: str = "") -> Script:
         if low.startswith("#speaker:"):
             speaker = low.split(":", 1)[1].strip() or "narrator"
             continue
-        if low.startswith("# "):
+        if low.startswith("#") and not low.startswith("#speaker:"):
             continue
         m = re.match(r"^\[amb:\s*([\w\-]+)(?:\s+([\d.]+))?\]$", low)
         if m:

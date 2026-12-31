@@ -1,17 +1,24 @@
-# "بعد نص الليل" — example episode, ~30 seconds.
-# Lines starting with "# " are comments. [#speaker:] switches voice.
-# [amb: name level] starts a bed here and runs to the end. [sfx: name] places a one-shot.
+# "بعد نص الليل" — example episode, ~25 seconds.
+#
+# Rules this example follows:
+#   * [amb:] starts a bed. It is felt, not heard: the mixer pulls it 18 dB down under
+#     dialogue and lets it back up in the gaps.
+#   * [sfx:] marks an event in the story, never a decoration. If nothing happens on that
+#     line, there is no effect on it.
+#   * Lines starting with "# " are comments; [#speaker:] switches voice.
 
 [amb: bed_village_night 0.26]
 
 #speaker: narrator
 الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
 
+# an event: a door opens
 [sfx: fx_door_creak_real]
 
 #speaker: narrator
 في يوم واحد، مات ١٨ واحد، واتدفنوا كلهم قبل المغرب.
 
+# an event: the ground is closed over them
 [sfx: fx_sub_boom]
 
 #speaker: elder
@@ -19,5 +26,3 @@
 
 #speaker: narrator
 وفي الليلة التالتة، سمعوا الخبط. وكلهم عرفوا إن اللي تحت الأرض مش ميت.
-
-[sfx: fx_heartbeat]

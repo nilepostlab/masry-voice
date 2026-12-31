@@ -10,6 +10,14 @@ import numpy as np
 SR = 24000
 OUT_SR = 48000
 
+# --- the mix rules, in one place -------------------------------------------------
+# Chosen by ear on 31 Dec 2026: the voice always wins, the bed is felt more than heard
+# while anyone is speaking, and an effect only lands where the story has an event.
+DUCK_DB = 18.0        # how far the bed drops under dialogue (single config value)
+DUCK_FLOOR_DB = -60.0  # below this the bed is silent, not just quiet
+SFX_GAIN = 0.45       # effects sit under the voice, never over it
+SFX_DUCK_DB = 6.0     # the bed drops a little further while an effect plays
+
 
 def load_asset(path: str, sr: int = SR) -> np.ndarray:
     import soundfile as sf
@@ -34,8 +42,8 @@ def bed(audio: np.ndarray, need: int) -> np.ndarray:
     return out
 
 
-def duck(amb: np.ndarray, speech: np.ndarray, depth_db: float = 7.0, attack_ms: float = 60,
-         release_ms: float = 350) -> np.ndarray:
+def duck(amb: np.ndarray, speech: np.ndarray, depth_db: float = DUCK_DB, attack_ms: float = 40,
+         release_ms: float = 220) -> np.ndarray:
     """Pull the bed down while someone is speaking."""
     env = np.abs(speech)
     a = int(SR * attack_ms / 1000)
@@ -46,7 +54,7 @@ def duck(amb: np.ndarray, speech: np.ndarray, depth_db: float = 7.0, attack_ms: 
         k2 = np.ones(r, dtype=np.float32) / r
         env = np.convolve(env, k2, mode="same")
     env = np.clip(env / (np.percentile(env[env > 0], 90) + 1e-9), 0, 1) if env.any() else env
-    gain = 10 ** (-depth_db / 20 * env)
+    gain = np.maximum(10 ** (-depth_db / 20 * env), 10 ** (DUCK_FLOOR_DB / 20))
     return amb * gain
 
 

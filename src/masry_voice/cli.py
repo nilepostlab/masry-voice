@@ -20,6 +20,8 @@ def main(argv=None):
     r.add_argument("--assets", default="assets/audio")
     r.add_argument("--timeline", default="", help="write the timeline as JSON here")
     r.add_argument("--lexicon", default="", help="pronunciation lexicon TSV (default lexicon/eg.tsv)")
+    r.add_argument("--duck-db", type=float, default=None,
+                   help="how far the bed drops under dialogue, in dB (default 18)")
 
     a = sub.add_parser("assets", help="build the CC0/synthesised ambience and effects")
     a.add_argument("--out", default="assets/audio")
@@ -46,7 +48,7 @@ def main(argv=None):
         voices[k.strip()] = v2.strip()
     engine = build_engine(args.engine)
     _, timeline = episode.run(args.script, args.out, engine, voices, assets_dir=args.assets,
-                              lexicon_path=args.lexicon or None)
+                              lexicon_path=args.lexicon or None, duck_db=args.duck_db)
     if args.timeline:
         json.dump(timeline, open(args.timeline, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"timeline -> {args.timeline}")
