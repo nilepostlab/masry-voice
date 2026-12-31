@@ -75,7 +75,7 @@ def main(argv=None):
         if not text:
             raise SystemExit("say: empty text (pass --text or --text-file)")
         wave = say_fn(_engine(args.engine), text, args.voice,
-                      lexicon=lexicon.load(args.lexicon or None))
+                      lexicon=lexicon.load(args.lexicon or None), speed=args.speed)
         say_write(args.out, wave)
         print(f"wrote {args.out}  {len(wave)/24000:.2f}s  {args.voice}")
         return 0
