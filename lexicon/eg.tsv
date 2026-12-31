@@ -1,0 +1,15 @@
+# Egyptian pronunciation lexicon — one entry per line, tab separated.
+#
+#   written<TAB>spoken
+#
+# Add a line whenever a word comes out wrong. `written` is what appears in the script,
+# `spoken` is the spelling we hand the phonemiser instead. Keep the marks that force the
+# reading; the point is to steer the front end, not to explain the word to a reader.
+#
+# Tested against the arz_frontend phonemiser (tiny-voca). Its reading of each line is in
+# the third column of this comment so the next person can see why the spelling was chosen.
+
+ميت	مَيِّت
+#   plain «ميت»        -> mˈiːt      (meet — wrong)
+#   «ميّت» shadda only -> mˈajjat    (mayyat — the final vowel is wrong)
+#   «مَيِّت» fatha+shadda+kasra -> mˈajjit  (mayyit — right, this is the line above)

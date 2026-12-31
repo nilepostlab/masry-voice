@@ -105,6 +105,18 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav --engine voicetut --voice 
 
 ---
 
+## Pronunciation lexicon · قاموس النطق
+
+Some words the model reads wrong however they are spelled normally. `lexicon/eg.tsv` is a
+plain two-column file — written word, spelling to hand the phonemiser — applied before synthesis:
+
+```
+ميت	مَيِّت        # plain «ميت» is read "meet"; this spelling is read "mayyit"
+```
+
+Add a line whenever a word comes out wrong. No model change, no retraining, and the file is
+readable by anyone who speaks the dialect. `--lexicon path.tsv` points at another file.
+
 ## Ambience and effects · الخلفية والمؤثرات
 
 Nothing audio is stored in this repository. `assets/manifest.json` lists 23 files — 9 beds

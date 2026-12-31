@@ -21,9 +21,16 @@ def join(chunks: list[np.ndarray], xfade: int = int(SR * XFADE_S)) -> np.ndarray
     return out
 
 
-def render_line(engine, text: str, voice: str, xfade_s: float = XFADE_S) -> np.ndarray:
-    """One line of script -> waveform, with every numeral read as its own utterance."""
+def render_line(engine, text: str, voice: str, xfade_s: float = XFADE_S,
+                lexicon: dict[str, str] | None = None) -> np.ndarray:
+    """One line of script -> waveform.
+
+    Three steps, in this order: numbers written out as words, the pronunciation lexicon
+    applied to the spelling, then every numeral cut out and read as its own utterance.
+    """
     from .script import split_at_numbers
     from .text import normalize
-    chunks = [engine.speak(normalize(p), voice) for p in split_at_numbers(text)]
+    from . import lexicon as lex
+    chunks = [engine.speak(lex.apply(normalize(p), lexicon), voice)
+              for p in split_at_numbers(text)]
     return join(chunks, int(SR * xfade_s))

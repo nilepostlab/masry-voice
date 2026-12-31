@@ -4,12 +4,14 @@ import os
 import numpy as np
 from . import mix, render
 from .script import Script, parse
+from . import lexicon as lex
 
 PAUSE_S = {"line": 0.35, "scene": 1.2}
 
 
 def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
-          log=print) -> tuple[np.ndarray, list[dict]]:
+          log=print, lexicon_path: str | None = None) -> tuple[np.ndarray, list[dict]]:
+    table = lex.load(lexicon_path)
     """Render every line, place beds and effects, return (master, timeline)."""
     timeline, t = [], 0
     speech = np.zeros(0, dtype=np.float32)
@@ -23,7 +25,7 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
             continue
         voice = voices.get(cue.speaker, voices.get("narrator", next(iter(voices.values()))))
         log(f"  [{t:7.2f}s] {cue.speaker:10s} {cue.text[:60]}")
-        wave = render.render_line(engine, cue.text, voice)
+        wave = render.render_line(engine, cue.text, voice, lexicon=table)
         timeline.append({"kind": "line", "speaker": cue.speaker, "voice": voice,
                          "at": round(t, 2), "duration": round(len(wave) / render.SR, 2)})
         parts.append(wave)
@@ -66,13 +68,14 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
 
 
 def run(script_path: str, out_path: str, engine, voices: dict[str, str],
-        assets_dir: str = "assets/audio", log=print):
+        assets_dir: str = "assets/audio", log=print, lexicon_path: str | None = None):
     text = open(script_path, encoding="utf-8").read()
     script = parse(text, title=os.path.basename(script_path))
     log(f"script: {len([c for c in script.cues if c.kind=='line'])} lines, "
         f"{len([c for c in script.cues if c.kind=='amb'])} beds, "
         f"{len([c for c in script.cues if c.kind=='sfx'])} effects")
-    master, timeline = build(script, engine, voices, assets_dir, log=log)
+    master, timeline = build(script, engine, voices, assets_dir, log=log,
+                             lexicon_path=lexicon_path)
     mix.write(out_path, mix.to_stereo(master))
     log(f"wrote {out_path}  {len(master)/render.SR:.1f}s")
     return master, timeline
