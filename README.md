@@ -174,6 +174,10 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav \
 | `voicetut` | **19 built-in Egyptian voices** (12 male, 7 female) + cloning | GPU (or Hugging Face ZeroGPU, daily quota) |
 | `edge` | `ar-EG-ShakirNeural`, `ar-EG-SalmaNeural` | network, no key, no GPU |
 
+**Casting rule:** a voice enters an episode only after the show's owner has heard a short sample
+and approved it. Candidates are samples first; nothing unapproved goes out. See
+[docs/voices.md](docs/voices.md).
+
 **Honesty about the cast:** tiny-voca contains exactly two speaker embeddings. You can move
 between them, and the result is a different timbre, but listeners hear the same two people. It
 is not a cast of eight. For a real cast, `voicetut` is the engine: 19 voices, Apache-2.0.
