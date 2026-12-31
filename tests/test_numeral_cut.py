@@ -116,3 +116,22 @@ def test_join_of_a_chunk_shorter_than_the_crossfade_does_not_crash():
     a = np.ones(10, dtype=np.float32)
     out = join([a, a])
     assert len(out) == 20
+
+
+def test_the_crossfade_holds_the_energy_of_two_unrelated_signals():
+    """Equal power, not a linear fade: a linear one dips the seam of two uncorrelated signals.
+
+    Nothing tested this, so replacing the square roots with a straight ramp kept the whole suite
+    green while putting a 22% dip at every numeral join.
+    """
+    rng = np.random.default_rng(3)
+    a = (rng.standard_normal(SR // 2) * 0.1).astype(np.float32)
+    b = (rng.standard_normal(SR // 2) * 0.1).astype(np.float32)
+    out = join([a, b])
+    seam = out[len(a) - int(SR * 0.030):len(a)]
+
+    def rms(v):
+        return float(np.sqrt(np.mean(v.astype(np.float64) ** 2)))
+
+    ratio = rms(seam) / rms(a)
+    assert 0.90 < ratio < 1.10, f"the seam is at {ratio:.2f} of the level either side of it"

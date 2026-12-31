@@ -108,3 +108,19 @@ def test_an_unreadable_script_says_why(tmp_path):
         pytest.skip("running as root")
     assert out.returncode != 0
     assert "cannot read" in out.stderr
+
+
+def test_a_missing_text_file_is_reported_not_traced(tmp_path):
+    out = run("say", "--text-file", str(tmp_path / "nope.txt"))
+    assert out.returncode != 0
+    assert "cannot read" in out.stderr
+    assert "Traceback" not in out.stderr
+
+
+def test_a_text_file_that_is_not_utf8_is_reported_not_traced(tmp_path):
+    path = tmp_path / "line.txt"
+    path.write_bytes(b"\xff\xfe\x00\xd8 binary")
+    out = run("say", "--text-file", str(path))
+    assert out.returncode != 0
+    assert "not UTF-8" in out.stderr
+    assert "Traceback" not in out.stderr

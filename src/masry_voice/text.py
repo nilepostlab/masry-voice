@@ -31,10 +31,23 @@ def _under100(n: int, fem: bool = False) -> str:
 
 
 def _under1000(n: int, fem: bool = False) -> str:
+    if n >= 1000:                     # a guard, not a path: keeps a huge count out of HUND[...]
+        return cardinal(n, fem)
     if n < 100:
         return _under100(n, fem)
     h, r = divmod(n, 100)
     return HUND[h * 100] + ((" و" + _under100(r, fem)) if r else "")
+
+
+# Scales above a thousand, biggest first. The count in front of a scale can be any size, so it is
+# spoken by cardinal() itself: 10**15 is «ألف تريليون», 10**18 «مليون تريليون», and no number of
+# digits can walk off the end of the table (it used to raise KeyError past 10**12).
+GROUPS = [
+    (10 ** 12, ("تريليون", "تريليونين", "تريليونات", "تريليون")),
+    (10 ** 9, ("مليار", "مليارين", "مليار", "مليار")),
+    (10 ** 6, ("مليون", "مليونين", "ملايين", "مليون")),
+    (1000, ("ألف", "ألفين", "آلاف", "ألف")),
+]
 
 
 def cardinal(n: int, fem: bool = False) -> str:
@@ -44,9 +57,7 @@ def cardinal(n: int, fem: bool = False) -> str:
     if n < 1000:
         return _under1000(n, fem)
     parts = []
-    for val, (one, two, few, many) in [(10 ** 9, ("مليار", "مليارين", "مليار", "مليار")),
-                                      (10 ** 6, ("مليون", "مليونين", "ملايين", "مليون")),
-                                      (1000, ("ألف", "ألفين", "آلاف", "ألف"))]:
+    for val, (one, two, few, many) in GROUPS:
         if n >= val:
             q, n = divmod(n, val)
             if q == 1:
@@ -55,7 +66,7 @@ def cardinal(n: int, fem: bool = False) -> str:
                 parts.append(two)
             # Egyptian pluralises only 3-10: «تلاتة آلاف», but «خمسين ألف»
             else:
-                parts.append(_under1000(q) + " " + (few if q <= 10 else many))
+                parts.append(cardinal(q) + " " + (few if q <= 10 else many))
     if n:
         parts.append(_under1000(n, fem))
     return " و".join(parts)
@@ -71,8 +82,12 @@ def ordinal(n: int) -> str:
 
 # Order matters. A year followed by «م.» means AD, so that rule has to run before the
 # title rule that reads «م.» as «المهندس» — otherwise ١٩٩٠ م. comes out «… المهندس».
+#
+# The year marker has to BE the marker, not the first letter of the next word: with a bare «م»
+# allowed to swallow whatever follows, «سنة ١٩٣١ مش سهلة» came out «… وتلاتين ميلاديش سهلة» and
+# «٢٠٢٤ موسم» came out «… ميلاديوسم». A marker is a «م» that no Arabic letter follows.
 ABBREV = [
-    (r"(?<=\d{4})\s*م\.?", " ميلادي"),   # ١٩٩٠م and ١٩٩٠ م: a year, so AD
+    (r"(?<=\d{4})\s*م\.?(?![\u0621-\u064A])", " ميلادي"),   # ١٩٩٠م and ١٩٩٠ م: a year, so AD
     (r"(?<=\d)\s*م\.", " ميلادي"),
     (r"\bق\.\s*م\.?", "قبل الميلاد"),
     (r"\bد\.\s*", "الدكتور "), (r"\bم\.\s*", "المهندس "), (r"\bأ\.\s*", "الأستاذ "),
@@ -80,10 +95,26 @@ ABBREV = [
 ]
 
 
+MAX_CARDINAL_DIGITS = 15     # 999 تريليون; past this a run of digits is an id, not a quantity
+
+
+def number_words(digits: str) -> str:
+    """A run of digits as words. Absurdly long runs are read digit by digit.
+
+    A 13-digit number used to be left as digits for the model to guess at, which is the one thing
+    this front end exists to prevent; a 40-digit one is a reference number, and a narrator reads
+    those one digit at a time instead of saying «مية وأربعة وتلاتين مليار…».
+    """
+    digits = digits.lstrip("0") or "0"
+    if len(digits) > MAX_CARDINAL_DIGITS:
+        return " ".join(cardinal(int(d)) for d in digits)
+    return cardinal(int(digits))
+
+
 def spoken_number(s: str) -> str:
     """A numeral with an optional fraction, as words: 3.5 -> تلاتة فاصلة خمسة"""
     whole, _, frac = s.replace(",", ".").partition(".")
-    out = cardinal(int(whole or 0))
+    out = number_words(whole or "0")
     if frac:
         out += " فاصلة " + " ".join(cardinal(int(d)) for d in frac)
     return out
@@ -106,6 +137,18 @@ def normalize(text: str) -> str:
     def _range(m):
         out = f"{spoken_number(m.group(1))} إلى {spoken_number(m.group(2))}"
         return out + (" في المية" if m.group(3) else "")
+
+    # grouped thousands first, or «1,234,567» is read as a decimal: «واحد فاصلة اتنين تلاتة أربعة»
+    # and the rest of the number after the next comma. The Arabic separator «٬» is unambiguous;
+    # a Latin comma counts as a separator only when every group after the first is three digits
+    # (so «3,5» stays the decimal the number tests expect).
+    def _thousands(m):
+        body = m.group(1).replace("\u066c", ",")
+        groups = body.split(",")
+        if "\u066c" in m.group(1) or all(len(g) == 3 for g in groups[1:]):
+            return "".join(groups)
+        return m.group(1)
+    t = re.sub(r"(?<!\d)(\d{1,3}(?:[,\u066c]\d+)+)(?!\d)", _thousands, t)
 
     t = re.sub(r"(?<!\d)(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})(?!\d)", _date3, t)
     t = re.sub(r"(?<!\d)(\d{1,2})/(\d{1,2})(?![\d/])", _date2, t)
@@ -130,7 +173,7 @@ def normalize(text: str) -> str:
     # plain numbers, years included. \b does not fire between an Arabic letter and a
     # digit (both are word characters), so «و١٨» used to keep its digits; lookarounds
     # on digits alone catch a number glued to a letter, and long numbers too.
-    t = re.sub(r"(?<!\d)(\d{1,12})(?!\d)", lambda m: cardinal(int(m.group(1))), t)
+    t = re.sub(r"(?<!\d)(\d+)(?!\d)", lambda m: number_words(m.group(1)), t)
 
     # tidy the space left by symbols
     t = re.sub(r"\s+", " ", t)

@@ -54,3 +54,9 @@ def test_write_makes_a_mono_pcm16_24k_file(tmp_path):
 def test_the_say_module_rate_matches_the_render_rate():
     from masry_voice import render
     assert saymod.SR == render.SR
+
+
+def test_say_limits_a_nearly_hot_engine():
+    """The only hot-engine test used amplitude 2.0, so a limit of 0.999 passed it just as well."""
+    wave = saymod.say(StubEngine(amplitude=0.97), "سطر", "stub_male")
+    assert float(np.abs(wave).max()) == pytest.approx(0.95, abs=1e-6)

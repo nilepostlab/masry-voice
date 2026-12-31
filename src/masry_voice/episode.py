@@ -11,6 +11,15 @@ SFX_BUDGET = 10        # effects per hour, from the sound design sheet
 SFX_MIN_BUDGET = 3     # a short piece still gets a few events
 
 
+def effect_budget(seconds: float) -> int:
+    """How many one-shot effects this length of episode may carry before the renderer complains.
+
+    A pure function so the per-hour rule can be tested at an hour, not only at the four seconds a
+    test can afford to render: the sheet budgets ten an hour, and a short piece still gets three.
+    """
+    return max(SFX_MIN_BUDGET, round(SFX_BUDGET * (seconds / 60) / 60))
+
+
 def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
           log=print, lexicon_path: str | None = None,
           duck_db: float | None = None) -> tuple[np.ndarray, list[dict]]:
@@ -20,6 +29,8 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
     DUCK_DB below its own level — and returns in the gaps. Effects land only where the
     script has an event, never on a timer.
     """
+    if not voices:
+        raise ValueError("no voices: pass at least a narrator, e.g. {'narrator': 'arzcs_male'}")
     table = lex.load(lexicon_path)
     warned: set[str] = set()
     timeline, t = [], 0
@@ -100,7 +111,7 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
 
     n_sfx = sum(1 for ev in timeline if ev["kind"] == "sfx")
     minutes = len(speech) / render.SR / 60
-    budget = max(SFX_MIN_BUDGET, round(SFX_BUDGET * minutes / 60))
+    budget = effect_budget(len(speech) / render.SR)
     if n_sfx > budget:
         length = f"{len(speech) / render.SR:.0f} s" if minutes < 1 else f"{minutes:.0f} min"
         log(f"  ! {n_sfx} effects in {length} — the sound design sheet budgets about {SFX_BUDGET} "

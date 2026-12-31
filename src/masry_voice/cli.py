@@ -19,6 +19,17 @@ def _engine(name: str):
             f"  python -m pip install -r requirements.txt")
 
 
+def _read_text_file(path: str) -> str:
+    """Read a --text-file line, and say what went wrong instead of raising a traceback."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except UnicodeDecodeError:
+        raise SystemExit(f"masry-voice: {path} is not UTF-8 text")
+    except OSError as e:
+        raise SystemExit(f"masry-voice: cannot read {path}: {e.strerror or e}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser("masry-voice", description="Egyptian Arabic episode renderer")
     p.add_argument("--version", action="version", version=f"masry-voice {__version__}")
@@ -70,8 +81,7 @@ def main(argv=None):
     if args.cmd == "say":
         from .say import say as say_fn, write as say_write
         from . import lexicon
-        text = args.text or (open(args.text_file, encoding="utf-8").read().strip()
-                             if args.text_file else "")
+        text = args.text or (_read_text_file(args.text_file) if args.text_file else "")
         if not text:
             raise SystemExit("say: empty text (pass --text or --text-file)")
         wave = say_fn(_engine(args.engine), text, args.voice,

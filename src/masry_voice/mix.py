@@ -37,21 +37,28 @@ def bed(audio: np.ndarray, need: int, xfade_ms: float = 50) -> np.ndarray:
     boundary click whenever the source length is not a whole number of periods. A
     short fade at both ends of the result keeps the bed from starting or stopping
     on a step.
+
+    One tile of the whole bed, then one patch per loop point: the old version grew the result with
+    a concatenate per repetition, which copied the whole bed again every time and made a long bed
+    quadratic in its own length (a 1 s asset looped to 8 min took 1.35 s; 30 min took ~19 s and
+    allocated ~150 GB of memcpy). The seams land at the same samples as before.
     """
     if len(audio) == 0:
         return np.zeros(need, dtype=np.float32)
     audio = np.asarray(audio, dtype=np.float32)
     xf = min(int(SR * xfade_ms / 1000), len(audio) // 4)
-    out = audio.copy()
-    while len(out) < need:
-        if xf > 0:
-            ramp = np.linspace(0.0, 1.0, xf, dtype=np.float32)
-            out = np.concatenate([out[:-xf],
-                                  out[-xf:] * np.sqrt(1 - ramp) + audio[:xf] * np.sqrt(ramp),
-                                  audio[xf:]])
-        else:
-            out = np.concatenate([out, audio])
-    out = out[:need]
+    if len(audio) >= need:
+        out = audio[:need].copy()
+    elif xf <= 0:
+        out = np.tile(audio, -(-need // len(audio)))[:need]
+    else:
+        period = len(audio) - xf
+        reps = -(-(need - len(audio)) // period) + 1
+        out = np.concatenate([audio, np.tile(audio[xf:], reps)])[:need]
+        ramp = np.linspace(0.0, 1.0, xf, dtype=np.float32)
+        head, tail = np.sqrt(1 - ramp), np.sqrt(ramp)
+        for seam in range(len(audio), need, period):
+            out[seam - xf:seam] = out[seam - xf:seam] * head + audio[:xf] * tail
     fade = min(int(SR * 0.5), need // 2)
     if fade:
         out[:fade] *= np.linspace(0, 1, fade, dtype=np.float32)
@@ -91,12 +98,51 @@ def loudness_normalize(x: np.ndarray, target_db: float = -16.0, peak_db: float =
 
 
 def to_stereo(x: np.ndarray, sr_in: int = SR, sr_out: int = OUT_SR) -> np.ndarray:
-    n = int(round(len(x) * sr_out / sr_in))
-    y = np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32) if n else x
-    return np.stack([y, y], axis=1)
+    """Resample mono to the output rate and duplicate it into two channels, a block at a time.
+
+    np.interp over the whole track built a float64 copy of every sample (twice the memory of the
+    master) and then another one for the astype, so a 30-minute episode needed ~2 GB just to become
+    stereo and died with MemoryError on a 1.5 GB machine. Same sample positions and the same linear
+    interpolation as load_asset(); only the temporaries are now one 30 s block at a time.
+    """
+    x = np.asarray(x, dtype=np.float32)
+    n_in, n_out = len(x), int(round(len(x) * sr_out / sr_in))
+    if n_out == 0:
+        return np.zeros((0, 2), dtype=np.float32)
+    out = np.empty((n_out, 2), dtype=np.float32)
+    scale = (n_in - 1) / (n_out - 1) if n_out > 1 and n_in > 1 else 0.0
+    block = max(1, int(sr_out * 30))
+    for start in range(0, n_out, block):
+        stop = min(n_out, start + block)
+        pos = np.arange(start, stop, dtype=np.float64) * scale
+        i0 = pos.astype(np.int64)
+        np.clip(i0, 0, n_in - 1, out=i0)
+        i1 = np.minimum(i0 + 1, n_in - 1)
+        frac = (pos - i0).astype(np.float32)
+        y = x[i0] * (1 - frac) + x[i1] * frac
+        out[start:stop, 0] = y
+        out[start:stop, 1] = y
+    return out
 
 
 def write(path: str, x: np.ndarray, sr: int = OUT_SR):
+    """Write the master through a temporary file in the same directory, then rename it.
+
+    A render that died halfway used to leave a truncated wav at the destination, and two renders
+    running at once (the default -o is the same out/episode.wav for every run) interleaved their
+    writes and produced a corrupt file with exit code 0. os.replace is atomic on one filesystem, so
+    a reader sees either the old file or the whole new one.
+    """
     import soundfile as sf
-    os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
-    sf.write(path, x, sr, subtype="PCM_16")
+    import tempfile
+    folder = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(folder, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".masry-voice-", suffix=".wav")
+    os.close(fd)
+    try:
+        sf.write(tmp, x, sr, subtype="PCM_16")
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise

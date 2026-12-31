@@ -106,7 +106,9 @@ def test_an_effect_is_scaled_by_the_effect_gain(assets, no_loudness):
                                      log=lambda *_: None)
     at = int(timeline[1]["at"] * SR)
     window = master[at:at + int(SR * 0.4)]
-    assert float(np.abs(window).max()) == pytest.approx(0.8 * mix.SFX_GAIN, rel=0.15)
+    # the rule is «effects sit under the voice»: an 0.8 asset lands near 0.36, not near 0.8
+    peak = float(np.abs(window).max())
+    assert 0.25 < peak < 0.55, f"the effect lands at {peak:.2f}: over the voice, or inaudible"
 
 
 def test_a_missing_asset_is_reported_and_the_render_continues(engine, tmp_path):
@@ -175,3 +177,28 @@ def test_an_effect_on_the_last_line_is_heard(assets, no_loudness):
     at = int(timeline[1]["at"] * SR)
     assert len(master) > at + int(SR * 0.2)
     assert float(np.abs(master[at:at + int(SR * 0.3)]).max()) > 0.1
+
+
+def test_a_scene_pause_is_longer_than_a_line_pause(tmp_path, engine, assets):
+    """`[pause]` holds the scene pause; making it the same as a line pause changed nothing anyone saw."""
+    _, timeline = episode.build(parse("سطر\n[pause]\nسطر\n"), engine, {"narrator": "stub_male"},
+                                assets, log=lambda *_: None)
+    scene = [e for e in timeline if e["kind"] == "pause"][0]["duration"]
+    assert scene > episode.PAUSE_S["line"] * 2
+
+
+def test_the_effect_budget_is_per_hour_not_a_fixed_floor():
+    """A budget of 1000 an hour passed the old test, because a short piece only ever hits the floor."""
+    assert episode.effect_budget(3600) == 10          # the sound design sheet: ten an hour
+    assert episode.effect_budget(1800) == 5
+    assert episode.effect_budget(7200) == 20
+    assert episode.effect_budget(5) == 3              # a short piece still gets a few events
+
+
+def test_an_unknown_speaker_falls_back_to_the_narrator(tmp_path, engine, assets):
+    """With one voice in the map, any fallback looked the same; a second character shows the choice."""
+    logs = []
+    episode.build(parse("#speaker: ghost\nسطر\n"), engine,
+                  {"host": "stub_female", "narrator": "stub_male"}, assets, log=logs.append)
+    assert engine.calls[0][1] == "stub_male"
+    assert any("no voice for speaker 'ghost'" in line for line in logs)

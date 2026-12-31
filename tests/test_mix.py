@@ -73,10 +73,10 @@ def test_duck_leaves_the_bed_alone_when_nobody_speaks():
 
 
 def test_duck_never_goes_below_the_floor():
+    """The floor is a number, not whatever the constant happens to say: -60 dB of a 0.5 bed is 5e-4."""
     bed, speech = _bed_and_speech()
     out = mix.duck(bed, speech, depth_db=200)
-    floor = 0.5 * 10 ** (mix.DUCK_FLOOR_DB / 20)
-    assert float(np.abs(out).min()) >= floor * 0.99
+    assert float(np.abs(out).min()) >= 0.5 * 10 ** (-60 / 20) * 0.99
 
 
 def test_duck_returns_to_full_level_in_the_gaps():
@@ -127,3 +127,100 @@ def test_the_mix_constants_are_sane():
     assert mix.DUCK_FLOOR_DB < -mix.DUCK_DB
     assert 0 < mix.SFX_GAIN < 1
     assert mix.SFX_DUCK_DB > 0
+
+
+def test_a_bed_is_tiled_once_not_rebuilt_at_every_loop(monkeypatch):
+    """The old loop grew the result with a concatenate per repetition: quadratic in its own length.
+
+    A 1 s asset looped to eight minutes copied the whole bed 290 times (1.35 s of memcpy, ~150 GB
+    of it for a 30-minute bed). One tile, then one patch per seam.
+    """
+    calls = {"n": 0}
+    real = np.concatenate
+
+    def counting(*a, **k):
+        calls["n"] += 1
+        return real(*a, **k)
+
+    monkeypatch.setattr(mix.np, "concatenate", counting)
+    t = np.arange(SR) / SR
+    mix.bed((0.3 * np.sin(2 * np.pi * 220 * t)).astype(np.float32), SR * 60 * 5)
+    assert calls["n"] <= 1, f"{calls['n']} concatenates: the bed is being rebuilt at every loop"
+
+
+def test_ten_minutes_of_master_becomes_stereo_in_six_hundred_megabytes():
+    """A 30-minute episode died with MemoryError inside to_stereo on a 1.5 GB machine.
+
+    The old version interpolated the whole track with np.interp, which holds a float64 copy of
+    every sample (110 MB for ten minutes, on top of the output), so it needed ~959 MB for ten
+    minutes and ~2 GB for thirty. This runs ten minutes of conversion in a child process with a
+    600 MB address-space cap: the old code raises MemoryError, the block-wise one needs 366 MB.
+    """
+    import os
+    import subprocess
+    import sys
+    import textwrap
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    code = textwrap.dedent(f"""
+        import resource, sys
+        resource.setrlimit(resource.RLIMIT_AS, (600 * 1024 * 1024,) * 2)
+        sys.path.insert(0, {os.path.join(root, "src")!r})
+        import numpy as np
+        from masry_voice import mix, render
+        x = np.zeros(render.SR * 60 * 10, dtype=np.float32)
+        x[::2] = 0.1
+        out = mix.to_stereo(x)
+        print(out.shape)
+    """)
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr[-1500:]
+    assert "(28800000, 2)" in done.stdout
+
+
+def test_a_failed_write_leaves_no_half_file_and_keeps_the_old_master(tmp_path, monkeypatch):
+    """Two renders at once share the default -o, and a killed render used to leave a truncated wav.
+
+    The master now goes to a temporary file in the same directory and is renamed into place, so a
+    reader sees either the whole old file or the whole new one.
+    """
+    import soundfile as sf
+
+    dest = tmp_path / "out" / "episode.wav"
+    mix.write(str(dest), np.zeros(2400, dtype=np.float32))
+    good = dest.read_bytes()
+
+    def half_then_fail(path, x, sr, **kw):
+        with open(path, "wb") as fh:
+            fh.write(b"RIFF0000")            # a truncated header, as a killed process leaves it
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(sf, "write", half_then_fail)
+    with pytest.raises(OSError):
+        mix.write(str(dest), np.zeros(2400, dtype=np.float32))
+    assert dest.read_bytes() == good                                  # the old master is untouched
+    assert [p.name for p in dest.parent.iterdir()] == ["episode.wav"]  # no temp file left behind
+
+
+def test_a_bed_starts_from_silence_even_when_the_asset_starts_loud(tmp_path):
+    """The old fixture was a sine that starts at zero, so it passed with the fade-in deleted."""
+    import soundfile as sf
+
+    path = tmp_path / "flat.wav"
+    sf.write(path, np.full(SR, 0.5, dtype=np.float32), SR)      # full level on sample zero
+    out = mix.bed(mix.load_asset(str(path)), SR * 2)
+    assert abs(float(out[0])) < 1e-6
+    assert abs(float(out[-1])) < 1e-6
+
+
+def test_the_bed_comes_back_over_a_release_not_in_one_sample():
+    """The release smoothing was untested: without it the bed jumps back the instant a word ends."""
+    bed = np.full(SR * 2, 0.5, dtype=np.float32)
+    speech = np.zeros(SR * 2, dtype=np.float32)
+    speech[SR // 2:SR // 2 + SR // 4] = 0.5                      # the voice stops at 0.75 s
+    out = mix.duck(bed, speech)
+    end = SR // 2 + SR // 4
+    soon = float(np.median(out[end + int(SR * 0.010):end + int(SR * 0.025)]))
+    later = float(np.median(out[end + int(SR * 0.400):end + int(SR * 0.450)]))
+    assert soon < 0.25, f"the bed is already back at {soon:.2f} ten milliseconds after the voice"
+    assert later > 0.45, f"the bed never returns: {later:.2f}"

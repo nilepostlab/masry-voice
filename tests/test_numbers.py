@@ -144,3 +144,52 @@ def test_fraction_is_read_as_a_date_and_that_is_a_known_limit():
 def test_two_digit_years_are_not_expanded():
     # "12/5/31" is read as the year thirty-one, not nineteen thirty-one. Documented limit.
     assert normalize("١٢/٥/٣١").endswith("سنة واحد وتلاتين")
+
+
+# --------------------------------------------------- past the old twelve-digit ceiling
+def test_a_thirteen_digit_number_is_spoken_not_left_as_digits():
+    # it used to be handed to the model as «1234567890123», which is the one thing this front end
+    # exists to prevent, and normalize stopped being idempotent once the AD rule saw those digits
+    assert normalize("١٢٣٤٥٦٧٨٩٠١٢٣") == (
+        "تريليون وميتين وأربعة وتلاتين مليار وخمسمية وسبعة وستين مليون "
+        "وتمنممية وتسعين ألف ومية وتلاتة وعشرين")
+
+
+def test_a_fraction_or_a_percent_after_a_huge_number_is_not_a_crash():
+    # was KeyError: 1200 from _under1000, raised out of normalize and straight through the CLI
+    assert normalize("١٢٣٤٥٦٧٨٩٠١٢٣.٥").endswith("فاصلة خمسة")
+    assert normalize("١٢٣٤٥٦٧٨٩٠١٢٣٪").endswith("في المية")
+
+
+def test_cardinal_has_no_ceiling():
+    assert cardinal(10 ** 12) == "تريليون"
+    assert cardinal(10 ** 15) == "ألف تريليون"
+    assert cardinal(10 ** 18) == "مليون تريليون"
+    for n in (10 ** 12 - 1, 10 ** 13, 10 ** 15 - 1, 2 * 10 ** 15):
+        word = cardinal(n)
+        assert word and not any(ch.isdigit() for ch in word), (n, word)
+
+
+def test_a_run_too_long_to_be_a_quantity_is_read_digit_by_digit():
+    out = normalize("١٢٣٤٥٦٧٨٩٠١٢٣٤٥٦٧٨٩٠")
+    assert not any(ch.isdigit() for ch in out)
+    assert out.startswith("واحد اتنين تلاتة")
+
+
+def test_grouped_thousands_are_one_number_not_a_decimal():
+    # was «واحد فاصلة اتنين تلاتة أربعة,خمسمية وسبعة وستين»
+    assert normalize("1,234,567") == "مليون وميتين وأربعة وتلاتين ألف وخمسمية وسبعة وستين"
+    assert normalize("3,000,000 جنيه") == "تلاتة ملايين جنيه"
+    assert normalize("١٬٢٣٤") == "ألف وميتين وأربعة وتلاتين"       # the Arabic separator
+    assert normalize("1,000.5") == "ألف فاصلة خمسة"
+    assert normalize("3,5") == "تلاتة فاصلة خمسة"                   # two digits is still a decimal
+
+
+def test_no_input_in_the_digit_and_separator_soup_crashes_or_leaves_a_digit():
+    # the systematic grid that found the KeyError: every number, every separator, every tail
+    for head in ("0", "5", "12", "1234", "1234567890123", "999999999999999"):
+        for sep in ("", ".", ",", ":", "/", "-", "%", "٪"):
+            for tail in ("", "5", "05", "123", "1234567"):
+                src = head + sep + tail
+                out = normalize(src)
+                assert not any(ch.isdigit() for ch in out), (src, out)

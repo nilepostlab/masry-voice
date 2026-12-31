@@ -5,7 +5,7 @@ in Script.warnings and skipped, never read aloud. A line that is text stays text
 """
 import pytest
 
-from masry_voice.script import Cue, parse
+from masry_voice.script import MAX_PAUSE_S, Cue, parse
 
 
 def kinds(script):
@@ -117,3 +117,12 @@ def test_a_bracket_line_that_is_text_is_not_dropped_if_it_is_not_a_cue_shape():
     # "[١٩٣١]" is not a directive name, so it is treated as a cue typo, not as text
     s = parse("[١٩٣١]\n")
     assert s.warnings
+
+
+def test_a_pause_longer_than_a_minute_is_clamped_and_reported():
+    # `[pause: 150]` is a typo for 1.5, and taken literally it allocates 150 s of zeros up front:
+    # an hour-long pause is 350 MB, a day is 8 GB. A beat has a ceiling, and it says so.
+    s = parse("[pause: 100000]")
+    assert s.cues[0].seconds == MAX_PAUSE_S
+    assert any("longer than" in w for w in s.warnings)
+    assert parse("[pause: 2.5]").cues[0].seconds == 2.5          # a real pause is untouched

@@ -178,3 +178,15 @@ def test_a_malformed_cue_is_reported_and_not_read_aloud():
     s = parse("[foo: bar]\nسطر\n")
     assert [c.kind for c in s.cues] == ["line"]                  # was read aloud as text
     assert s.warnings
+
+
+def test_a_year_marker_does_not_eat_the_word_after_it():
+    # «سنة ١٩٣١ مش سهلة» came out «… وتلاتين ميلاديش سهلة», and «٢٠٢٤ موسم» came out
+    # «… ميلاديوسم»: the AD rule let a bare «م» match and then took the first letter of the next
+    # word. A marker is a «م» that no Arabic letter follows.
+    assert normalize("سنة ١٩٣١ مش سهلة") == "سنة ألف وتسعمية وواحد وتلاتين مش سهلة"
+    assert normalize("في ٢٠٢٤ موسم") == "في ألفين وأربعة وعشرين موسم"
+    assert normalize("١٩٩٠ مصر") == "ألف وتسعمية وتسعين مصر"
+    # and the marker itself still reads as one
+    assert normalize("سنة ١٩٩٠ م.") == "سنة ألف وتسعمية وتسعين ميلادي"
+    assert normalize("سنة ١٩٩٠م") == "سنة ألف وتسعمية وتسعين ميلادي"

@@ -28,6 +28,12 @@ PROCLITIC = frozenset({"و", "ب", "ل", "ف", "ك", "ال", "وال", "بال",
                        "ولل", "أل", "ول"})
 
 
+# A pause is a beat, not a hold: `[pause: 150]` is a typo for 1.5, and taken literally it is 150 s
+# of zeros allocated up front (an hour-long pause is 350 MB, a day is 8 GB). Anything past this is
+# clamped and reported, the same way an out-of-range level is.
+MAX_PAUSE_S = 60.0
+
+
 @dataclass
 class Cue:
     kind: str            # "line" | "amb" | "sfx"
@@ -80,7 +86,12 @@ def parse(text: str, title: str = "") -> Script:
             continue
         m = re.match(r"^\[pause(?:\s*:\s*([\d.]+))?\]$", low)
         if m:
-            s.cues.append(Cue("pause", seconds=float(m.group(1)) if m.group(1) else None))
+            seconds = float(m.group(1)) if m.group(1) else None
+            if seconds is not None and seconds > MAX_PAUSE_S:
+                s.warnings.append(f"line {number}: [pause: {m.group(1)}] is longer than "
+                                  f"{MAX_PAUSE_S:g} s; held for {MAX_PAUSE_S:g} s instead")
+                seconds = MAX_PAUSE_S
+            s.cues.append(Cue("pause", seconds=seconds))
             continue
         if low.startswith("["):
             # a cue line that does not parse is a typo, and reading it aloud is worse than dropping it
