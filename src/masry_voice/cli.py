@@ -2,13 +2,26 @@
 from __future__ import annotations
 import argparse
 import json
+import os
+import shutil
 import sys
-from . import episode
+from . import __version__, episode
 from .engines import build as build_engine
+
+
+def _engine(name: str):
+    """Build an engine, and say what to install when one is missing."""
+    try:
+        return build_engine(name)
+    except ModuleNotFoundError as e:
+        raise SystemExit(
+            f"the {name!r} engine needs the package {e.name!r}, which is not installed.\n"
+            f"  python -m pip install -r requirements.txt")
 
 
 def main(argv=None):
     p = argparse.ArgumentParser("masry-voice", description="Egyptian Arabic episode renderer")
+    p.add_argument("--version", action="version", version=f"masry-voice {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("render", help="render a script to a finished episode")
@@ -21,7 +34,7 @@ def main(argv=None):
     r.add_argument("--timeline", default="", help="write the timeline as JSON here")
     r.add_argument("--lexicon", default="", help="pronunciation lexicon TSV (default lexicon/eg.tsv)")
     r.add_argument("--duck-db", type=float, default=None,
-                   help="how far the bed drops under dialogue, in dB (default 18)")
+                   help="how far the bed drops under dialogue, in dB (default 25)")
 
     a = sub.add_parser("assets", help="build the CC0/synthesised ambience and effects")
     a.add_argument("--out", default="assets/audio")
@@ -33,9 +46,13 @@ def main(argv=None):
     vc.add_argument("--voice", default="arzcs_male")
 
     v = sub.add_parser("voices", help="list the voices the chosen engine can speak")
+    v.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge"])
 
     args = p.parse_args(argv)
     if args.cmd == "assets":
+        if not shutil.which("ffmpeg"):
+            raise SystemExit("ffmpeg is required to build the ambience library "
+                             "(Debian/Ubuntu: sudo apt install ffmpeg)")
         from .assets_build import build_all
         made = build_all(args.out, src_dir=args.src or None)
         print(f"built {len(made)} assets in {args.out}")
@@ -43,19 +60,21 @@ def main(argv=None):
     if args.cmd == "voicecheck":
         from .voicecheck import run as vcrun
         from . import lexicon
-        vcrun(build_engine(args.engine), args.voice, lexicon=lexicon.load())
+        vcrun(_engine(args.engine), args.voice, lexicon=lexicon.load())
         return 0
     if args.cmd == "voices":
-        eng = build_engine("tinyvoca")
-        for name in eng.voices:
+        for name in _engine(args.engine).voices:
             print(name)
         return 0
+
+    if not os.path.exists(args.script):
+        p.error(f"script not found: {args.script}")
 
     voices = {"narrator": args.voice}
     for pair in filter(None, args.voice_map.split(",")):
         k, _, v2 = pair.partition("=")
         voices[k.strip()] = v2.strip()
-    engine = build_engine(args.engine)
+    engine = _engine(args.engine)
     _, timeline = episode.run(args.script, args.out, engine, voices, assets_dir=args.assets,
                               lexicon_path=args.lexicon or None, duck_db=args.duck_db)
     if args.timeline:

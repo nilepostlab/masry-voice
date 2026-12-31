@@ -33,16 +33,35 @@ the audio said it properly or mumbled it. Judge the output with your ears.
 
 ---
 
+## Requirements · المتطلبات
+
+- Python 3.10 or newer.
+- `ffmpeg` on the PATH: the ambience library is built with it.
+- For the default CPU engine, `cmake` and a C toolchain, to build the forked espeak-ng.
+
+```bash
+sudo apt install -y ffmpeg cmake build-essential        # Debian / Ubuntu
+```
+
 ## Quick start · التشغيل السريع
 
 ```bash
 git clone https://github.com/nilepostlab/masry-voice && cd masry-voice
-python3 -m pip install -r requirements.txt
-bash scripts/setup_tinyvoca.sh          # builds the forked espeak-ng + fetches the 5.7M model
+
+python3 -m pip install -e .                  # the package and its core dependencies
+python3 -m pip install -r requirements.txt   # the engines: torch (~2 GB) and edge-tts
+
+bash scripts/setup_tinyvoca.sh               # builds the forked espeak-ng + fetches the 5.7M model
 export ARZ_ESPEAK_ROOT="$PWD/build/espeak-arz"
 
-python -m masry_voice.cli assets                     # build 23 ambience/effect files (stand-ins without sources)
+python -m masry_voice.cli assets             # build the 25 ambience/effect files (stand-ins without sources)
 python -m masry_voice.cli render examples/ep01_after_midnight.txt -o out/ep01.wav
+```
+
+`masry-voice` is the same command, installed by `pip install -e .`:
+
+```bash
+masry-voice render examples/ep01_after_midnight.txt -o out/ep01.wav
 ```
 
 That is the whole thing: **one command renders an episode.**
@@ -55,6 +74,22 @@ script: 4 lines, 1 beds, 3 effects
   [  18.85s] narrator   وفي الليلة التالتة، سمعوا الخبط...
 wrote out/ep01.wav  24.9s
 ```
+
+### Try it before building anything · جرّبه من غير ما تبني حاجة
+
+The `edge` engine is network-only: no model, no build, no key.
+
+```bash
+python3 -m pip install -e . edge-tts
+python -m masry_voice.cli assets
+python -m masry_voice.cli render examples/ep01_after_midnight.txt \
+    --engine edge --voice ar-EG-ShakirNeural -o out/ep01.wav
+```
+
+It reaches Microsoft's public read-aloud endpoint through the unofficial `edge-tts` client, so
+treat it as a way to try the pipeline, not as a service with a promise behind it: read Microsoft's
+terms before you put it in a published show. The local engines keep the audio on your machine;
+their model is fetched once, on first use.
 
 ---
 
@@ -116,14 +151,14 @@ These are the defaults, and they are one config value each in `src/masry_voice/m
 | `SFX_GAIN` | 0.45 | effects sit under the voice, never over it |
 | `SFX_DUCK_DB` | 6 | the bed steps back a little further while an effect plays |
 
-`--duck-db 18` overrides the depth for one render. The full rules, scene by scene, are in
-[docs/sound-design.md](docs/sound-design.md).
+`--duck-db 18` overrides the depth for one render if you want the bed more present. The full
+rules, scene by scene, are in [docs/sound-design.md](docs/sound-design.md).
 
 **Effects are events, not decoration.** The renderer warns above ten effects, the per-hour budget in the sheet. An `[sfx:]` line belongs where something happens in the
 story — a door opens, the ground is closed, something lands. If a line has no event, it gets no
 effect. The mixer will not invent one on a timer.
 
-الصوت دايمًا بيكسب: الخلفية بتنزل ١٨ ديسبل تحت الكلام وبترجع في السكتات، والمؤثرات بتيجي
+الصوت دايمًا بيكسب: الخلفية بتنزل ٢٥ ديسبل تحت الكلام وبترجع في السكتات، والمؤثرات بتيجي
 عند حدث في الحكاية بس — مش زينة ومش على مؤقت.
 
 ## One character, one voice · الشخص الواحد بصوت واحد
@@ -165,12 +200,12 @@ readable by anyone who speaks the dialect. `--lexicon path.tsv` points at anothe
 
 ## Ambience and effects · الخلفية والمؤثرات
 
-Nothing audio is stored in this repository. `assets/manifest.json` lists 23 files — 9 beds
+Nothing audio is stored in this repository. `assets/manifest.json` lists 25 files — 9 beds
 (village night, sugarcane, desert road, old flat, cemetery, rain/flood, Egyptian souq,
-distant crowd, street) and 14 effects (door slam, two door creaks, footsteps on dirt and on
-stone, heartbeat, match, wind gust, water drip, tension drone, sub-boom, distant call,
-muffled scream, synthetic match). Each entry carries what it is, its length, its sha256, and
-where it came from.
+distant crowd, street) and 16 effects (door slam, two door creaks, footsteps on dirt, stone and
+wood, paper rustle, heartbeat, match, wind gust, water drip, tension drone, sub-boom, distant
+call, muffled scream, synthetic match). Each entry carries what it is, its length, its sha256,
+and where it came from.
 
 **Two ways to build it.**
 
@@ -189,7 +224,7 @@ where it came from.
    python -m masry_voice.cli assets
    ```
 
-   builds all 23 from noise and sine sources with the same names and lengths, so the pipeline
+   builds all 25 from noise and sine sources with the same names and lengths, so the pipeline
    runs end to end on a clean machine or in CI. They are stand-ins, not the verified files: the
    sha256 in the manifest will not match, and the CLI says "stand-in" for each one it writes.
 
@@ -214,7 +249,7 @@ engine.speak          tiny-voca / VoiceTut / edge, per speaker voice
 join (30 ms xfade)    no silence, no seam
    │
    ▼
-mix                   beds looped and ducked 7 dB under speech, effects placed, master -16 LUFS
+mix                   beds looped and ducked 25 dB under speech, effects placed, master -16 LUFS
    ▼
 out/episode.wav       48 kHz stereo, peak limited
 ```
@@ -244,7 +279,12 @@ The number tests are the important ones: `١٩٣١ → ألف وتسعمية و�
 
 ## Licence · الترخيص
 
-Code: **Apache-2.0**. Models and audio are not bundled; each has its own licence and is fetched
-or rebuilt by the pipeline — see `LICENSE` and `assets/manifest.json`.
+Code: **Apache-2.0**, the full licence text plus a scope note in `LICENSE`. Models and audio are
+not bundled; each has its own licence and is fetched or rebuilt by the pipeline. Every sampled
+ambience file is CC0, verified on its Freesound page, and `assets/manifest.json` records the page
+and licence for each one.
+
+The `edge` engine is not ours and not covered by this licence: it talks to Microsoft's public
+read-aloud endpoint through the unofficial `edge-tts` client, with no key of ours.
 
 Built for **بعد نص الليل**, an Egyptian story podcast.

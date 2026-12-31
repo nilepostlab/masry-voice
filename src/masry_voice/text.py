@@ -44,15 +44,18 @@ def cardinal(n: int, fem: bool = False) -> str:
     if n < 1000:
         return _under1000(n, fem)
     parts = []
-    for val, name in [(10 ** 9, "مليار"), (10 ** 6, "مليون"), (1000, "ألف")]:
+    for val, (one, two, few, many) in [(10 ** 9, ("مليار", "مليارين", "مليار", "مليار")),
+                                      (10 ** 6, ("مليون", "مليونين", "ملايين", "مليون")),
+                                      (1000, ("ألف", "ألفين", "آلاف", "ألف"))]:
         if n >= val:
             q, n = divmod(n, val)
-            if val == 1000:
-                parts.append({1: "ألف", 2: "ألفين"}.get(q) or (_under1000(q) + " آلاف"))
-            elif val == 10 ** 6:
-                parts.append({1: "مليون", 2: "مليونين"}.get(q) or (_under1000(q) + " مليون"))
+            if q == 1:
+                parts.append(one)
+            elif q == 2:
+                parts.append(two)
+            # Egyptian pluralises only 3-10: «تلاتة آلاف», but «خمسين ألف»
             else:
-                parts.append({1: "مليار", 2: "مليارين"}.get(q) or (_under1000(q) + " مليار"))
+                parts.append(_under1000(q) + " " + (few if q <= 10 else many))
     if n:
         parts.append(_under1000(n, fem))
     return " و".join(parts)
@@ -66,9 +69,12 @@ def ordinal(n: int) -> str:
     return names.get(n, "ال" + cardinal(n))
 
 
+# Order matters. A year followed by «م.» means AD, so that rule has to run before the
+# title rule that reads «م.» as «المهندس» — otherwise ١٩٩٠ م. comes out «… المهندس».
 ABBREV = [
+    (r"(?<=\d)\s*م\.", " ميلادي"),
+    (r"\bق\.\s*م\.?", "قبل الميلاد"),
     (r"\bد\.\s*", "الدكتور "), (r"\bم\.\s*", "المهندس "), (r"\bأ\.\s*", "الأستاذ "),
-    (r"\bق\.م\b", "قبل الميلاد"), (r"\bم\.\b", "ميلادي"),
     (r"&", " و "), (r"\+", " زائد "), (r"=", " يساوي "), (r"%", " في المية "),
 ]
 
@@ -100,8 +106,10 @@ def normalize(text: str) -> str:
     for pat, rep in ABBREV:
         t = re.sub(pat, rep, t)
 
-    # plain numbers, years included
-    t = re.sub(r"\b(\d{1,9})\b", lambda m: cardinal(int(m.group(1))), t)
+    # plain numbers, years included. \b does not fire between an Arabic letter and a
+    # digit (both are word characters), so «و١٨» used to keep its digits; lookarounds
+    # on digits alone catch a number glued to a letter, and long numbers too.
+    t = re.sub(r"(?<!\d)(\d{1,12})(?!\d)", lambda m: cardinal(int(m.group(1))), t)
 
     # tidy the space left by symbols
     t = re.sub(r"\s+", " ", t)

@@ -21,11 +21,11 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
     """
     table = lex.load(lexicon_path)
     timeline, t = [], 0
-    speech = np.zeros(0, dtype=np.float32)
     parts: list[np.ndarray] = []
-    amb = [(0.0, c.name, c.level) for c in script.cues if c.kind == "amb"]
+    amb: list[tuple[float, str, float]] = []   # (start time, asset, level)
     for cue in script.cues:
         if cue.kind == "amb":
+            amb.append((t, cue.name, cue.level))   # starts here, runs to the end
             continue
         if cue.kind == "sfx":
             timeline.append({"kind": "sfx", "name": cue.name, "at": round(t, 2)})
@@ -64,8 +64,12 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
         if not os.path.exists(path):
             log(f"  ! missing bed {name} — skipped (run `masry-voice assets`)")
             continue
-        b = mix.bed(mix.load_asset(path), total)
-        bed_mix += b * float(level)
+        start = int(at * render.SR)
+        if start >= total:
+            log(f"  ! bed {name} starts after the last line — skipped")
+            continue
+        b = mix.bed(mix.load_asset(path), total - start)
+        bed_mix[start:] += b * float(level)
     if bed_mix.any():
         # the voice wins: the bed drops DUCK_DB under dialogue and comes back in the gaps
         duck_against = speech.copy()

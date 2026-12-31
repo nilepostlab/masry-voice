@@ -1,8 +1,8 @@
 # "بعد نص الليل" — example episode, ~25 seconds.
 #
 # Rules this example follows:
-#   * [amb:] starts a bed. It is felt, not heard: the mixer pulls it 18 dB down under
-#     dialogue and lets it back up in the gaps.
+#   * [amb:] starts a bed here. It is felt, not heard: the mixer pulls it 25 dB down
+#     under dialogue and lets it back up in the gaps.
 #   * [sfx:] marks an event in the story, never a decoration. If nothing happens on that
 #     line, there is no effect on it.
 #   * Lines starting with "# " are comments; [#speaker:] switches voice.

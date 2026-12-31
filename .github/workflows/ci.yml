@@ -8,8 +8,14 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: pip install -r requirements.txt pytest
+      # the tests use numpy and the pipeline only; torch is the engine's problem, not CI's
+      - run: pip install numpy soundfile pytest
       - run: python -m pytest -q
       - name: build the ambience library
-        run: python -m masry_voice.cli assets --out /tmp/audio && ls /tmp/audio | wc -l
+        run: |
+          python -m masry_voice.cli assets --out /tmp/audio
+          want=$(python -c 'import json;print(len(json.load(open("assets/manifest.json"))["assets"]))')
+          got=$(ls /tmp/audio | wc -l)
+          echo "built $got of $want"
+          test "$got" = "$want"
         env: { PYTHONPATH: src }

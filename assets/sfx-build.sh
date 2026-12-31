@@ -4,7 +4,7 @@
 #
 # Requires: ffmpeg (with libmp3lame), python3, ffprobe, numpy (one effect is generated in numpy).
 # Usage:  ./sfx-build.sh <SRC_DIR> <OUT_DIR>
-#   SRC_DIR holds the CC0 source files listed in sfx-manifest.json, named <freesound-id>.wav
+#   SRC_DIR holds the CC0 source files listed in assets/manifest.json, named <freesound-id>.wav
 #   (48 kHz stereo). Everything else is generated from noise and sine sources.
 #
 set -euo pipefail

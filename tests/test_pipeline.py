@@ -39,3 +39,22 @@ def test_hash_lines_are_comments():
     s = parse("#\n# a comment\n#speaker: host\nمرحبا")
     assert [c.kind for c in s.cues] == ["line"]
     assert s.cues[0].speaker == "host"
+
+
+def test_bed_starts_where_it_is_written(tmp_path):
+    """An [amb:] line starts the bed where it appears, not at 0:00."""
+    import soundfile as sf
+    from masry_voice import episode
+
+    class Stub:
+        voices = ["v"]
+        def speak(self, text, voice="v"):
+            return np.zeros(int(24000 * 0.4), dtype=np.float32)
+
+    sf.write(tmp_path / "bed_x.wav", np.full(24000, 0.3, dtype=np.float32), 24000)
+    script = parse("سطر أول\n[amb: bed_x 1.0]\nسطر تاني\n")
+    master, _ = episode.build(script, Stub(), {"narrator": "v"}, str(tmp_path), log=lambda *_: None)
+    before = float(np.abs(master[:int(24000 * 0.4)]).max())
+    after = float(np.abs(master[int(24000 * 1.2):]).max())
+    assert before == 0.0, "the bed must not be playing before the line that places it"
+    assert after > 0.01, "the bed must be playing after it"

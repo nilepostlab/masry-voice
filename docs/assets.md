@@ -1,6 +1,6 @@
 # The ambience and effects library
 
-23 files: 9 beds, 14 effects. Nothing is stored in this repository.
+25 files: 9 beds, 16 effects. Nothing is stored in this repository.
 
 ## Verified build
 
@@ -18,7 +18,7 @@ python -m masry_voice.cli assets --src ~/sfx-src        # runs the script
 
 ## Stand-ins
 
-Without sources, `python -m masry_voice.cli assets` writes 23 files with the same names and
+Without sources, `python -m masry_voice.cli assets` writes 25 files with the same names and
 lengths, generated from noise and sine sources. They keep the pipeline runnable offline and in CI.
 They are not the verified files and their sha256 will not match the manifest. The CLI prints
 "stand-in" for each.
@@ -37,5 +37,6 @@ for a in m["assets"]:
 
 ## Missing pieces
 
-Wood footsteps are not in the library yet. Add one and the script picks it up under
-`fx_footsteps_wood.wav` with the same treatment as `fx_footsteps_dirt`.
+Footsteps on gravel and wet ground are not in the library yet. Add a source to the manifest and a
+recipe to `sfx-build.sh` and it sits next to `fx_footsteps_wood.wav`, with the same treatment as
+`fx_footsteps_dirt`.

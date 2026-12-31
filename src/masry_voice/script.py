@@ -14,7 +14,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-NUM = re.compile(r"(\d[\d.,:/٪%-]*\d|\d)")
+# A numeral is cut out and read on its own. The trailing percent sign belongs to the
+# numeral: cut it off and normalize() never sees the pair, so «٥٠٪» loses «في المية».
+NUM = re.compile(r"(\d[\d.,:/٪%-]*\d(?:\s*[٪%])?|\d(?:\s*[٪%])?)")
 
 
 @dataclass
@@ -67,9 +69,16 @@ def split_at_numbers(text: str) -> list[str]:
     pieces, last = [], 0
     for m in NUM.finditer(text):
         before = text[last:m.start()]
+        token = m.group(0)
+        # «و١٨» is one word: a single-letter proclitic stays on the number instead of
+        # becoming a one-letter utterance of its own.
+        glued = re.search(r"([\u0621-\u064A]+)$", before)
+        if glued and len(glued.group(1)) == 1:
+            token = glued.group(1) + token
+            before = before[:glued.start()]
         if before.strip():
             pieces.append(before)
-        pieces.append(m.group(0))
+        pieces.append(token)
         last = m.end()
     tail = text[last:]
     if tail.strip():
