@@ -61,6 +61,15 @@ def synthesise(name: str, dur: float, out: str, seed: int = 7):
         _noise(dur, out, "pink", lowpass=900, tremolo=(0.05, 0.4), volume=0.28)
     elif name == "bed_rain_flood":
         _noise(dur, out, "white", highpass=800, lowpass=9000, volume=0.4)
+    elif name == "fx_footsteps_wood":
+        _ff("-f", "lavfi", "-i", f"anoisesrc=d={dur}:c=pink:a=0.45",
+            "-af", "highpass=f=180,lowpass=f=2200,agate=threshold=0.06:ratio=6:attack=4:release=90",
+            "-ar", "48000", "-ac", "2", out)
+    elif name == "fx_paper_rustle":
+        _ff("-f", "lavfi", "-i", f"anoisesrc=d={dur}:c=white:a=0.5",
+            "-af", "highpass=f=1800,lowpass=f=9000,tremolo=f=11:d=0.85,volume=0.6,"
+                   "afade=t=in:d=0.03,afade=t=out:st=0.9:d=0.4",
+            "-ar", "48000", "-ac", "2", out)
     elif name == "fx_footsteps_stone":
         _ff("-f", "lavfi", "-i", f"anoisesrc=d={dur}:c=white:a=0.5",
             "-af", "highpass=f=900,lowpass=f=6000,agate=threshold=0.08:ratio=8:attack=3:release=60",

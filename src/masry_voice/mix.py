@@ -13,7 +13,8 @@ OUT_SR = 48000
 # --- the mix rules, in one place -------------------------------------------------
 # Chosen by ear on 31 Dec 2026: the voice always wins, the bed is felt more than heard
 # while anyone is speaking, and an effect only lands where the story has an event.
-DUCK_DB = 18.0        # how far the bed drops under dialogue (single config value)
+DUCK_DB = 25.0        # how far the bed drops under dialogue (single config value;
+                      # the sound design sheet says 25 dB — audible only in pauses)
 DUCK_FLOOR_DB = -60.0  # below this the bed is silent, not just quiet
 SFX_GAIN = 0.45       # effects sit under the voice, never over it
 SFX_DUCK_DB = 6.0     # the bed drops a little further while an effect plays

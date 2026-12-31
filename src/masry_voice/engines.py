@@ -15,8 +15,19 @@ import numpy as np
 SR = 24000
 
 
+def voice_seed(voice: str) -> int:
+    """A stable seed for a character. Same name, same seed, in every run and every line."""
+    import zlib
+    return zlib.crc32(voice.encode("utf-8")) % (2 ** 31)
+
+
 class TinyVoca:
-    """Local CPU engine. Needs the forked espeak-ng build: scripts/setup_tinyvoca.sh"""
+    """Local CPU engine. Needs the forked espeak-ng build: scripts/setup_tinyvoca.sh
+
+    Voice consistency: the speaker embedding is fixed by the checkpoint, and the sampler seed
+    is pinned per voice with voice_seed(). Text is read sentence by sentence so a long line and
+    a short one draw from the same randomness instead of drifting with the sentence count.
+    """
 
     def __init__(self, checkpoint: str | None = None, espeak_root: str | None = None):
         self.espeak_root = espeak_root or os.environ.get("ARZ_ESPEAK_ROOT", "build/espeak-arz")
@@ -38,7 +49,14 @@ class TinyVoca:
         return list(self.model.config.speakers)
 
     def speak(self, text: str, voice: str = "arzcs_male") -> np.ndarray:
-        return np.asarray(self._tvn.speak(self.model, text, voice), dtype=np.float32)
+        import re
+        seed = voice_seed(voice)
+        parts = [p for p in re.split(r"(?<=[.!؟?])\s+", text.strip()) if p.strip()]
+        if not parts:
+            parts = [text]
+        chunks = [np.asarray(self._tvn.speak(self.model, p, voice, seed=seed), dtype=np.float32)
+                  for p in parts]
+        return np.concatenate(chunks) if len(chunks) > 1 else chunks[0]
 
 
 class VoiceTut:

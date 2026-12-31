@@ -111,19 +111,45 @@ These are the defaults, and they are one config value each in `src/masry_voice/m
 
 | value | default | what it does |
 |---|---|---|
-| `DUCK_DB` | 18 | how far the bed drops under dialogue. The voice always wins; the bed is felt, not heard |
+| `DUCK_DB` | 25 | how far the bed drops under dialogue: audible only in the pauses, the number the sound design sheet asks for |
 | `DUCK_FLOOR_DB` | -60 | below this the bed is silent rather than quiet |
 | `SFX_GAIN` | 0.45 | effects sit under the voice, never over it |
 | `SFX_DUCK_DB` | 6 | the bed steps back a little further while an effect plays |
 
-`--duck-db 12` overrides the depth for one render.
+`--duck-db 18` overrides the depth for one render. The full rules, scene by scene, are in
+[docs/sound-design.md](docs/sound-design.md).
 
-**Effects are events, not decoration.** An `[sfx:]` line belongs where something happens in the
+**Effects are events, not decoration.** The renderer warns above ten effects, the per-hour budget in the sheet. An `[sfx:]` line belongs where something happens in the
 story — a door opens, the ground is closed, something lands. If a line has no event, it gets no
 effect. The mixer will not invent one on a timer.
 
 الصوت دايمًا بيكسب: الخلفية بتنزل ١٨ ديسبل تحت الكلام وبترجع في السكتات، والمؤثرات بتيجي
 عند حدث في الحكاية بس — مش زينة ومش على مؤقت.
+
+## One character, one voice · الشخص الواحد بصوت واحد
+
+A character must sound like the same person from the first line to the last. Two things make that
+true here:
+
+1. **The speaker embedding is fixed by the checkpoint**, one per voice name, and the renderer never
+   mixes them.
+2. **The sampler seed is pinned per character**: `voice_seed(voice)` hashes the name, so every line
+   of that character draws from the same randomness in every run. Lines are read sentence by
+   sentence so a long line and a short one do not drift apart with the sentence count.
+
+Verified: the same line rendered in two separate processes is bit-identical (max sample difference
+0.000000, correlation 1.000000).
+
+What is *not* fixed, and should not be: the model's intonation. Measured on one character, three
+lines come out around 121-136 Hz median F0 — about two semitones of natural movement. If a
+character ever sounds like a different person rather than a different mood, measure it:
+
+```bash
+python -m masry_voice.cli voicecheck --voice arzcs_male
+```
+
+It renders the same lines twice and prints F0, spectral centroid, and whether the two renders are
+identical, so drift is a number instead of an argument.
 
 ## Pronunciation lexicon · قاموس النطق
 

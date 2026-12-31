@@ -7,6 +7,7 @@ from .script import Script, parse
 from . import lexicon as lex
 
 PAUSE_S = {"line": 0.35, "scene": 1.2}
+SFX_BUDGET = 10   # per hour, from the sound design sheet
 
 
 def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
@@ -71,6 +72,12 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
         if sfx_mix.any():
             duck_against = np.maximum(duck_against, sfx_mix / max(mix.SFX_GAIN, 1e-6) * 0.5)
         bed_mix = mix.duck(bed_mix, duck_against, depth_db=duck_db if duck_db is not None else mix.DUCK_DB)
+
+    n_sfx = sum(1 for ev in timeline if ev["kind"] == "sfx")
+    if n_sfx > SFX_BUDGET:
+        log(f"  ! {n_sfx} effects in {len(speech)/render.SR/60:.0f} min — the sound design sheet "
+            f"budgets {SFX_BUDGET} for an hour. Effects are events; if the line is only telling, "
+            f"leave it clean.")
 
     master = speech + bed_mix + sfx_mix
     master = mix.loudness_normalize(master)

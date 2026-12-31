@@ -28,6 +28,10 @@ def main(argv=None):
     a.add_argument("--src", default="", help="directory of CC0 sources named <freesound-id>.wav; "
                                              "with it the verified recipes run instead of stand-ins")
 
+    vc = sub.add_parser("voicecheck", help="measure whether one character keeps one voice")
+    vc.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge"])
+    vc.add_argument("--voice", default="arzcs_male")
+
     v = sub.add_parser("voices", help="list the voices the chosen engine can speak")
 
     args = p.parse_args(argv)
@@ -35,6 +39,11 @@ def main(argv=None):
         from .assets_build import build_all
         made = build_all(args.out, src_dir=args.src or None)
         print(f"built {len(made)} assets in {args.out}")
+        return 0
+    if args.cmd == "voicecheck":
+        from .voicecheck import run as vcrun
+        from . import lexicon
+        vcrun(build_engine(args.engine), args.voice, lexicon=lexicon.load())
         return 0
     if args.cmd == "voices":
         eng = build_engine("tinyvoca")

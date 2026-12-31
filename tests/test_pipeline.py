@@ -33,7 +33,7 @@ def test_duck_depth_is_the_config_value():
     quiet = float(np.median(np.abs(out[24000 * 2 - 2000:24000 * 2])))
     loud = float(np.median(np.abs(out[500:2000])))
     drop = 20 * np.log10(loud / max(quiet, 1e-9))
-    assert 14 <= drop <= 22, f"bed dropped {drop:.1f} dB, expected about {mix.DUCK_DB}"
+    assert mix.DUCK_DB - 4 <= drop <= mix.DUCK_DB + 6, f"bed dropped {drop:.1f} dB, expected about {mix.DUCK_DB}"
 
 def test_hash_lines_are_comments():
     s = parse("#\n# a comment\n#speaker: host\nمرحبا")

@@ -2,7 +2,7 @@
 # بعد نص الليل — sound library build script
 # Rebuilds every asset in the library. Nothing here is hand-edited audio.
 #
-# Requires: ffmpeg (with libmp3lame), python3, ffprobe.
+# Requires: ffmpeg (with libmp3lame), python3, ffprobe, numpy (one effect is generated in numpy).
 # Usage:  ./sfx-build.sh <SRC_DIR> <OUT_DIR>
 #   SRC_DIR holds the CC0 source files listed in sfx-manifest.json, named <freesound-id>.wav
 #   (48 kHz stereo). Everything else is generated from noise and sine sources.
@@ -92,6 +92,14 @@ ffmpeg -y -v error -f lavfi -i "anoisesrc=d=3.2:c=white:a=0.8" -f lavfi -i "anoi
 [h][l]amix=inputs=2:normalize=0,aecho=0.55:0.25:35|70:0.35|0.15,aformat=channel_layouts=stereo,afade=t=out:st=3.0:d=0.2[o]" \
   -map "[o]" -t 3.2 "$OUT/fx_footsteps_stone.wav"
 
+# footsteps on wood (floorboard): hard click + low thump + short creak tail
+ffmpeg -y -v error -f lavfi -i "anoisesrc=d=3.2:c=white:a=0.8" -f lavfi -i "anoisesrc=d=3.2:c=brown:a=0.9" -f lavfi -i "anoisesrc=d=3.2:c=pink:a=0.5" -filter_complex "\
+[0:a]volume='if(lt(mod(t,0.62),0.045), exp(-mod(t,0.62)*60), 0)':eval=frame,bandpass=f=1800:width_type=q:w=1.0,volume=1.3[k];\
+[1:a]volume='if(lt(mod(t,0.62),0.14), exp(-mod(t,0.62)*24), 0)':eval=frame,lowpass=f=600,volume=1.5[th];\
+[2:a]volume='if(lt(mod(t,0.62),0.22), 0.25*exp(-mod(t,0.62)*9), 0)':eval=frame,bandpass=f=950:width_type=q:w=5,tremolo=f=13:d=0.6,volume=1.0[cr];\
+[k][th][cr]amix=inputs=3:normalize=0,aecho=0.5:0.25:45|95:0.3|0.12,aformat=channel_layouts=stereo,afade=t=out:st=3.0:d=0.2[o]" \
+  -map "[o]" -t 3.2 "$OUT/fx_footsteps_wood.wav"
+
 # heartbeat (real recording, trimmed and low-passed)
 ffmpeg -y -v error -ss 2 -t 16 -i "$SRC/332821.wav" -af "highpass=f=30,lowpass=f=400,aformat=channel_layouts=stereo" "$OUT/fx_heartbeat.wav"
 
@@ -128,6 +136,29 @@ ffmpeg -y -v error -f lavfi -i "sine=f=42:d=1.4" -f lavfi -i "anoisesrc=d=1.4:c=
 [0:a]afade=t=out:st=0.05:d=1.3,volume=1.5[t];[1:a]lowpass=f=300,afade=t=out:st=0.05:d=1.2,volume=0.9[n];\
 [t][n]amix=inputs=2:normalize=0,aformat=channel_layouts=stereo[o]" -map "[o]" "$OUT/fx_sub_boom.wav"
 
+# paper / envelope rustle (numpy): rip, then separated crinkles
+python3 - "$OUT/fx_paper_rustle.wav" <<'PYGEN'
+import sys, wave, numpy as np
+sr=48000; dur=1.3; n=int(sr*dur); rng=np.random.default_rng(11); t=np.arange(n)/sr
+def band(x,lo,hi,soft=400):
+    X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/sr)
+    m=((f>lo)&(f<hi)).astype(float); m*=np.clip((f-lo)/soft,0,1)*np.clip((hi-f)/soft,0,1)
+    return np.fft.irfft(X*m,n=len(x))
+rip=band(rng.normal(0,1,n),900,11000)
+renv=np.clip((0.30-t)/0.30,0,1)**0.7*np.clip(t/0.015,0,1)
+renv*=(0.55+0.45*np.sin(2*np.pi*rng.uniform(30,60)*t)**2)
+cr=band(rng.normal(0,1,n),1500,9000); env=np.zeros(n)
+for c,w,a in [(0.36,0.018,0.9),(0.44,0.012,0.5),(0.53,0.022,0.8),(0.63,0.014,0.45),(0.72,0.026,0.75),(0.84,0.016,0.5),(0.95,0.030,0.65),(1.08,0.020,0.4),(1.19,0.014,0.3)]:
+    env+=a*np.exp(-0.5*((t-c)/w)**2)
+env/=env.max()
+body=band(rng.normal(0,1,n),250,1400)*np.exp(-0.5*((t-0.55)/0.35)**2)
+sig=1.0*(rip*renv)+0.8*(cr*env)+0.45*(body/np.abs(body).max())
+sig*=np.clip((dur-t)/0.12,0,1); sig/=np.abs(sig).max(); sig*=0.85
+st=np.stack([sig,np.roll(sig,int(0.003*sr))*0.96],1)
+with wave.open(sys.argv[1],"wb") as w:
+    w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr); w.writeframes((st*32767).astype(np.int16).tobytes())
+PYGEN
+
 # ---------- 3. sampled one-shots from the manifest sources -------------------
 # real wooden door creak: keep the creak itself
 ffmpeg -y -v error -ss 0.9 -t 3.8 -i "$SRC/273466.wav" -af "\
@@ -148,7 +179,7 @@ import subprocess,re,sys,os
 out=sys.argv[1]
 T={"bed_":-28,"fx_door_slam":-16,"fx_sub_boom":-16,"fx_distant_call":-27,"fx_scream_muffled":-22,
    "fx_wind_gust":-26,"fx_door_creak_real":-26,"fx_door_creak":-28,"fx_footsteps_dirt":-26,
-   "fx_footsteps_stone":-24,"fx_water_drip":-30,"fx_heartbeat":-24,"fx_tension_drone":-30,
+   "fx_footsteps_stone":-24,"fx_footsteps_wood":-24,"fx_paper_rustle":-26,"fx_water_drip":-30,"fx_heartbeat":-24,"fx_tension_drone":-30,
    "fx_match":-18,"fx_match_synth":-18}
 def lufs(f):
     p=subprocess.run(["ffmpeg","-nostats","-v","info","-i",f,"-af","ebur128","-f","null","-"],capture_output=True,text=True).stderr
