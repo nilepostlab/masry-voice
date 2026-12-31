@@ -19,3 +19,16 @@ jobs:
           echo "built $got of $want"
           test "$got" = "$want"
         env: { PYTHONPATH: src }
+      # a user installs with pip, not from the tree. A wheel has to carry the lexicon and the
+      # asset manifest, or the lexicon loads empty and every pronunciation fix is silently off.
+      - name: the installed package works outside the tree
+        run: |
+          python -m venv /tmp/installed
+          /tmp/installed/bin/pip install -q .
+          cd /tmp
+          /tmp/installed/bin/python -c "from masry_voice import lexicon; n = len(lexicon.load()); print('lexicon entries:', n); assert n >= 1, 'lexicon loaded empty from the installed package'"
+          /tmp/installed/bin/masry-voice assets --out /tmp/installed-assets
+          want=$(/tmp/installed/bin/python -c 'import json; from masry_voice import assets_build; print(len(json.load(open(assets_build.MANIFEST))["assets"]))')
+          got=$(ls /tmp/installed-assets | wc -l)
+          echo "built $got of $want from the installed manifest"
+          test "$got" = "$want"
