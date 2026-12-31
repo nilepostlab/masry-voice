@@ -48,13 +48,15 @@ class TinyVoca:
     def voices(self):
         return list(self.model.config.speakers)
 
-    def speak(self, text: str, voice: str = "arzcs_male") -> np.ndarray:
+    def speak(self, text: str, voice: str = "arzcs_male", speed: float = 1.0) -> np.ndarray:
         import re
         seed = voice_seed(voice)
         parts = [p for p in re.split(r"(?<=[.!؟?])\s+", text.strip()) if p.strip()]
         if not parts:
             parts = [text]
-        chunks = [np.asarray(self._tvn.speak(self.model, p, voice, seed=seed), dtype=np.float32)
+        # only pass a pace when it is not the default, so the call is unchanged at 1.0
+        kw = {"seed": seed} if speed == 1.0 else {"seed": seed, "speed": speed}
+        chunks = [np.asarray(self._tvn.speak(self.model, p, voice, **kw), dtype=np.float32)
                   for p in parts]
         if len(chunks) == 1:
             return chunks[0]
@@ -75,11 +77,11 @@ class VoiceTut:
                 "Ramy", "Shaker", "Tareq", "Yehia", "Youssef", "Hadeer", "Hanan",
                 "Mariam", "Rana", "Sarah", "Yasmin", "Yara"]
 
-    def speak(self, text: str, voice: str = "Ahmed") -> np.ndarray:
+    def speak(self, text: str, voice: str = "Ahmed", speed: float = 1.0) -> np.ndarray:
         import soundfile as sf, tempfile
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
             path = f.name
-        self.tts.synthesize(text, speaker=voice, output=path)
+        self.tts.synthesize(text, speaker=voice, speed=speed, output=path)
         audio, _ = sf.read(path, dtype="float32")
         os.unlink(path)
         return audio
@@ -97,7 +99,8 @@ class Edge:
     def voices(self):
         return list(self.VOICES)
 
-    def speak(self, text: str, voice: str = "ar-EG-ShakirNeural", attempts: int = 2) -> np.ndarray:
+    def speak(self, text: str, voice: str = "ar-EG-ShakirNeural", speed: float = 1.0,
+              attempts: int = 2) -> np.ndarray:
         import io, time, edge_tts, soundfile as sf
         async def go():
             c = edge_tts.Communicate(text, voice, rate=self.rate)

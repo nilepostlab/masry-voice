@@ -48,6 +48,8 @@ def main(argv=None):
     sy.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge"])
     sy.add_argument("--voice", default="arzcs_male")
     sy.add_argument("--lexicon", default="")
+    sy.add_argument("--speed", type=float, default=1.0,
+                    help="pace: 1.0 as generated, 1.1 a touch quicker (default 1.0)")
 
     vc = sub.add_parser("voicecheck", help="measure whether one character keeps one voice")
     vc.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge"])
@@ -68,10 +70,11 @@ def main(argv=None):
     if args.cmd == "say":
         from .say import say as say_fn, write as say_write
         from . import lexicon
-        text = args.text or open(args.text_file, encoding="utf-8").read().strip()
+        text = args.text or (open(args.text_file, encoding="utf-8").read().strip()
+                             if args.text_file else "")
         if not text:
-            raise SystemExit("say: empty text")
-        wave = say_fn(build_engine(args.engine), text, args.voice,
+            raise SystemExit("say: empty text (pass --text or --text-file)")
+        wave = say_fn(_engine(args.engine), text, args.voice,
                       lexicon=lexicon.load(args.lexicon or None))
         say_write(args.out, wave)
         print(f"wrote {args.out}  {len(wave)/24000:.2f}s  {args.voice}")

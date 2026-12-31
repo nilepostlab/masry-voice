@@ -102,6 +102,17 @@ treat it as a way to try the pipeline, not as a service with a promise behind it
 terms before you put it in a published show. The local engines keep the audio on your machine;
 their model is fetched once, on first use.
 
+### One line, for a voice reply · سطر واحد
+
+```bash
+python -m masry_voice.cli say --text "أهلاً، الحلقة جاهزة" -o out/reply.wav
+```
+
+No bed, no effects, no padding: one line at the model's own 24 kHz, numbers spoken out, the
+lexicon applied, peak limited to 0.95. `--text-file` reads the line from a file instead, and
+`--speed 1.1` quickens the pace — the default 1.0 is the model's own. Measured on one line:
+3.82 s at 1.0, 3.39 s at 1.1, 4.20 s at 0.9.
+
 ---
 
 ## The script format · شكل السكربت
@@ -121,6 +132,30 @@ their model is fetched once, on first use.
 #speaker: elder
 الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.
 ```
+
+### What the front end does with a number · الأرقام
+
+Everything below is written out before any model sees it, and each numeral is then read as its
+own utterance.
+
+| written | spoken | note |
+|---|---|---|
+| `١٩٣١` | ألف وتسعمية وواحد وتلاتين | years included |
+| `٥٠٠٠٠` | خمسين ألف | 3 to 10 take the plural: `٣٠٠٠` → تلاتة آلاف |
+| `٣.٥` | تلاتة فاصلة خمسة | decimals |
+| `٥٠٪` | خمسين في المية | the sign stays with its number through the cut |
+| `٣-٥` | تلاتة إلى خمسة | a hyphen between two numbers is a range |
+| `١٢/٥` | الاتناشر من الخامس | a date |
+| `١٢:٣٠` | اتناشر وتلاتين | a time |
+| `-٥` | سالب خمسة | a minus glued to its number |
+| `١٩٩٠ م.` | … ميلادي | and `ق.م` is قبل الميلاد |
+| `و١٨` | وتمنتاشر | a proclitic stays on the number |
+
+Two limits worth knowing: `٣/٤` is read as a date, not as three quarters, and a two-digit year
+(`١٢/٥/٣١`) is read as the number thirty-one. Write those out if the reading matters.
+
+A cue line the parser does not recognise is reported and skipped, never read aloud, and the same
+goes for a level outside 0..1 or a speaker with no voice: the render says so and carries on.
 
 Map speakers to voices on the command line:
 

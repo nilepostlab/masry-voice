@@ -72,6 +72,7 @@ def ordinal(n: int) -> str:
 # Order matters. A year followed by «م.» means AD, so that rule has to run before the
 # title rule that reads «م.» as «المهندس» — otherwise ١٩٩٠ م. comes out «… المهندس».
 ABBREV = [
+    (r"(?<=\d{4})\s*م\.?", " ميلادي"),   # ١٩٩٠م and ١٩٩٠ م: a year, so AD
     (r"(?<=\d)\s*م\.", " ميلادي"),
     (r"\bق\.\s*م\.?", "قبل الميلاد"),
     (r"\bد\.\s*", "الدكتور "), (r"\bم\.\s*", "المهندس "), (r"\bأ\.\s*", "الأستاذ "),
@@ -79,16 +80,39 @@ ABBREV = [
 ]
 
 
+def spoken_number(s: str) -> str:
+    """A numeral with an optional fraction, as words: 3.5 -> تلاتة فاصلة خمسة"""
+    whole, _, frac = s.replace(",", ".").partition(".")
+    out = cardinal(int(whole or 0))
+    if frac:
+        out += " فاصلة " + " ".join(cardinal(int(d)) for d in frac)
+    return out
+
+
 def normalize(text: str) -> str:
     """Digits, years, dates, times, decimals, percentages and a few symbols to spoken Egyptian."""
     t = text.translate(AR_DIGITS)
 
-    # dates: 12/5 or 12-5-1931
-    def _date(m):
+    # a date with a year, either separator: 12/5/1931 or 12-5-1931
+    def _date3(m):
         d, mo, y = m.group(1), m.group(2), m.group(3)
-        out = f"{ordinal(int(d))} من {ordinal(int(mo))}"
-        return out + (f" سنة {cardinal(int(y))}" if y else "")
-    t = re.sub(r"\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b", _date, t)
+        return f"{ordinal(int(d))} من {ordinal(int(mo))} سنة {cardinal(int(y))}"
+
+    # a date without a year is written with a slash: 12/5
+    def _date2(m):
+        return f"{ordinal(int(m.group(1)))} من {ordinal(int(m.group(2)))}"
+
+    # a hyphen between two numbers is a range, not a date: 3-5 -> تلاتة إلى خمسة
+    def _range(m):
+        out = f"{spoken_number(m.group(1))} إلى {spoken_number(m.group(2))}"
+        return out + (" في المية" if m.group(3) else "")
+
+    t = re.sub(r"(?<!\d)(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})(?!\d)", _date3, t)
+    t = re.sub(r"(?<!\d)(\d{1,2})/(\d{1,2})(?![\d/])", _date2, t)
+    t = re.sub(r"(?<!\d)(\d{1,4})\s*-\s*(\d{1,4})(\s*[%٪])?(?!\d)", _range, t)
+
+    # a minus glued to its number is a negative, not a dash: -5 -> سالب خمسة
+    t = re.sub(r"(?<![\d\w])[-\u2212](?=\d)", " سالب ", t)
 
     # times: 12:30
     def _time(m):
@@ -96,12 +120,9 @@ def normalize(text: str) -> str:
         return cardinal(h) + ((" و" + cardinal(mi)) if mi else "")
     t = re.sub(r"\b(\d{1,2}):(\d{2})\b", _time, t)
 
-    # percentages and decimals
-    t = re.sub(r"(\d+(?:[.,]\d+)?)\s*[%٪]",
-               lambda m: cardinal(int(m.group(1).replace(",", ".").split(".")[0])) + " في المية", t)
-    t = re.sub(r"\b(\d+)[.,](\d+)\b",
-               lambda m: cardinal(int(m.group(1))) + " فاصلة " +
-                         " ".join(cardinal(int(d)) for d in m.group(2)), t)
+    # percentages and decimals, fraction included: 3.5% is not 3%
+    t = re.sub(r"(\d+(?:[.,]\d+)?)\s*[%٪]", lambda m: spoken_number(m.group(1)) + " في المية", t)
+    t = re.sub(r"\b(\d+)[.,](\d+)\b", lambda m: spoken_number(m.group(1) + "." + m.group(2)), t)
 
     for pat, rep in ABBREV:
         t = re.sub(pat, rep, t)

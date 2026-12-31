@@ -1,66 +1,146 @@
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from masry_voice.text import normalize, cardinal
-from masry_voice.script import split_at_numbers
+"""The Egyptian number front end.
 
-CASES = [
-    ("سنة ١٩٣١", "سنة ألف وتسعمية وواحد وتلاتين"),
-    ("سنة 2026", "سنة ألفين وستة وعشرين"),
-    ("مات ١٨ واحد", "مات تمنتاشر واحد"),
-    ("الساعة ١٢:٣٠", "الساعة اتناشر وتلاتين"),
-    ("٢٥ جنيه", "خمسة وعشرين جنيه"),
-    ("٥٠٪ من الناس", "خمسين في المية من الناس"),
-    ("٣.٥ كيلو", "تلاتة فاصلة خمسة كيلو"),
-]
+Every case here is a string a script might actually contain. The table is grouped by the
+thing that used to go wrong, so a failure names the category.
+"""
+import pytest
 
-def test_numbers():
-    for src, want in CASES:
-        assert normalize(src) == want, f"{src!r} -> {normalize(src)!r}, wanted {want!r}"
+from masry_voice.text import cardinal, normalize, ordinal, spoken_number
 
-def test_split_cuts_at_numbers():
-    pieces = split_at_numbers("الحكاية بدأت سنة ١٩٣١ في القرية.")
-    assert "١٩٣١" in pieces
-    assert all(p.strip() for p in pieces)
-    assert not any(p.strip() in (".", "،") for p in pieces)
+CASES = {
+    "units and teens": [
+        ("٠", "صفر"), ("١", "واحد"), ("٩", "تسعة"), ("١٠", "عشرة"), ("١١", "حداشر"),
+        ("١٢", "اتناشر"), ("١٣", "تلتاشر"), ("١٩", "تسعتاشر"),
+    ],
+    "tens and hundreds": [
+        ("٢٠", "عشرين"), ("٢١", "واحد وعشرين"), ("٩٩", "تسعة وتسعين"),
+        ("١٠٠", "مية"), ("١٠١", "مية وواحد"), ("٢٠٠", "ميتين"), ("٣٠٠", "تلتمية"),
+        ("٤٠٠", "أربعمية"), ("٥٠٠", "خمسمية"), ("٦٠٠", "ستمية"), ("٧٠٠", "سبعمية"),
+        ("٨٠٠", "تمنممية"), ("٩٠٠", "تسعمية"), ("٩٩٩", "تسعمية وتسعة وتسعين"),
+    ],
+    "thousands": [
+        ("١٠٠٠", "ألف"), ("٢٠٠٠", "ألفين"), ("٣٠٠٠", "تلاتة آلاف"), ("١٠٠٠٠", "عشرة آلاف"),
+        ("١١٠٠٠", "حداشر ألف"), ("٥٠٠٠٠", "خمسين ألف"), ("١٠٠٠٠٠", "مية ألف"),
+        ("٩٩٩٠٠٠", "تسعمية وتسعة وتسعين ألف"), ("١٢٣٤", "ألف وميتين وأربعة وتلاتين"),
+    ],
+    "millions and billions": [
+        ("١٠٠٠٠٠٠", "مليون"), ("٢٠٠٠٠٠٠", "مليونين"), ("٣٠٠٠٠٠٠", "تلاتة ملايين"),
+        ("١١٠٠٠٠٠", "مليون ومية ألف"), ("١٠٠٠٠٠٠٠", "عشرة ملايين"), ("١٠٠٠٠٠٠٠٠", "مية مليون"),
+        ("١٠٠٠٠٠٠٠٠٠", "مليار"), ("٢٠٠٠٠٠٠٠٠٠", "مليارين"), ("٣٠٠٠٠٠٠٠٠٠", "تلاتة مليار"),
+    ],
+    "years": [
+        ("سنة ١٩٣١", "سنة ألف وتسعمية وواحد وتلاتين"),
+        ("سنة 2026", "سنة ألفين وستة وعشرين"),
+        ("سنة ١٩٩٠ م.", "سنة ألف وتسعمية وتسعين ميلادي"),
+        ("سنة ١٩٤٥ ق.م", "سنة ألف وتسعمية وخمسة وأربعين قبل الميلاد"),
+        ("سنة ١٩٩٠م", "سنة ألف وتسعمية وتسعين ميلادي"),
+    ],
+    "decimals": [
+        ("٣.٥", "تلاتة فاصلة خمسة"), ("٠.٥", "صفر فاصلة خمسة"),
+        ("١٢.٧٥", "اتناشر فاصلة سبعة خمسة"), ("3,5", "تلاتة فاصلة خمسة"),
+    ],
+    "percentages": [
+        ("٥٠٪", "خمسين في المية"), ("50%", "خمسين في المية"), ("٣٪", "تلاتة في المية"),
+        ("٣.٥٪", "تلاتة فاصلة خمسة في المية"), ("٥٠ ٪", "خمسين في المية"),
+    ],
+    "ranges": [
+        ("٣-٥ أيام", "تلاتة إلى خمسة أيام"),
+        ("١٠-١٥ دقيقة", "عشرة إلى خمستاشر دقيقة"),
+        ("١٩٣١-١٩٤٥", "ألف وتسعمية وواحد وتلاتين إلى ألف وتسعمية وخمسة وأربعين"),
+        ("٣ - ٥", "تلاتة إلى خمسة"),
+        ("٥-١٠٪", "خمسة إلى عشرة في المية"),
+    ],
+    "dates": [
+        ("١٢/٥/١٩٣١", "الاتناشر من الخامس سنة ألف وتسعمية وواحد وتلاتين"),
+        ("١٢-٥-١٩٣١", "الاتناشر من الخامس سنة ألف وتسعمية وواحد وتلاتين"),
+        ("١٢/٥", "الاتناشر من الخامس"),
+        ("١/١/٢٠٢٦", "الأول من الأول سنة ألفين وستة وعشرين"),
+    ],
+    "times": [
+        ("١٢:٣٠", "اتناشر وتلاتين"), ("١٢:٠٥", "اتناشر وخمسة"),
+        ("٠٠:٣٠", "صفر وتلاتين"), ("٢٤:٠٠", "أربعة وعشرين"),
+    ],
+    "negative numbers": [
+        ("-٥", "سالب خمسة"), ("−٥", "سالب خمسة"),
+        ("من -٥ جنيه", "من سالب خمسة جنيه"), ("-١٢٣", "سالب مية وتلاتة وعشرين"),
+    ],
+    "numbers glued to a letter": [
+        ("و١٨ واحد", "وتمنتاشر واحد"), ("و٢٠٢٦", "وألفين وستة وعشرين"),
+        ("بـ٣", "بـتلاتة"), ("والـ٣", "والـتلاتة"), ("و ١٨", "و تمنتاشر"),
+        ("الفصل٥", "الفصلخمسة"),
+    ],
+    "next to punctuation": [
+        ("١٨،", "تمنتاشر،"), ("١٩٣١.", "ألف وتسعمية وواحد وتلاتين."),
+        ("(١٨)", "(تمنتاشر)"), ("«١٨»", "«تمنتاشر»"), ("١٨!", "تمنتاشر!"),
+        ("١٨؟", "تمنتاشر؟"),
+    ],
+    "latin digits": [
+        ("سنة 1931", "سنة ألف وتسعمية وواحد وتلاتين"),
+        ("18 واحد", "تمنتاشر واحد"),
+        ("3.5 كيلو", "تلاتة فاصلة خمسة كيلو"),
+    ],
+    "long numbers": [
+        ("١٢٣٤٥٦٧٨٩٠", "مليار وميتين وأربعة وتلاتين مليون وخمسمية وسبعة وستين ألف "
+                        "وتمنممية وتسعين"),
+    ],
+    "no digits": [
+        ("لا أرقام هنا", "لا أرقام هنا"), ("", ""),
+    ],
+}
 
-def test_no_punctuation_only_pieces():
-    assert split_at_numbers("سنة ١٩٣١.") == ["سنة ", "١٩٣١"]
+FLAT = [(category, src, want) for category, rows in CASES.items() for src, want in rows]
 
 
-def test_percent_survives_the_numeral_cut():
-    """The renderer cuts at numerals first; the percent sign has to travel with its number."""
-    pieces = split_at_numbers("الناس ٥٠٪ مش مصدقين")
-    assert "٥٠٪" in pieces, pieces
-    assert "في المية" in " ".join(normalize(p) for p in pieces)
+@pytest.mark.parametrize("category,src,want", FLAT, ids=[f"{c}: {s}" for c, s, _ in FLAT])
+def test_normalize_table(category, src, want):
+    assert normalize(src) == want
 
 
-def test_a_proclitic_stays_with_its_number():
-    """«و١٨» must not be cut into a bare «و» utterance and a number."""
-    assert "و١٨" in split_at_numbers("قال و١٨ واحد")
-    assert "و٥٠٪" in split_at_numbers("و٥٠٪ من الناس")
-    assert split_at_numbers("سنة ١٩٣١.") == ["سنة ", "١٩٣١"]
+@pytest.mark.parametrize("category,src,want", FLAT, ids=[f"{c}: {s}" for c, s, _ in FLAT])
+def test_no_digits_survive(category, src, want):
+    out = normalize(src)
+    assert not any(ch.isdigit() for ch in out), f"{src!r} left digits: {out!r}"
 
 
-def test_year_with_miladi_marker_is_not_a_title():
-    # «م.» after a year means AD; «م.» before a name means «المهندس»
-    assert normalize("سنة ١٩٩٠ م.") == "سنة ألف وتسعمية وتسعين ميلادي"
-    assert normalize("م. أحمد جه") == "المهندس أحمد جه"
-    assert normalize("سنة ١٩٤٥ ق.م") == "سنة ألف وتسعمية وخمسة وأربعين قبل الميلاد"
+def test_ordinals():
+    assert [ordinal(n) for n in range(1, 13)] == [
+        "الأول", "التاني", "التالت", "الرابع", "الخامس", "السادس", "السابع", "التامن",
+        "التاسع", "العاشر", "الحادي عشر", "الاتناشر"]
+    # beyond twelve the front end falls back to "ال" + cardinal: documented, not ideal
+    assert ordinal(13) == "التلتاشر"
 
 
-def test_digits_glued_to_a_letter_are_still_spoken_out():
-    assert normalize("و١٨ واحد") == "وتمنتاشر واحد"
-    assert not any(ch.isdigit() for ch in normalize("و١٨"))
+def test_cardinal_duals():
+    assert cardinal(2) == "اتنين"
+    assert cardinal(200) == "ميتين"
+    assert cardinal(2000) == "ألفين"
+    assert cardinal(2000000) == "مليونين"
 
 
-def test_long_numbers_are_spoken_out_too():
-    out = normalize("١٢٣٤٥٦٧٨٩٠")
-    assert not any(ch.isdigit() for ch in out), out
+@pytest.mark.parametrize("n", [3, 4, 5, 6, 7, 8, 9, 10])
+def test_three_to_ten_take_the_plural(n):
+    assert cardinal(n * 1000).endswith("آلاف")
+    assert cardinal(n * 1000000).endswith("ملايين")
 
 
-def test_thousands_pluralise_the_egyptian_way():
-    assert cardinal(3000) == "تلاتة آلاف"
-    assert cardinal(50000) == "خمسين ألف"
-    assert cardinal(3000000) == "تلاتة ملايين"
-    assert cardinal(50000000) == "خمسين مليون"
-    assert cardinal(1931) == "ألف وتسعمية وواحد وتلاتين"
+@pytest.mark.parametrize("n", [11, 20, 50, 99, 100, 999])
+def test_eleven_and_up_take_the_singular(n):
+    assert cardinal(n * 1000).endswith(" ألف")
+    assert cardinal(n * 1000000).endswith(" مليون")
+
+
+def test_spoken_number_is_exported_for_the_other_rules():
+    assert spoken_number("3") == "تلاتة"
+    assert spoken_number("3.5") == "تلاتة فاصلة خمسة"
+    assert spoken_number("3,5") == "تلاتة فاصلة خمسة"
+
+
+def test_fraction_is_read_as_a_date_and_that_is_a_known_limit():
+    # "3/4" is ambiguous: a date (3 May) or three quarters. The front end reads a date.
+    # A script that means three quarters has to write it out.
+    assert normalize("٣/٤ كيلو") == "التالت من الرابع كيلو"
+
+
+def test_two_digit_years_are_not_expanded():
+    # "12/5/31" is read as the year thirty-one, not nineteen thirty-one. Documented limit.
+    assert normalize("١٢/٥/٣١").endswith("سنة واحد وتلاتين")

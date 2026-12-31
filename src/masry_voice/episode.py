@@ -21,6 +21,7 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
     script has an event, never on a timer.
     """
     table = lex.load(lexicon_path)
+    warned: set[str] = set()
     timeline, t = [], 0
     parts: list[np.ndarray] = []
     amb: list[tuple[float, str, float]] = []   # (start time, asset, level)
@@ -32,13 +33,20 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
             timeline.append({"kind": "sfx", "name": cue.name, "at": round(t, 2)})
             continue
         if cue.kind == "pause":
-            gap = int(render.SR * (cue.seconds if cue.seconds > 0 else PAUSE_S["scene"]))
+            seconds = PAUSE_S["scene"] if cue.seconds is None else cue.seconds
+            gap = int(render.SR * seconds)
             timeline.append({"kind": "pause", "at": round(t, 2),
                              "duration": round(gap / render.SR, 2)})
             parts.append(np.zeros(gap, dtype=np.float32))
             t += gap / render.SR
             continue
-        voice = voices.get(cue.speaker, voices.get("narrator", next(iter(voices.values()))))
+        voice = voices.get(cue.speaker)
+        if voice is None:
+            voice = voices.get("narrator", next(iter(voices.values())))
+            if cue.speaker not in warned:
+                warned.add(cue.speaker)
+                log(f"  ! no voice for speaker {cue.speaker!r} — using {voice!r}; "
+                    f"add --voice-map {cue.speaker}=<voice>")
         log(f"  [{t:7.2f}s] {cue.speaker:10s} {cue.text[:60]}")
         wave = render.render_line(engine, cue.text, voice, lexicon=table)
         timeline.append({"kind": "line", "speaker": cue.speaker, "voice": voice,
@@ -49,10 +57,10 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
         parts.append(np.zeros(gap, dtype=np.float32))
         t += gap / render.SR
     speech = np.concatenate(parts) if parts else np.zeros(render.SR, dtype=np.float32)
-    total = len(speech)
 
-    # one-shot effects first, so the bed can duck under them too
-    sfx_mix = np.zeros(total, dtype=np.float32)
+    # one-shot effects first, so the bed can duck under them too. An effect on the last line
+    # still has to be heard, so the timeline grows to fit the last one.
+    placed = []
     for ev in timeline:
         if ev["kind"] != "sfx":
             continue
@@ -60,8 +68,13 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
         if not os.path.exists(path):
             log(f"  ! missing sfx {ev['name']} — skipped")
             continue
-        snd = mix.load_asset(path) * mix.SFX_GAIN
-        start = int(ev["at"] * render.SR)
+        placed.append((int(ev["at"] * render.SR), mix.load_asset(path) * mix.SFX_GAIN))
+
+    total = max([len(speech)] + [start + len(snd) for start, snd in placed])
+    if total > len(speech):
+        speech = np.pad(speech, (0, total - len(speech)))
+    sfx_mix = np.zeros(total, dtype=np.float32)
+    for start, snd in placed:
         end = min(total, start + len(snd))
         sfx_mix[start:end] += snd[:end - start]
 
@@ -104,6 +117,8 @@ def run(script_path: str, out_path: str, engine, voices: dict[str, str],
         duck_db: float | None = None):
     text = open(script_path, encoding="utf-8").read()
     script = parse(text, title=os.path.basename(script_path))
+    for warning in script.warnings:
+        log(f"  ! script {warning}")
     log(f"script: {len([c for c in script.cues if c.kind=='line'])} lines, "
         f"{len([c for c in script.cues if c.kind=='amb'])} beds, "
         f"{len([c for c in script.cues if c.kind=='sfx'])} effects")
