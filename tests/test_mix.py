@@ -173,7 +173,11 @@ def test_ten_minutes_of_master_becomes_stereo_in_six_hundred_megabytes():
         out = mix.to_stereo(x)
         print(out.shape)
     """)
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    # thread arenas are address space the cap counts but the conversion never uses: a runner with
+    # more cores starts the child hundreds of megabytes further in and fails on an 11 MB block.
+    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MALLOC_ARENA_MAX="2")
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                          timeout=120, env=env)
     assert done.returncode == 0, done.stderr[-1500:]
     assert "(28800000, 2)" in done.stdout
 
