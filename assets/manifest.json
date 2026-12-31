@@ -10,9 +10,9 @@
   "beds_loudness": "-28 LUFS integrated",
   "effects_loudness": "-16 to -30 LUFS depending on role"
  },
+ "build_script": "sfx-build.sh - regenerates the whole library from the CC0 sources plus ffmpeg synthesis; usage: ./sfx-build.sh <SRC_DIR> <OUT_DIR>",
  "known_gaps": [
-  "A distant human call (a far-off shout) - no usable CC0 recording found yet.",
-  "Footsteps exist only on dirt; no stone/tile/wood variants yet.",
+  "No footsteps on wood yet (dirt and stone are covered).",
   "Nothing in the library has been judged by ear; levels are measured, not heard."
  ],
  "assets": [
@@ -36,7 +36,7 @@
    ],
    "synthesised": false,
    "note": "60 s bed, -28 LUFS. 2.4 kHz cricket peak cut 7 dB so it does not mask consonants.",
-   "sha256": "08a57ce816837ee7905df99be96e06394e3006c198aed88adcef94f063dafaa9"
+   "sha256": "63297398c280a3bd9b47ad1c32f4996dcf276b741b331b3a24ae5f9a749b329f"
   },
   {
    "file": "bed_sugarcane.wav",
@@ -67,7 +67,7 @@
    "sources": [],
    "synthesised": true,
    "note": "Synthesised (ffmpeg anoisesrc + filters).",
-   "sha256": "45b8a7ecc5d5994c8c5b3477767740cef9b341099180950addc64d1bcffd5060"
+   "sha256": "65cd98e8c9159785fc4cbe02c6cba2a68935f0f18d0aba3975fb1681a46577cc"
   },
   {
    "file": "bed_flat_interior.wav",
@@ -83,7 +83,7 @@
    ],
    "synthesised": false,
    "note": "60 s bed, -28 LUFS; hum and street layer synthesised.",
-   "sha256": "4a4a8c0a6d845281c8d5c96c06db3c1c8b3cc32ec8a63edb21e4f7bd1cfebd46"
+   "sha256": "76549040ad186586f2aed4f2ab38c4f7261cca1bd9fe21b4a9a7777b4bfe7386"
   },
   {
    "file": "bed_cemetery.wav",
@@ -121,7 +121,7 @@
    ],
    "synthesised": false,
    "note": "60 s bed, -28 LUFS; rumble synthesised.",
-   "sha256": "129bdc863ab4306f739d0dc5127979e293afed04792df497cbdd2aa42b25e6a0"
+   "sha256": "4dad9f1e645e2f83461c77bb6bd1896e3454ec721fe4d9f0ede1c69cab9e8a8b"
   },
   {
    "file": "bed_market_egypt.wav",
@@ -190,7 +190,7 @@
    "sources": [],
    "synthesised": true,
    "note": "Synthesised: brown-noise crack + 58 Hz thump + short echo. 0.8 s.",
-   "sha256": "418c0d8f7869ef44ce2c65f8b5a5c1bdc26470285bcc9977b1e01d3c3d48f6f1"
+   "sha256": "0575470ec310575b2a28bb9e65d97643d2b54c666668dead6d4fc5414fbea82a"
   },
   {
    "file": "fx_door_creak_real.wav",
@@ -215,7 +215,7 @@
    "sources": [],
    "synthesised": true,
    "note": "Synthesised narrow-band stick-slip. 1.7 s. Fallback only.",
-   "sha256": "ba49b08da2d613d83c475a9a085169bab124ba4e8dbaa3630ff86ac1b6896b5f"
+   "sha256": "9de79d71a0491440a6112cc630ec6cb293ca5fee6362b754744e7878612e852f"
   },
   {
    "file": "fx_footsteps_dirt.wav",
@@ -224,7 +224,48 @@
    "sources": [],
    "synthesised": true,
    "note": "Synthesised shaped noise bursts. 3.2 s.",
-   "sha256": "6d2d8661ea5f9ebadfc19535102b7ceef473712d8534b21244d74dacfb58ab63"
+   "sha256": "315fe8dc094e1e3b4165c70fdbbb37b19cdefeb0d27df75340061e5d299de99b"
+  },
+  {
+   "file": "fx_footsteps_stone.wav",
+   "what": "Five footsteps on stone / tile",
+   "duration_s": 3.2,
+   "sources": [],
+   "synthesised": true,
+   "note": "Synthesised hard transient + tight slap. 3.2 s.",
+   "sha256": "a302678dd0623e210ba46ed36eae4cf8c0e452f0b0bd7409581cec52614e2a01"
+  },
+  {
+   "file": "fx_distant_call.wav",
+   "what": "A shout heard from far away. حد بينده من بعيد",
+   "duration_s": 2.02,
+   "sources": [
+    {
+     "title": "Yaaaaah",
+     "creator": "qubodup",
+     "license": "CC0",
+     "license_verified_on_page": "https://freesound.org/s/737957/"
+    }
+   ],
+   "synthesised": false,
+   "note": "2 s. Low-passed to 1.4 kHz with a long tail so it reads as distance, -26 LUFS.",
+   "sha256": "6aa812f1bc1f6efb80224a181d940b4176eceb379a7205158d163a216af42994"
+  },
+  {
+   "file": "fx_scream_muffled.wav",
+   "what": "Muffled scream heard through a wall",
+   "duration_s": 2.19,
+   "sources": [
+    {
+     "title": "scream_female_muffled",
+     "creator": "perspektywa_tn",
+     "license": "CC0",
+     "license_verified_on_page": "https://freesound.org/s/844113/"
+    }
+   ],
+   "synthesised": false,
+   "note": "2.2 s. Low-passed to 900 Hz with a short room tail, -22 LUFS.",
+   "sha256": "7665e1792947eeb547e1f922d7bc5505a57d2fa8eec61cdae71c1612f777e310"
   },
   {
    "file": "fx_heartbeat.wav",
@@ -240,7 +281,7 @@
    ],
    "synthesised": false,
    "note": "16 s trimmed from the recording, low-passed to 400 Hz.",
-   "sha256": "8ca210bdbd20108ed32f8fdbbd1da0e20953aef7cad66132aa53c908f9c2312e"
+   "sha256": "369f9094295f5f8ad15d76671f29aac5dca29d1f1ec17cb08d541d228bc79333"
   },
   {
    "file": "fx_match.wav",
@@ -256,7 +297,7 @@
    ],
    "synthesised": false,
    "note": "First 3 s, high-passed 300 Hz.",
-   "sha256": "8fc56e025aac721db0a70eeed62546d7a56731278ef25da0632cc881e20759e7"
+   "sha256": "368d1b5867be9dfd0eefbc34c6f4745fd2f4ffdd7c177f64409d4edd39509342"
   },
   {
    "file": "fx_match_synth.wav",
@@ -265,7 +306,7 @@
    "sources": [],
    "synthesised": true,
    "note": "Crack + band-passed fizz. 1.4 s. Used in the demo.",
-   "sha256": "8f679f7228a6c815a1b37e3447354483c3ffa55fe27b452db64b454461bdff4c"
+   "sha256": "17b3e1aa820bcea839db8c076297c78266f9331298aea62b6365f4b6b5a69fa8"
   },
   {
    "file": "fx_wind_gust.wav",
@@ -274,16 +315,16 @@
    "sources": [],
    "synthesised": true,
    "note": "Synthesised pink + brown noise with Gaussian envelope. 8 s.",
-   "sha256": "22da8e7b3464b34f00a1d3f9f4fe5d671fa3f3b0608926b33af79eef3babf155"
+   "sha256": "0336fa5cb5fde4818cce0da0fad96a58f769c428195f6862271329d09712e4e1"
   },
   {
    "file": "fx_water_drip.wav",
    "what": "Single water drip with tail",
-   "duration_s": 0.53,
+   "duration_s": 0.54,
    "sources": [],
    "synthesised": true,
    "note": "Synthesised sine chirp + echo. 0.5 s.",
-   "sha256": "e2d808b387b3a01627ee9c80a5c7998dfa57db6d92abea200a4d8f9278958813"
+   "sha256": "6876ad5e4bb0141df798ad5b0d259c5939e689de4ee1c55cfa041cbea41cc5f2"
   },
   {
    "file": "fx_tension_drone.wav",
@@ -292,7 +333,7 @@
    "sources": [],
    "synthesised": true,
    "note": "Synthesised 48 Hz + 72.5 Hz + filtered noise, slow tremolo. 30 s.",
-   "sha256": "ceba63881da7cf5a6d36e7e1a225270d9191db91b997b4d27dede1318a228bd8"
+   "sha256": "8f244d1db87dd151e4c16eeefa6dd858fe3e8d240fc7505475c583b84e6544dc"
   },
   {
    "file": "fx_sub_boom.wav",
@@ -301,7 +342,7 @@
    "sources": [],
    "synthesised": true,
    "note": "Synthesised 42 Hz sine + brown noise, fast decay. 1.4 s.",
-   "sha256": "1095d5962050701acda2f8aa3aca230f8194507c15ee9fe9247b010e56542958"
+   "sha256": "e92f8bf9d9ff2f0dbe5d91c11ec26a2b88fc80cdf798d85c698b4e482d54f848"
   }
  ],
  "sources": {
@@ -388,6 +429,18 @@
    "creator": "AhmadAiuby",
    "license": "CC0",
    "license_verified_on_page": "https://freesound.org/s/683118/"
+  },
+  "737957": {
+   "title": "Yaaaaah",
+   "creator": "qubodup",
+   "license": "CC0",
+   "license_verified_on_page": "https://freesound.org/s/737957/"
+  },
+  "844113": {
+   "title": "scream_female_muffled",
+   "creator": "perspektywa_tn",
+   "license": "CC0",
+   "license_verified_on_page": "https://freesound.org/s/844113/"
   }
  }
 }

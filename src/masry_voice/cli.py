@@ -22,13 +22,15 @@ def main(argv=None):
 
     a = sub.add_parser("assets", help="build the CC0/synthesised ambience and effects")
     a.add_argument("--out", default="assets/audio")
+    a.add_argument("--src", default="", help="directory of CC0 sources named <freesound-id>.wav; "
+                                             "with it the verified recipes run instead of stand-ins")
 
     v = sub.add_parser("voices", help="list the voices the chosen engine can speak")
 
     args = p.parse_args(argv)
     if args.cmd == "assets":
         from .assets_build import build_all
-        made = build_all(args.out)
+        made = build_all(args.out, src_dir=args.src or None)
         print(f"built {len(made)} assets in {args.out}")
         return 0
     if args.cmd == "voices":

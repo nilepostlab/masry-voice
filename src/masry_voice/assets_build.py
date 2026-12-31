@@ -61,6 +61,20 @@ def synthesise(name: str, dur: float, out: str, seed: int = 7):
         _noise(dur, out, "pink", lowpass=900, tremolo=(0.05, 0.4), volume=0.28)
     elif name == "bed_rain_flood":
         _noise(dur, out, "white", highpass=800, lowpass=9000, volume=0.4)
+    elif name == "fx_footsteps_stone":
+        _ff("-f", "lavfi", "-i", f"anoisesrc=d={dur}:c=white:a=0.5",
+            "-af", "highpass=f=900,lowpass=f=6000,agate=threshold=0.08:ratio=8:attack=3:release=60",
+            "-ar", "48000", "-ac", "2", out)
+    elif name == "fx_distant_call":
+        _ff("-f", "lavfi", "-i", f"sine=f=320:d={dur}",
+            "-af", f"tremolo=f=3:d=0.6,lowpass=f=1400,aecho=0.8:0.7:230:0.45,volume=0.5,"
+                   f"afade=t=out:st={max(0,dur-0.6)}:d=0.6",
+            "-ar", "48000", "-ac", "2", out)
+    elif name == "fx_scream_muffled":
+        _ff("-f", "lavfi", "-i", f"sine=f=700:d={dur}",
+            "-af", f"vibrato=f=7:d=0.8,lowpass=f=900,highpass=f=120,volume=0.45,"
+                   f"afade=t=in:d=0.05,afade=t=out:st={max(0,dur-0.5)}:d=0.5",
+            "-ar", "48000", "-ac", "2", out)
     elif name == "bed_market_egypt":
         _noise(dur, out, "pink", highpass=180, lowpass=4200, tremolo=(0.4, 0.45), volume=0.4)
     elif name == "bed_crowd_distant":
@@ -107,7 +121,23 @@ def synthesise(name: str, dur: float, out: str, seed: int = 7):
         _noise(dur, out, "pink", volume=0.3)
 
 
-def build_all(out_dir: str = "assets/audio", verbose=True):
+SCRIPT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "assets", "sfx-build.sh")
+
+
+def build_verified(src_dir: str, out_dir: str = "assets/audio", verbose=True):
+    """Run the verified recipe script. Needs the CC0 sources named <freesound-id>.wav in src_dir."""
+    import subprocess
+    os.makedirs(out_dir, exist_ok=True)
+    if verbose:
+        print(f"  verified recipes: {SCRIPT}\n  sources: {src_dir}\n  out: {out_dir}")
+    subprocess.run(["bash", SCRIPT, src_dir, out_dir], check=True)
+    return sorted(f for f in os.listdir(out_dir) if f.endswith(".wav"))
+
+
+def build_all(out_dir: str = "assets/audio", verbose=True, src_dir: str | None = None):
+    """With src_dir: run the verified recipes. Without: generate documented stand-ins."""
+    if src_dir:
+        return build_verified(src_dir, out_dir, verbose=verbose)
     manifest = json.load(open(MANIFEST, encoding="utf-8"))
     os.makedirs(out_dir, exist_ok=True)
     made = []
@@ -116,7 +146,7 @@ def build_all(out_dir: str = "assets/audio", verbose=True):
         synthesise(a["file"].replace(".wav", ""), float(a["duration_s"]), path)
         made.append(a["file"])
         if verbose:
-            print(f"  built {a['file']}")
+            print(f"  built (stand-in) {a['file']}")
     return made
 
 

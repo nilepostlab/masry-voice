@@ -41,7 +41,7 @@ python3 -m pip install -r requirements.txt
 bash scripts/setup_tinyvoca.sh          # builds the forked espeak-ng + fetches the 5.7M model
 export ARZ_ESPEAK_ROOT="$PWD/build/espeak-arz"
 
-python -m masry_voice.cli assets                     # rebuild the 20 ambience/effect files
+python -m masry_voice.cli assets                     # build 23 ambience/effect files (stand-ins without sources)
 python -m masry_voice.cli render examples/ep01_after_midnight.txt -o out/ep01.wav
 ```
 
@@ -107,23 +107,36 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav --engine voicetut --voice 
 
 ## Ambience and effects · الخلفية والمؤثرات
 
-Nothing audio is stored in this repository. `assets/manifest.json` lists 20 files — 9 beds
-(village night, sugarcane, desert road, old flat, cemetery, rain/flood, Egyptian market,
-distant crowd, market) and 11 effects
-(door slam, door creak, a recorded door creak, footsteps, heartbeat, match, wind gust,
-water drip, tension drone, sub-boom, synthetic match). Each entry carries what it is, its length, its sha256, and where it
-came from.
+Nothing audio is stored in this repository. `assets/manifest.json` lists 23 files — 9 beds
+(village night, sugarcane, desert road, old flat, cemetery, rain/flood, Egyptian souq,
+distant crowd, street) and 14 effects (door slam, two door creaks, footsteps on dirt and on
+stone, heartbeat, match, wind gust, water drip, tension drone, sub-boom, distant call,
+muffled scream, synthetic match). Each entry carries what it is, its length, its sha256, and
+where it came from.
 
-* Sampled files are **CC0** (public domain, commercial use fine, no attribution needed), with the
-  exact page where the licence was verified.
-* The rest are **synthesised with ffmpeg** by `masry_voice.assets_build` — deterministic recipes,
-  no third-party material.
+**Two ways to build it.**
 
-`python -m masry_voice.cli assets` rebuilds all 20 locally. If you hold the original CC0 files,
-drop them in `assets/audio/` and they are used as they are; the sha256 in the manifest lets you
-check you have the right ones.
+1. **The verified library** — `assets/sfx-build.sh` is the recipe script the library was built
+   and checked with: every filter, every level, every fade, plus a loudness pass that puts each
+   file at its target LUFS. Download the CC0 sources from the pages in the manifest, name them
+   `<freesound-id>.wav` in one directory, then:
 
----
+   ```bash
+   python -m masry_voice.cli assets --src /path/to/sources
+   ```
+
+2. **Stand-ins, offline** — with no sources at all:
+
+   ```bash
+   python -m masry_voice.cli assets
+   ```
+
+   builds all 23 from noise and sine sources with the same names and lengths, so the pipeline
+   runs end to end on a clean machine or in CI. They are stand-ins, not the verified files: the
+   sha256 in the manifest will not match, and the CLI says "stand-in" for each one it writes.
+
+Sampled files are **CC0** (public domain, commercial use fine, no attribution needed), with the
+exact page where the licence was verified.
 
 ## How it fits together · إزاي بيشتغل
 
