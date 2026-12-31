@@ -1,0 +1,78 @@
+"""Script format and the numeral-cut rule.
+
+A script is plain text. Three kinds of line:
+
+    #speaker: narrator        <- switches the voice for the lines that follow
+    [amb: village_night 0.25] <- an ambience bed, level 0..1, starts here, runs to the end
+    [sfx: door_slam]          <- a one-shot effect at this point in the timeline
+    الحكاية بدأت سنة ١٩٣١...   <- narration for the current speaker
+
+Anything after `#` at the start of a word is a comment line only if it starts the line
+with `# ` (hash space); `#speaker:` is a directive.
+"""
+from __future__ import annotations
+import re
+from dataclasses import dataclass, field
+
+NUM = re.compile(r"(\d[\d.,:/٪%-]*\d|\d)")
+
+
+@dataclass
+class Cue:
+    kind: str            # "line" | "amb" | "sfx"
+    speaker: str = "narrator"
+    text: str = ""
+    name: str = ""       # asset name for amb/sfx
+    level: float = 0.3
+
+
+@dataclass
+class Script:
+    cues: list[Cue] = field(default_factory=list)
+    title: str = ""
+
+
+def parse(text: str, title: str = "") -> Script:
+    s = Script(title=title)
+    speaker = "narrator"
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if not line.strip():
+            continue
+        low = line.strip()
+        if low.startswith("#speaker:"):
+            speaker = low.split(":", 1)[1].strip() or "narrator"
+            continue
+        if low.startswith("# "):
+            continue
+        m = re.match(r"^\[amb:\s*([\w\-]+)(?:\s+([\d.]+))?\]$", low)
+        if m:
+            s.cues.append(Cue("amb", name=m.group(1), level=float(m.group(2) or 0.3)))
+            continue
+        m = re.match(r"^\[sfx:\s*([\w\-]+)(?:\s+([\d.]+))?\]$", low)
+        if m:
+            s.cues.append(Cue("sfx", name=m.group(1), level=float(m.group(2) or 0.7)))
+            continue
+        s.cues.append(Cue("line", speaker=speaker, text=low))
+    return s
+
+
+def split_at_numbers(text: str) -> list[str]:
+    """Cut a line at every numeral so each number can be read as its own utterance.
+
+    This is the rule chosen by ear on 31 Dec 2026: a number inside a running
+    sentence gets welded into its neighbours by small models; on its own it is read
+    correctly. Numbers are rejoined with a 30 ms crossfade and no silence.
+    """
+    pieces, last = [], 0
+    for m in NUM.finditer(text):
+        before = text[last:m.start()]
+        if before.strip():
+            pieces.append(before)
+        pieces.append(m.group(0))
+        last = m.end()
+    tail = text[last:]
+    if tail.strip():
+        pieces.append(tail)
+    # a piece that is only punctuation has nothing to pronounce
+    return [p for p in pieces if re.search(r"[\w\u0600-\u06FF]", p)]

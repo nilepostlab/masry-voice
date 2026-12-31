@@ -1,0 +1,331 @@
+{
+ "schema": "instinct-sfx-manifest/1",
+ "generated": "2026-12-31T16:52:00+02:00",
+ "show": "بعد نص الليل",
+ "notes": "All sampled sources are CC0 (public domain): commercial and monetised use allowed, no attribution required. 'sources' gives the exact page where the licence was verified. Assets with an empty sources list are fully synthesised in-house and carry no third-party rights.",
+ "format": {
+  "sample_rate": 48000,
+  "channels": 2,
+  "container": "wav/pcm_s16le",
+  "beds_loudness": "-28 LUFS integrated"
+ },
+ "assets": [
+  {
+   "file": "bed_village_night.wav",
+   "what": "Village at night ambience bed: crickets chorus + low wind. Arabic label: قرية بالليل",
+   "duration_s": 60.0,
+   "sources": [
+    {
+     "title": "Village Night Crickets",
+     "creator": "savvah",
+     "license": "CC0",
+     "url": "https://freesound.org/s/400353/",
+     "license_verified_on_page": "CC0"
+    },
+    {
+     "title": "WINDDsgn Winter Subtle Muffled Wind Narrow Alleyway",
+     "creator": "newlocknew",
+     "license": "CC0",
+     "url": "https://freesound.org/s/881374/",
+     "license_verified_on_page": "CC0"
+    }
+   ],
+   "synthesised": false,
+   "note": "60 s bed, faded in/out, -28 LUFS. 2.4 kHz cricket peak cut 7 dB so it does not mask consonants.",
+   "sha256": "08a57ce816837ee7905df99be96e06394e3006c198aed88adcef94f063dafaa9"
+  },
+  {
+   "file": "bed_sugarcane.wav",
+   "what": "Sugarcane / dry corn field in wind, distant crickets. غيط قصب",
+   "duration_s": 56.16,
+   "sources": [
+    {
+     "title": "wind strong gusty rattles corn stalks rustle deep storm",
+     "creator": "kyles",
+     "license": "CC0",
+     "url": "https://freesound.org/s/454368/",
+     "license_verified_on_page": "CC0"
+    },
+    {
+     "title": "Village Night Crickets",
+     "creator": "savvah",
+     "license": "CC0",
+     "url": "https://freesound.org/s/400353/",
+     "license_verified_on_page": "CC0"
+    }
+   ],
+   "synthesised": false,
+   "note": "60 s bed, -28 LUFS.",
+   "sha256": "c0382e3efa749879fa6c66d0b4619aa17d3180e32d594debc65f449acbeb61e9"
+  },
+  {
+   "file": "bed_desert_road.wav",
+   "what": "Desert road wind: filtered pink+brown noise with slow swell and long tail. طريق صحرا",
+   "duration_s": 60.0,
+   "sources": [],
+   "synthesised": true,
+   "note": "Fully synthesised (ffmpeg anoisesrc + filters). No third-party material.",
+   "sha256": "45b8a7ecc5d5994c8c5b3477767740cef9b341099180950addc64d1bcffd5060"
+  },
+  {
+   "file": "bed_flat_interior.wav",
+   "what": "Old flat interior room tone with 50 Hz hum and muffled street. شقة قديمة",
+   "duration_s": 60.0,
+   "sources": [
+    {
+     "title": "room tone quiet apartment kitchen night nice with distant",
+     "creator": "kyles",
+     "license": "CC0",
+     "url": "https://freesound.org/s/635732/",
+     "license_verified_on_page": "CC0"
+    }
+   ],
+   "synthesised": false,
+   "note": "60 s bed, -28 LUFS; hum and street layer synthesised.",
+   "sha256": "4a4a8c0a6d845281c8d5c96c06db3c1c8b3cc32ec8a63edb21e4f7bd1cfebd46"
+  },
+  {
+   "file": "bed_cemetery.wav",
+   "what": "Quiet forest/cemetery night with wind. مدافن",
+   "duration_s": 60.0,
+   "sources": [
+    {
+     "title": "AMB-Night, Quiet Forest, Tree Creeks, Wind - Otepaa, Estonia",
+     "creator": "soundandmelodies",
+     "license": "CC0",
+     "url": "https://freesound.org/s/776080/",
+     "license_verified_on_page": "CC0"
+    },
+    {
+     "title": "WINDDsgn Winter Subtle Muffled Wind Narrow Alleyway",
+     "creator": "newlocknew",
+     "license": "CC0",
+     "url": "https://freesound.org/s/881374/",
+     "license_verified_on_page": "CC0"
+    }
+   ],
+   "synthesised": false,
+   "note": "60 s bed, -28 LUFS.",
+   "sha256": "ace91aec419e0800f16c198129c231de775d4b0d9651ff6e00602087042e748e"
+  },
+  {
+   "file": "bed_rain_flood.wav",
+   "what": "Heavy rain and flood with low rumble. مطر/فيضان",
+   "duration_s": 60.0,
+   "sources": [
+    {
+     "title": "Heavy Rain",
+     "creator": "EricsSoundschmiede",
+     "license": "CC0",
+     "url": "https://freesound.org/s/666624/",
+     "license_verified_on_page": "CC0"
+    }
+   ],
+   "synthesised": false,
+   "note": "60 s bed, -28 LUFS; rumble synthesised.",
+   "sha256": "129bdc863ab4306f739d0dc5127979e293afed04792df497cbdd2aa42b25e6a0"
+  },
+  {
+   "file": "bed_market.wav",
+   "what": "Market / street crowd walla. سوق",
+   "duration_s": 60.0,
+   "sources": [
+    {
+     "title": "arabischesviertel_1.flac",
+     "creator": "nikitralala",
+     "license": "CC0",
+     "url": "https://freesound.org/s/239920/",
+     "license_verified_on_page": "CC0"
+    },
+    {
+     "title": "Esperaza market crowd binaural (France)",
+     "creator": "Sadiquecat",
+     "license": "CC0",
+     "url": "https://freesound.org/s/704777/",
+     "license_verified_on_page": "CC0"
+    }
+   ],
+   "synthesised": false,
+   "note": "60 s bed, -28 LUFS. NOTE: Arabic-quarter street + French market, not an Egyptian souq; replacement pending.",
+   "sha256": "b8f7fc170350b0f3b6d987a40d3202007dc119d7b193e307bef101251e2073a0"
+  },
+  {
+   "file": "fx_door_slam.wav",
+   "what": "Wooden door slam with room tail",
+   "duration_s": 0.79,
+   "sources": [],
+   "synthesised": true,
+   "note": "Synthesised: brown-noise crack + 58 Hz thump + short echo tail. 0.8 s.",
+   "sha256": "418c0d8f7869ef44ce2c65f8b5a5c1bdc26470285bcc9977b1e01d3c3d48f6f1"
+  },
+  {
+   "file": "fx_door_creak.wav",
+   "what": "Door creak, stick-slip",
+   "duration_s": 1.69,
+   "sources": [],
+   "synthesised": true,
+   "note": "Synthesised narrow-band noise. 1.7 s. Placeholder for a real wooden door recording.",
+   "sha256": "ba49b08da2d613d83c475a9a085169bab124ba4e8dbaa3630ff86ac1b6896b5f"
+  },
+  {
+   "file": "fx_footsteps_dirt.wav",
+   "what": "Five footsteps on packed dirt",
+   "duration_s": 3.2,
+   "sources": [],
+   "synthesised": true,
+   "note": "Synthesised shaped noise bursts. 3.2 s.",
+   "sha256": "6d2d8661ea5f9ebadfc19535102b7ceef473712d8534b21244d74dacfb58ab63"
+  },
+  {
+   "file": "fx_heartbeat.wav",
+   "what": "Heartbeat, 60 bpm",
+   "duration_s": 16.0,
+   "sources": [
+    {
+     "title": "heartbeat-60bpm.wav",
+     "creator": "loudernoises",
+     "license": "CC0",
+     "url": "https://freesound.org/s/332821/",
+     "license_verified_on_page": "CC0"
+    }
+   ],
+   "synthesised": false,
+   "note": "16 s trimmed from the recording, low-passed to 400 Hz.",
+   "sha256": "8ca210bdbd20108ed32f8fdbbd1da0e20953aef7cad66132aa53c908f9c2312e"
+  },
+  {
+   "file": "fx_match.wav",
+   "what": "Match strike and fizz (real recording)",
+   "duration_s": 3.0,
+   "sources": [
+    {
+     "title": "Strike a Match (skrtnutie zapalkou)",
+     "creator": "Kacko282",
+     "license": "CC0",
+     "url": "https://freesound.org/s/172146/",
+     "license_verified_on_page": "CC0"
+    }
+   ],
+   "synthesised": false,
+   "note": "First 3 s, high-passed 300 Hz.",
+   "sha256": "8fc56e025aac721db0a70eeed62546d7a56731278ef25da0632cc881e20759e7"
+  },
+  {
+   "file": "fx_match_synth.wav",
+   "what": "Match strike and fizz (synthesised)",
+   "duration_s": 1.48,
+   "sources": [],
+   "synthesised": true,
+   "note": "Crack + band-passed fizz. 1.4 s. Used in the demo.",
+   "sha256": "8f679f7228a6c815a1b37e3447354483c3ffa55fe27b452db64b454461bdff4c"
+  },
+  {
+   "file": "fx_wind_gust.wav",
+   "what": "Wind gust with 4 s swell",
+   "duration_s": 8.14,
+   "sources": [],
+   "synthesised": true,
+   "note": "Synthesised pink+brown noise with Gaussian envelope. 8 s.",
+   "sha256": "22da8e7b3464b34f00a1d3f9f4fe5d671fa3f3b0608926b33af79eef3babf155"
+  },
+  {
+   "file": "fx_water_drip.wav",
+   "what": "Single water drip with tail",
+   "duration_s": 0.53,
+   "sources": [],
+   "synthesised": true,
+   "note": "Synthesised sine chirp + echo. 0.5 s.",
+   "sha256": "e2d808b387b3a01627ee9c80a5c7998dfa57db6d92abea200a4d8f9278958813"
+  },
+  {
+   "file": "fx_tension_drone.wav",
+   "what": "Tension drone: sub + fifth + noise bed",
+   "duration_s": 30.0,
+   "sources": [],
+   "synthesised": true,
+   "note": "Synthesised 48 Hz + 72.5 Hz + filtered noise, slow tremolo. 30 s.",
+   "sha256": "ceba63881da7cf5a6d36e7e1a225270d9191db91b997b4d27dede1318a228bd8"
+  },
+  {
+   "file": "fx_sub_boom.wav",
+   "what": "Transition sub-boom hit",
+   "duration_s": 1.4,
+   "sources": [],
+   "synthesised": true,
+   "note": "Synthesised 42 Hz sine + brown noise, fast decay. 1.4 s.",
+   "sha256": "1095d5962050701acda2f8aa3aca230f8194507c15ee9fe9247b010e56542958"
+  }
+ ],
+ "sources": {
+  "400353": {
+   "title": "Village Night Crickets",
+   "creator": "savvah",
+   "license": "CC0",
+   "url": "https://freesound.org/s/400353/",
+   "license_verified_on_page": "CC0"
+  },
+  "454368": {
+   "title": "wind strong gusty rattles corn stalks rustle deep storm",
+   "creator": "kyles",
+   "license": "CC0",
+   "url": "https://freesound.org/s/454368/",
+   "license_verified_on_page": "CC0"
+  },
+  "635732": {
+   "title": "room tone quiet apartment kitchen night nice with distant",
+   "creator": "kyles",
+   "license": "CC0",
+   "url": "https://freesound.org/s/635732/",
+   "license_verified_on_page": "CC0"
+  },
+  "776080": {
+   "title": "AMB-Night, Quiet Forest, Tree Creeks, Wind - Otepaa, Estonia",
+   "creator": "soundandmelodies",
+   "license": "CC0",
+   "url": "https://freesound.org/s/776080/",
+   "license_verified_on_page": "CC0"
+  },
+  "666624": {
+   "title": "Heavy Rain",
+   "creator": "EricsSoundschmiede",
+   "license": "CC0",
+   "url": "https://freesound.org/s/666624/",
+   "license_verified_on_page": "CC0"
+  },
+  "881374": {
+   "title": "WINDDsgn Winter Subtle Muffled Wind Narrow Alleyway",
+   "creator": "newlocknew",
+   "license": "CC0",
+   "url": "https://freesound.org/s/881374/",
+   "license_verified_on_page": "CC0"
+  },
+  "332821": {
+   "title": "heartbeat-60bpm.wav",
+   "creator": "loudernoises",
+   "license": "CC0",
+   "url": "https://freesound.org/s/332821/",
+   "license_verified_on_page": "CC0"
+  },
+  "172146": {
+   "title": "Strike a Match (skrtnutie zapalkou)",
+   "creator": "Kacko282",
+   "license": "CC0",
+   "url": "https://freesound.org/s/172146/",
+   "license_verified_on_page": "CC0"
+  },
+  "239920": {
+   "title": "arabischesviertel_1.flac",
+   "creator": "nikitralala",
+   "license": "CC0",
+   "url": "https://freesound.org/s/239920/",
+   "license_verified_on_page": "CC0"
+  },
+  "704777": {
+   "title": "Esperaza market crowd binaural (France)",
+   "creator": "Sadiquecat",
+   "license": "CC0",
+   "url": "https://freesound.org/s/704777/",
+   "license_verified_on_page": "CC0"
+  }
+ }
+}

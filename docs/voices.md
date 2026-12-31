@@ -1,0 +1,30 @@
+# Voices
+
+## What is genuinely a different voice
+
+| engine | count | notes |
+|---|---|---|
+| tiny-voca | **2** | `arzcs_male`, `arzcs_female`. Two 192-number speaker embeddings in the checkpoint. Nothing else is a different person. |
+| VoiceTut-TTS | **19** | Ahmed, Ali, Hassan, Karim, Mahmoud, Mohammed, Mostafa, Ramy, Shaker, Tareq, Yehia, Youssef / Hadeer, Hanan, Mariam, Rana, Sarah, Yasmin, Yara. Each ships its own reference clip. |
+| edge | 2 | Microsoft `ar-EG` neural voices. Correct and unlimited-ish, flatter delivery. |
+
+## Derived variants (labelled, not sold as a cast)
+
+You can interpolate tiny-voca's two embeddings along the male→female axis. The timbre moves;
+the person does not. Measured with a crude autocorrelation on a test line:
+
+| variant | median F0 |
+|---|---|
+| arzcs_male | 125 Hz |
+| arzcs_male_deep (-0.30 axis) | 124 Hz |
+| arzcs_male_light (+0.35 axis) | 128 Hz |
+| arzcs_female | 222 Hz |
+| arzcs_female_low (-0.40 axis) | 212 Hz |
+
+Listeners describe them as the same two people. Do not ship them as eight characters.
+
+## Cloning
+
+VoiceTut and Lahgtna v3 both clone from a few seconds of reference audio. If you clone a real
+person, get their permission. If you clone a synthetic voice from another service, check that
+service's terms first — that is usually where the line is.

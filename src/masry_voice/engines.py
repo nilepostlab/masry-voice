@@ -1,0 +1,115 @@
+"""Speech engines. All of them expose speak(text, voice) -> float32 mono @ 24 kHz.
+
+tiny-voca    5.7M params, Apache-2.0, runs on a CPU at about 60x realtime.
+             Two trained speakers (arzcs_male, arzcs_female); everything else is
+             derived from them and is honestly labelled as a variation, not a voice.
+voicetut     612M, Apache-2.0, 19 built-in Egyptian voices + cloning. Needs a GPU
+             (or Hugging Face's ZeroGPU, which has a daily quota).
+edge         Microsoft ar-EG neural voices. Free, no key, no GPU, network only.
+             Flatter delivery, but a reliable fallback that never needs a quota.
+"""
+from __future__ import annotations
+import os
+import numpy as np
+
+SR = 24000
+
+
+class TinyVoca:
+    """Local CPU engine. Needs the forked espeak-ng build: scripts/setup_tinyvoca.sh"""
+
+    def __init__(self, checkpoint: str | None = None, espeak_root: str | None = None):
+        self.espeak_root = espeak_root or os.environ.get("ARZ_ESPEAK_ROOT", "build/espeak-arz")
+        os.environ.setdefault("DIZIONE_DATA", "phonemizer")
+        os.environ["ARZ_ESPEAK_ROOT"] = self.espeak_root
+        import sys
+        from huggingface_hub import snapshot_download
+        repo = "oddadmix/tiny-voca-neural-egyptian-code-switching"
+        path = snapshot_download(repo) if checkpoint is None else os.path.dirname(checkpoint)
+        sys.path.insert(0, path)
+        sys.path.insert(0, os.path.join(path, "code"))
+        import tiny_voca_neural as tvn  # noqa: E402
+        self._tvn = tvn
+        self.model = tvn.load(checkpoint or os.path.join(path,
+                            "tiny-voca-neural-egyptian-code-switching.pt"))
+
+    @property
+    def voices(self):
+        return list(self.model.config.speakers)
+
+    def speak(self, text: str, voice: str = "arzcs_male") -> np.ndarray:
+        return np.asarray(self._tvn.speak(self.model, text, voice), dtype=np.float32)
+
+
+class VoiceTut:
+    """19 built-in Egyptian voices; GPU. Fetched from the Hub on first use."""
+
+    def __init__(self, device: str = "cuda"):
+        from voicetut_tts import VoiceTutTTS
+        self.tts = VoiceTutTTS.from_pretrained("mohammedaly22/VoiceTut-TTS", device=device)
+
+    @property
+    def voices(self):
+        return ["Ahmed", "Ali", "Hassan", "Karim", "Mahmoud", "Mohammed", "Mostafa",
+                "Ramy", "Shaker", "Tareq", "Yehia", "Youssef", "Hadeer", "Hanan",
+                "Mariam", "Rana", "Sarah", "Yasmin", "Yara"]
+
+    def speak(self, text: str, voice: str = "Ahmed") -> np.ndarray:
+        import soundfile as sf, tempfile
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+            path = f.name
+        self.tts.synthesize(text, speaker=voice, output=path)
+        audio, _ = sf.read(path, dtype="float32")
+        os.unlink(path)
+        return audio
+
+
+class Edge:
+    """Free network engine, no key, no quota of ours. ar-EG voices only."""
+
+    VOICES = ["ar-EG-ShakirNeural", "ar-EG-SalmaNeural"]
+
+    def __init__(self, rate: str = "+0%"):
+        self.rate = rate
+
+    @property
+    def voices(self):
+        return list(self.VOICES)
+
+    def speak(self, text: str, voice: str = "ar-EG-ShakirNeural") -> np.ndarray:
+        import asyncio, io, edge_tts, soundfile as sf
+        async def go():
+            c = edge_tts.Communicate(text, voice, rate=self.rate)
+            buf = io.BytesIO()
+            async for chunk in c.stream():
+                if chunk["type"] == "audio":
+                    buf.write(chunk["data"])
+            buf.seek(0)
+            return buf
+        audio, sr = sf.read(go_sync(go()), dtype="float32")
+        if audio.ndim > 1:
+            audio = audio.mean(axis=1)
+        if sr != SR:
+            audio = resample(audio, sr, SR)
+        return audio.astype(np.float32)
+
+
+def go_sync(coro):
+    import asyncio
+    return asyncio.new_event_loop().run_until_complete(coro)
+
+
+def resample(x: np.ndarray, sr_in: int, sr_out: int) -> np.ndarray:
+    if sr_in == sr_out:
+        return x
+    n = int(round(len(x) * sr_out / sr_in))
+    return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
+
+
+ENGINES = {"tinyvoca": TinyVoca, "voicetut": VoiceTut, "edge": Edge}
+
+
+def build(name: str, **kw):
+    if name not in ENGINES:
+        raise SystemExit(f"unknown engine {name!r}; choose from {', '.join(ENGINES)}")
+    return ENGINES[name](**kw)

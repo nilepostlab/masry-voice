@@ -1,0 +1,29 @@
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+---------------------------------------------------------------------------
+Scope note, so nobody has to guess:
+
+* The code in this repository is Apache-2.0.
+* No model weights and no audio are stored here. The pipeline downloads or
+  rebuilds them:
+    - tiny-voca-neural-egyptian-code-switching — Apache-2.0 (weights), on the Hub
+    - the forked espeak-ng used for Egyptian phonemisation — GPL-3.0, built
+      locally from the archive shipped with the model, not linked into our code
+    - ambience and effects — CC0 where sampled, synthesised with ffmpeg otherwise;
+      see assets/manifest.json for the source page and licence of every file
+    - VoiceTut-TTS — Apache-2.0 (optional, GPU)
+* The scripts you write are yours.

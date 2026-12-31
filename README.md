@@ -1,0 +1,178 @@
+# masry-voice · صوت مصري مفتوح
+
+**An open pipeline that turns a written Egyptian Arabic script into a finished episode:**
+narration in a chosen voice, numbers spoken correctly, ambience and effects underneath, one mixed master.
+
+**خط إنتاج مفتوح يحوّل سكربت مكتوب بالمصري لحلقة جاهزة:** تعليق بصوت مختار، أرقام منطوقة صح،
+خلفية صوتية ومؤثرات، وملف نهائي واحد.
+
+No paid service, no API key, no quota of ours. Runs on a CPU.
+
+---
+
+## Why this exists · ليه المشروع ده موجود
+
+Small Egyptian TTS models get numbers wrong inside a sentence. Not because the words are
+missing, but because a number sitting in the middle of a sentence gets welded into its
+neighbours and comes out mangled. Read alone, the same number is fine.
+
+Two things fix it, and both are in this repo:
+
+1. **Numbers are written out in spoken Egyptian before synthesis** — `١٩٣١` becomes
+   `ألف وتسعمية وواحد وتلاتين`, `١٢:٣٠` becomes `اتناشر وتلاتين`, `٥٠٪` becomes `خمسين في المية`.
+2. **Every numeral is cut out and read as its own utterance**, then rejoined with a 30 ms
+   equal-power crossfade and no silence. The cut is inaudible; the number is correct.
+
+That rule was chosen by ear, not by a metric. A word-error metric cannot see this bug: an
+automatic transcriber guesses the number from the sentence around it and writes `1931` whether
+the audio said it properly or mumbled it. Judge the output with your ears.
+
+المشكلة إن الأرقام جوه الجملة بتتلخبط. الحل هنا حاجتين: الأرقام بتتكتب بالكلام قبل التوليد،
+وكل رقم بيتقرا لوحده وبيترجع بدمج ٣٠ مللي ثانية بدون سكوت. القاعدة دي اتاختارت بالسمع مش بالأرقام،
+لأن أي أداة تفريغ بتخمّن الرقم من الجملة حواليه ومش بتسمع الفرق.
+
+---
+
+## Quick start · التشغيل السريع
+
+```bash
+git clone https://github.com/nilepostlab/masry-voice && cd masry-voice
+python3 -m pip install -r requirements.txt
+bash scripts/setup_tinyvoca.sh          # builds the forked espeak-ng + fetches the 5.7M model
+export ARZ_ESPEAK_ROOT="$PWD/build/espeak-arz"
+
+python -m masry_voice.cli assets                     # rebuild the 17 ambience/effect files
+python -m masry_voice.cli render examples/ep01_after_midnight.txt -o out/ep01.wav
+```
+
+That is the whole thing: **one command renders an episode.**
+
+```
+script: 4 lines, 1 beds, 3 effects
+  [   0.00s] narrator   الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
+  [   7.10s] narrator   في يوم واحد، مات ١٨ واحد، واتدفنوا كلهم قبل المغرب.
+  [  13.56s] elder      الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.
+  [  18.85s] narrator   وفي الليلة التالتة، سمعوا الخبط...
+wrote out/ep01.wav  24.9s
+```
+
+---
+
+## The script format · شكل السكربت
+
+```
+# anything starting with "# " is a comment
+
+[amb: bed_village_night 0.28]      # a bed, level 0..1, starts here and runs to the end
+
+#speaker: narrator                 # switch voice for the lines below
+الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
+
+[sfx: fx_door_creak]               # a one-shot effect at this point in the timeline
+
+#speaker: elder
+الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.
+```
+
+Map speakers to voices on the command line:
+
+```bash
+python -m masry_voice.cli render ep.txt -o out/ep.wav \
+    --voice arzcs_male --voice-map "elder=arzcs_female,host=arzcs_male"
+```
+
+---
+
+## Voices · الأصوات — read this before you plan a cast
+
+| engine | voices | where it runs |
+|---|---|---|
+| `tinyvoca` (default) | **2 trained speakers**: `arzcs_male`, `arzcs_female` | CPU, ~60x realtime, Apache-2.0 |
+| `voicetut` | **19 built-in Egyptian voices** (12 male, 7 female) + cloning | GPU (or Hugging Face ZeroGPU, daily quota) |
+| `edge` | `ar-EG-ShakirNeural`, `ar-EG-SalmaNeural` | network, no key, no GPU |
+
+**Honesty about the cast:** tiny-voca contains exactly two speaker embeddings. You can move
+between them, and the result is a different timbre, but listeners hear the same two people. It
+is not a cast of eight. For a real cast, `voicetut` is the engine: 19 voices, Apache-2.0.
+
+الصدق في موضوع الأصوات: موديل tiny-voca فيه اتنين أصوات متدربين بس. أي تنويع تاني هو نفس الشخص
+بصوت مختلف شوية. لو عايز طاقم حقيقي، استخدم محرك `voicetut` وفيه ١٩ صوت مصري.
+
+```bash
+python -m masry_voice.cli voices            # what the default engine can say
+python -m masry_voice.cli render ep.txt -o out/ep.wav --engine voicetut --voice Ahmed
+```
+
+---
+
+## Ambience and effects · الخلفية والمؤثرات
+
+Nothing audio is stored in this repository. `assets/manifest.json` lists 17 files — 7 beds
+(village night, sugarcane, desert road, old flat, cemetery, rain/flood, market) and 10 effects
+(door slam, door creak, footsteps, heartbeat, match, wind gust, water drip, tension drone,
+sub-boom, synthetic match). Each entry carries what it is, its length, its sha256, and where it
+came from.
+
+* Sampled files are **CC0** (public domain, commercial use fine, no attribution needed), with the
+  exact page where the licence was verified.
+* The rest are **synthesised with ffmpeg** by `masry_voice.assets_build` — deterministic recipes,
+  no third-party material.
+
+`python -m masry_voice.cli assets` rebuilds all 17 locally. If you hold the original CC0 files,
+drop them in `assets/audio/` and they are used as they are; the sha256 in the manifest lets you
+check you have the right ones.
+
+---
+
+## How it fits together · إزاي بيشتغل
+
+```
+script.txt
+   │  parse            lines, speakers, [amb:], [sfx:]
+   ▼
+normalize_eg          numbers, years, dates, times, percentages → spoken Egyptian
+   │
+   ▼
+split_at_numbers      every numeral becomes its own utterance
+   │
+   ▼
+engine.speak          tiny-voca / VoiceTut / edge, per speaker voice
+   │
+   ▼
+join (30 ms xfade)    no silence, no seam
+   │
+   ▼
+mix                   beds looped and ducked 7 dB under speech, effects placed, master -16 LUFS
+   ▼
+out/episode.wav       48 kHz stereo, peak limited
+```
+
+| file | what it does |
+|---|---|
+| `src/masry_voice/text.py` | Egyptian number and date normaliser |
+| `src/masry_voice/script.py` | script parser and the numeral-cut rule |
+| `src/masry_voice/render.py` | 30 ms equal-power crossfade join |
+| `src/masry_voice/engines.py` | tiny-voca, VoiceTut, edge behind one interface |
+| `src/masry_voice/mix.py` | beds, ducking, effects, loudness, master |
+| `src/masry_voice/episode.py` | the pipeline that runs all of it |
+| `src/masry_voice/assets_build.py` | builds the ambience/effect library |
+
+---
+
+## Tests · الاختبارات
+
+```bash
+python -m pytest -q
+```
+
+The number tests are the important ones: `١٩٣١ → ألف وتسعمية وواحد وتلاتين`,
+`١٢:٣٠ → اتناشر وتلاتين`, `٥٠٪ → خمسين في المية`, `٣.٥ → تلاتة فاصلة خمسة`.
+
+---
+
+## Licence · الترخيص
+
+Code: **Apache-2.0**. Models and audio are not bundled; each has its own licence and is fetched
+or rebuilt by the pipeline — see `LICENSE` and `assets/manifest.json`.
+
+Built for **بعد نص الليل**, an Egyptian story podcast.

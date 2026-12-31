@@ -1,0 +1,22 @@
+[project]
+name = "masry-voice"
+version = "0.1.0"
+description = "Open pipeline for Egyptian Arabic narration: numbers spoken out, a cast of voices, ambience and effects, one mixed master."
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = ["numpy>=1.24", "soundfile>=0.12", "huggingface_hub>=0.23"]
+
+[project.optional-dependencies]
+cpu = ["torch>=2.1"]
+edge = ["edge-tts>=6.1"]
+gpu = ["voicetut-tts>=0.1"]
+
+[project.scripts]
+masry-voice = "masry_voice.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,53 @@
+"""masry-voice — script in, finished Egyptian episode out."""
+from __future__ import annotations
+import argparse
+import json
+import sys
+from . import episode
+from .engines import build as build_engine
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser("masry-voice", description="Egyptian Arabic episode renderer")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    r = sub.add_parser("render", help="render a script to a finished episode")
+    r.add_argument("script")
+    r.add_argument("-o", "--out", default="out/episode.wav")
+    r.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge"])
+    r.add_argument("--voice", default="arzcs_male", help="default voice for `narrator`")
+    r.add_argument("--voice-map", default="", help="speaker=voice,speaker=voice")
+    r.add_argument("--assets", default="assets/audio")
+    r.add_argument("--timeline", default="", help="write the timeline as JSON here")
+
+    a = sub.add_parser("assets", help="build the CC0/synthesised ambience and effects")
+    a.add_argument("--out", default="assets/audio")
+
+    v = sub.add_parser("voices", help="list the voices the chosen engine can speak")
+
+    args = p.parse_args(argv)
+    if args.cmd == "assets":
+        from .assets_build import build_all
+        made = build_all(args.out)
+        print(f"built {len(made)} assets in {args.out}")
+        return 0
+    if args.cmd == "voices":
+        eng = build_engine("tinyvoca")
+        for name in eng.voices:
+            print(name)
+        return 0
+
+    voices = {"narrator": args.voice}
+    for pair in filter(None, args.voice_map.split(",")):
+        k, _, v2 = pair.partition("=")
+        voices[k.strip()] = v2.strip()
+    engine = build_engine(args.engine)
+    _, timeline = episode.run(args.script, args.out, engine, voices, assets_dir=args.assets)
+    if args.timeline:
+        json.dump(timeline, open(args.timeline, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"timeline -> {args.timeline}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

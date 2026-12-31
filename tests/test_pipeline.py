@@ -1,0 +1,26 @@
+import sys, os, numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from masry_voice.render import join
+from masry_voice.script import parse
+from masry_voice import mix
+
+def test_join_is_sample_accurate():
+    a = np.ones(24000, dtype=np.float32) * 0.5
+    b = np.ones(24000, dtype=np.float32) * 0.5
+    out = join([a, b])
+    assert abs(len(out) - (48000 - int(24000 * 0.030))) < 2
+    # equal-power crossfade of correlated material can rise to ~0.707 of the source
+    assert float(np.abs(out).max()) <= 0.72
+
+def test_script_parses_directives():
+    s = parse("#speaker: host\n[amb: bed_market 0.2]\nأهلاً\n[sfx: fx_match]\nماشي")
+    kinds = [c.kind for c in s.cues]
+    assert kinds == ["amb", "line", "sfx", "line"]
+    assert s.cues[1].speaker == "host"
+
+def test_duck_lowers_bed_under_speech():
+    bed = np.ones(24000 * 4, dtype=np.float32) * 0.3
+    speech = np.zeros_like(bed)
+    speech[24000:24000 * 3] = 0.5
+    out = mix.duck(bed, speech)
+    assert out[24000 * 2] < out[0]

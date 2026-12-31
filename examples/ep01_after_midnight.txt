@@ -1,0 +1,24 @@
+# "بعد نص الليل" — example episode, ~40 seconds.
+# Lines starting with "# " are comments. [#speaker:] switches voice.
+# [amb: name level] starts a bed at this point in the timeline.
+# [sfx: name] places a one-shot effect here.
+
+[amb: bed_village_night 0.28]
+
+#speaker: narrator
+الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
+
+[sfx: fx_door_creak]
+
+#speaker: narrator
+في يوم واحد، مات ١٨ واحد، واتدفنوا كلهم قبل المغرب.
+
+[sfx: fx_sub_boom]
+
+#speaker: elder
+الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.
+
+#speaker: narrator
+وفي الليلة التالتة، سمعوا الخبط. وكلهم عرفوا إن اللي تحت الأرض مش ميت.
+
+[sfx: fx_heartbeat]
