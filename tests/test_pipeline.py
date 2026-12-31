@@ -58,3 +58,54 @@ def test_bed_starts_where_it_is_written(tmp_path):
     after = float(np.abs(master[int(24000 * 1.2):]).max())
     assert before == 0.0, "the bed must not be playing before the line that places it"
     assert after > 0.01, "the bed must be playing after it"
+
+
+def test_bed_loops_without_a_click():
+    """A bed shorter than the episode is crossfaded at the loop point, not butted."""
+    n = 6100                                   # 53.375 periods of 210 Hz: the splice lands mid-cycle
+    t = np.arange(n) / 24000
+    sine = (0.5 * np.sin(2 * np.pi * 210 * t)).astype(np.float32)
+    out = mix.bed(sine, 24000 * 3)
+    assert len(out) == 24000 * 3
+    assert float(np.abs(np.diff(out)).max()) < 0.05, "the loop point steps"
+
+
+def test_pause_cue_holds_a_beat():
+    s = parse("أول\n[pause: 1.0]\nتاني\n")
+    assert [c.kind for c in s.cues] == ["line", "pause", "line"]
+    assert s.cues[1].seconds == 1.0
+    assert parse("[pause]\n").cues[0].seconds == 0.0      # the scene pause
+
+
+def test_pause_cue_adds_silence(tmp_path):
+    from masry_voice import episode
+
+    class Stub:
+        voices = ["v"]
+        def speak(self, text, voice="v"):
+            return np.zeros(int(24000 * 0.4), dtype=np.float32)
+
+    master, timeline = episode.build(parse("أول\n[pause: 1.0]\nتاني\n"), Stub(),
+                                     {"narrator": "v"}, str(tmp_path), log=lambda *_: None)
+    # 0.4 s line + 0.35 s gap + 1.0 s pause + 0.4 s line + 0.35 s gap
+    assert abs(len(master) / 24000 - 2.5) < 0.02
+    assert [e["kind"] for e in timeline] == ["line", "pause", "line"]
+
+
+def test_effect_budget_scales_with_length(tmp_path):
+    from masry_voice import episode
+
+    class Stub:
+        voices = ["v"]
+        def speak(self, text, voice="v"):
+            return np.zeros(int(24000 * 0.4), dtype=np.float32)
+
+    def build(text):
+        logs = []
+        episode.build(parse(text), Stub(), {"narrator": "v"}, str(tmp_path), log=logs.append)
+        return " ".join(logs)
+
+    four = build("سطر\n[sfx: a]\nسطر\n[sfx: b]\nسطر\n[sfx: c]\nسطر\n[sfx: d]\n")
+    two = build("سطر\n[sfx: a]\nسطر\n[sfx: b]\n")
+    assert "effects in" in four, "four effects in three seconds should warn"
+    assert "effects in" not in two, "two effects in a short piece are within the budget"

@@ -7,7 +7,8 @@ from .script import Script, parse
 from . import lexicon as lex
 
 PAUSE_S = {"line": 0.35, "scene": 1.2}
-SFX_BUDGET = 10   # per hour, from the sound design sheet
+SFX_BUDGET = 10        # effects per hour, from the sound design sheet
+SFX_MIN_BUDGET = 3     # a short piece still gets a few events
 
 
 def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
@@ -29,6 +30,13 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
             continue
         if cue.kind == "sfx":
             timeline.append({"kind": "sfx", "name": cue.name, "at": round(t, 2)})
+            continue
+        if cue.kind == "pause":
+            gap = int(render.SR * (cue.seconds if cue.seconds > 0 else PAUSE_S["scene"]))
+            timeline.append({"kind": "pause", "at": round(t, 2),
+                             "duration": round(gap / render.SR, 2)})
+            parts.append(np.zeros(gap, dtype=np.float32))
+            t += gap / render.SR
             continue
         voice = voices.get(cue.speaker, voices.get("narrator", next(iter(voices.values()))))
         log(f"  [{t:7.2f}s] {cue.speaker:10s} {cue.text[:60]}")
@@ -78,10 +86,13 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
         bed_mix = mix.duck(bed_mix, duck_against, depth_db=duck_db if duck_db is not None else mix.DUCK_DB)
 
     n_sfx = sum(1 for ev in timeline if ev["kind"] == "sfx")
-    if n_sfx > SFX_BUDGET:
-        log(f"  ! {n_sfx} effects in {len(speech)/render.SR/60:.0f} min — the sound design sheet "
-            f"budgets {SFX_BUDGET} for an hour. Effects are events; if the line is only telling, "
-            f"leave it clean.")
+    minutes = len(speech) / render.SR / 60
+    budget = max(SFX_MIN_BUDGET, round(SFX_BUDGET * minutes / 60))
+    if n_sfx > budget:
+        length = f"{len(speech) / render.SR:.0f} s" if minutes < 1 else f"{minutes:.0f} min"
+        log(f"  ! {n_sfx} effects in {length} — the sound design sheet budgets about {SFX_BUDGET} "
+            f"an hour, so {budget} for this length. Effects are events; if the line is only "
+            f"telling, leave it clean.")
 
     master = speech + bed_mix + sfx_mix
     master = mix.loudness_normalize(master)

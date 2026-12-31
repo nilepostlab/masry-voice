@@ -8,7 +8,18 @@ narration in a chosen voice, numbers spoken correctly, ambience and effects unde
 
 No paid service, no API key, no quota of ours. Runs on a CPU.
 
+**▶ Hear it first:** [docs/audio/sample-episode.mp3](docs/audio/sample-episode.mp3) — 25 seconds
+rendered by this pipeline from [examples/ep01_after_midnight.txt](examples/ep01_after_midnight.txt):
+two voices, the year spoken as «ألف وتسعمية وواحد وتلاتين», a bed 25 dB under the narration, and
+two effects where the story has an event. It is the only audio in the repository, it is our own
+output, and none of the ambience library is committed — that is downloaded or rebuilt.
+
+**اسمع قبل ما تسطّب:** [الرابط فوق](docs/audio/sample-episode.mp3) ٢٥ ثانية من خط الإنتاج نفسه —
+صوتين، والسنة منطوقة صح، وخلفية هادية تحت الكلام، ومؤثرين عند حدثين. الملف الوحيد الصوتي في الريبو.
+
 ---
+
+**Contents:** [Hear it](#hear-it-first--اسمعها-الأول) · [Why](#why-this-exists--ليه-المشروع-ده-موجود) · [Requirements](#requirements--المتطلبات) · [Quick start](#quick-start--التشغيل-السريع) · [Script format](#the-script-format--شكل-السكربت) · [Voices](#voices--الأصوات--read-this-before-you-plan-a-cast) · [Limits](#what-it-cannot-do-yet--اللي-لسه-مش-بيعمله) · [Mix rules](#mix-rules--قواعد-المكس) · [One voice](#one-character-one-voice--الشخص-الواحد-بصوت-واحد) · [Lexicon](#pronunciation-lexicon--قاموس-النطق) · [Assets](#ambience-and-effects--الخلفية-والمؤثرات) · [Pipeline](#how-it-fits-together--إزاي-بيشتغل) · [Tests](#tests--الاختبارات) · [Licence](#licence--الترخيص)
 
 ## Why this exists · ليه المشروع ده موجود
 
@@ -105,6 +116,8 @@ their model is fetched once, on first use.
 
 [sfx: fx_door_creak]               # a one-shot effect at this point in the timeline
 
+[pause: 1.5]                       # hold a beat, in seconds; a bare [pause] holds the scene pause
+
 #speaker: elder
 الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.
 ```
@@ -139,6 +152,23 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav --engine voicetut --voice 
 ```
 
 ---
+
+## What it cannot do yet · اللي لسه مش بيعمله
+
+An honest list, so nobody plans a show around something that is not there.
+
+- **Two voices, not a cast.** The default engine has two trained speakers. A real cast means a
+  GPU and the VoiceTut engine.
+- **Numbers are the only thing the front end really understands.** Diacritics are left to the
+  model, punctuation does not shape prosody, and there is no SSML.
+- **The pronunciation lexicon is Egyptian words only.** English inside a sentence is whatever the
+  model does with it.
+- **Effects are placed by hand.** The renderer will not find your events, and it will not choose a
+  bed for a scene.
+- **No resume.** One failed line fails the render; there is no partial-episode cache.
+- **Only Linux is tested.** Nothing in the code is Linux-specific, but nothing else is tried.
+- **Nothing has been judged by ear except the mix rule and the duck depth.** The library levels are
+  measured with a meter.
 
 ## Mix rules · قواعد المكس
 

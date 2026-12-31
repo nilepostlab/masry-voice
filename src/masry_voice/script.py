@@ -5,6 +5,7 @@ A script is plain text. Three kinds of line:
     #speaker: narrator        <- switches the voice for the lines that follow
     [amb: village_night 0.25] <- an ambience bed, level 0..1, starts here, runs to the end
     [sfx: door_slam]          <- a one-shot effect at this point in the timeline
+    [pause: 1.5]              <- hold a beat, in seconds; a bare [pause] holds the scene pause
     الحكاية بدأت سنة ١٩٣١...   <- narration for the current speaker
 
 Anything after `#` at the start of a word is a comment line only if it starts the line
@@ -26,6 +27,7 @@ class Cue:
     text: str = ""
     name: str = ""       # asset name for amb/sfx
     level: float = 0.3
+    seconds: float = 0.0  # a pause, in seconds; 0 means the scene pause
 
 
 @dataclass
@@ -54,6 +56,10 @@ def parse(text: str, title: str = "") -> Script:
         m = re.match(r"^\[sfx:\s*([\w\-]+)(?:\s+([\d.]+))?\]$", low)
         if m:
             s.cues.append(Cue("sfx", name=m.group(1), level=float(m.group(2) or 0.7)))
+            continue
+        m = re.match(r"^\[pause(?:\s*:\s*([\d.]+))?\]$", low)
+        if m:
+            s.cues.append(Cue("pause", seconds=float(m.group(1) or 0.0)))
             continue
         s.cues.append(Cue("line", speaker=speaker, text=low))
     return s

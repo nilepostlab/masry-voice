@@ -2,8 +2,18 @@
 name = "masry-voice"
 version = "0.1.0"
 description = "Open pipeline for Egyptian Arabic narration: numbers spoken out, a cast of voices, ambience and effects, one mixed master."
+readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
+authors = [{ name = "nilepostlab" }]
+keywords = ["egyptian-arabic", "text-to-speech", "tts", "arabic", "podcast", "audio", "espeak"]
+classifiers = [
+  "Natural Language :: Arabic",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+  "License :: OSI Approved :: Apache Software License",
+]
 dependencies = ["numpy>=1.24", "soundfile>=0.12", "huggingface_hub>=0.23"]
 
 [project.optional-dependencies]
@@ -17,6 +27,11 @@ masry-voice = "masry_voice.cli:main"
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
+
+[project.urls]
+Homepage = "https://github.com/nilepostlab/masry-voice"
+Issues = "https://github.com/nilepostlab/masry-voice/issues"
+Changelog = "https://github.com/nilepostlab/masry-voice/commits/master"
 
 [tool.setuptools.packages.find]
 where = ["src"]

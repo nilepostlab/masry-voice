@@ -56,7 +56,10 @@ class TinyVoca:
             parts = [text]
         chunks = [np.asarray(self._tvn.speak(self.model, p, voice, seed=seed), dtype=np.float32)
                   for p in parts]
-        return np.concatenate(chunks) if len(chunks) > 1 else chunks[0]
+        if len(chunks) == 1:
+            return chunks[0]
+        from .render import join   # the same 30 ms equal-power join the numeral cut uses
+        return join(chunks)
 
 
 class VoiceTut:
@@ -94,8 +97,8 @@ class Edge:
     def voices(self):
         return list(self.VOICES)
 
-    def speak(self, text: str, voice: str = "ar-EG-ShakirNeural") -> np.ndarray:
-        import asyncio, io, edge_tts, soundfile as sf
+    def speak(self, text: str, voice: str = "ar-EG-ShakirNeural", attempts: int = 2) -> np.ndarray:
+        import io, time, edge_tts, soundfile as sf
         async def go():
             c = edge_tts.Communicate(text, voice, rate=self.rate)
             buf = io.BytesIO()
@@ -104,7 +107,15 @@ class Edge:
                     buf.write(chunk["data"])
             buf.seek(0)
             return buf
-        audio, sr = sf.read(go_sync(go()), dtype="float32")
+        # the endpoint drops connections now and then; one line should not cost the episode
+        for attempt in range(attempts):
+            try:
+                audio, sr = sf.read(go_sync(go()), dtype="float32")
+                break
+            except Exception:
+                if attempt == attempts - 1:
+                    raise
+                time.sleep(1.5)
         if audio.ndim > 1:
             audio = audio.mean(axis=1)
         if sr != SR:

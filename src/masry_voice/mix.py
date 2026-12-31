@@ -30,12 +30,28 @@ def load_asset(path: str, sr: int = SR) -> np.ndarray:
     return audio.astype(np.float32)
 
 
-def bed(audio: np.ndarray, need: int) -> np.ndarray:
-    """Loop or trim a bed to the needed length, with a short fade at both ends."""
+def bed(audio: np.ndarray, need: int, xfade_ms: float = 50) -> np.ndarray:
+    """Loop or trim a bed to the needed length.
+
+    The loop point is crossfaded, not butted: two copies spliced on a hard sample
+    boundary click whenever the source length is not a whole number of periods. A
+    short fade at both ends of the result keeps the bed from starting or stopping
+    on a step.
+    """
     if len(audio) == 0:
         return np.zeros(need, dtype=np.float32)
-    reps = int(np.ceil(need / len(audio)))
-    out = np.tile(audio, reps)[:need]
+    audio = np.asarray(audio, dtype=np.float32)
+    xf = min(int(SR * xfade_ms / 1000), len(audio) // 4)
+    out = audio.copy()
+    while len(out) < need:
+        if xf > 0:
+            ramp = np.linspace(0.0, 1.0, xf, dtype=np.float32)
+            out = np.concatenate([out[:-xf],
+                                  out[-xf:] * np.sqrt(1 - ramp) + audio[:xf] * np.sqrt(ramp),
+                                  audio[xf:]])
+        else:
+            out = np.concatenate([out, audio])
+    out = out[:need]
     fade = min(int(SR * 0.5), need // 2)
     if fade:
         out[:fade] *= np.linspace(0, 1, fade, dtype=np.float32)

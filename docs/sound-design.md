@@ -1,8 +1,8 @@
 # «بعد نص الليل» — sound design sheet
 
 > The rules below are the pipeline's defaults. `DUCK_DB = 25` in `src/masry_voice/mix.py` is the
-> same number this sheet asks for, and the renderer warns when a script carries more than ten
-> effects. If you change one, change both.
+> same number this sheet asks for. The renderer warns when a piece carries more effects than the
+> budget for its length: ten an hour, and never fewer than three. If you change one, change both.
 
 How the library is meant to be used, scene by scene. Levels assume a voice at -16 LUFS.
 
