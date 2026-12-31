@@ -14,12 +14,16 @@ classifiers = [
   "Topic :: Multimedia :: Sound/Audio :: Speech",
   "License :: OSI Approved :: Apache Software License",
 ]
-dependencies = ["numpy>=1.24", "soundfile>=0.12", "huggingface_hub>=0.23"]
+dependencies = [
+  "numpy>=1.24,<3",
+  "soundfile>=0.12,<1",
+  "huggingface_hub>=0.23,<3",
+]
 
 [project.optional-dependencies]
-cpu = ["torch>=2.1"]
-edge = ["edge-tts>=6.1"]
-gpu = ["voicetut-tts>=0.1"]
+cpu = ["torch>=2.1,<3"]
+edge = ["edge-tts>=6.1,<7"]
+gpu = ["voicetut-tts>=0.1,<1"]
 
 [project.scripts]
 masry-voice = "masry_voice.cli:main"

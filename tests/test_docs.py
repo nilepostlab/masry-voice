@@ -129,3 +129,50 @@ def test_ci_runs_the_tests_and_builds_the_library():
     ci = read(".github", "workflows", "ci.yml")
     assert "pytest" in ci
     assert "masry_voice.cli assets" in ci
+
+
+# --- numbers that belong to a file, not to a writer -------------------------------
+# The docs used to state counts by hand and drifted from the files they described. These read
+# the number out of the thing it describes, so the only way to make them wrong is to change the
+# artefact without touching the sentence.
+
+def example_counts():
+    from masry_voice.script import parse
+    kinds = [c.kind for c in parse(read("examples", "ep01_after_midnight.txt")).cues]
+    return kinds.count("line"), kinds.count("amb"), kinds.count("sfx")
+
+
+def test_the_sample_render_in_the_readme_matches_the_example_script():
+    lines, beds, effects = example_counts()
+    assert f"script: {lines} lines, {beds} beds, {effects} effects" in read("README.md")
+
+
+def test_the_prose_effect_count_matches_the_example_script():
+    _, _, effects = example_counts()
+    words = {0: "no", 1: "one", 2: "two", 3: "three", 4: "four"}
+    assert f"{words[effects]} effects where the story has an event" in read("README.md")
+
+
+def test_the_asset_split_in_the_docs_matches_the_manifest():
+    assets = manifest()["assets"]
+    beds = [a for a in assets if a["file"].startswith("bed")]
+    effects = [a for a in assets if a["file"].startswith("fx")]
+    assert len(beds) + len(effects) == len(assets)
+    assert f"{len(beds)} beds, {len(effects)} effects" in read("docs", "assets.md")
+    assert f"{len(beds)} beds" in read("README.md")
+
+
+def test_the_setup_script_pins_the_revision_it_compiles():
+    text = read("scripts", "setup_tinyvoca.sh")
+    assert re.search(r'REV="[0-9a-f]{40}"', text), "no pinned revision"
+    calls = re.findall(r"snapshot_download\([^)]*\)", text)
+    assert calls, "the script should fetch the checkpoint through snapshot_download"
+    for call in calls:
+        assert "revision" in call, f"unpinned download: {call}"
+
+
+def test_the_lock_pins_and_the_package_does_not():
+    lock = read("requirements-lock.txt")
+    pinned = [l for l in lock.splitlines() if l and not l.startswith("#")]
+    assert pinned and all("==" in l for l in pinned)
+    assert "==" not in read("pyproject.toml"), "a lock leaked into the package metadata"

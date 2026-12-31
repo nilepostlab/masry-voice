@@ -54,6 +54,14 @@ the audio said it properly or mumbled it. Judge the output with your ears.
 sudo apt install -y ffmpeg cmake build-essential        # Debian / Ubuntu
 ```
 
+`scripts/setup_tinyvoca.sh` downloads and compiles the forked espeak-ng, so it is pinned to one
+revision of the model repo and refuses to build if the download lands anywhere else. Bumping that
+pin is a deliberate change you can read in the diff.
+
+For reproducing the exact versions our CI uses, `requirements-lock.txt` pins them. It is there to
+reproduce a build, not to constrain you: the package itself asks for version ranges in
+`pyproject.toml`, with an upper bound on each major version so a new major cannot break it silently.
+
 ## Quick start · التشغيل السريع
 
 ```bash
@@ -174,9 +182,13 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav \
 
 | engine | voices | where it runs |
 |---|---|---|
-| `tinyvoca` (default) | **2 trained speakers**: `arzcs_male`, `arzcs_female` | CPU, ~60x realtime, Apache-2.0 |
+| `tinyvoca` (default) | **2 trained speakers**: `arzcs_male`, `arzcs_female` | CPU, ~38x realtime on one core, Apache-2.0 |
 | `voicetut` | **15 built-in Egyptian voices** + cloning | GPU (or Hugging Face ZeroGPU, daily quota) |
 | `edge` | `ar-EG-ShakirNeural`, `ar-EG-SalmaNeural` | network, no key, no GPU |
+
+Measured here rather than quoted: 282 s of narration rendered in 7.5 s on one core
+(`python -m masry_voice.cli say --text-file`), and the same line at `--speed 1.0 / 1.1 / 0.9`
+comes out 2.02 / 1.85 / 2.26 s. A faster machine gets more; a laptop on battery gets less.
 
 **Casting rule:** a voice enters an episode only after the show's owner has heard a short sample
 and approved it. Candidates are samples first; nothing unapproved goes out. See

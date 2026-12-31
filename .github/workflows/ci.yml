@@ -9,7 +9,8 @@ jobs:
         with: { python-version: "3.11" }
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       # the tests use numpy and the pipeline only; torch is the engine's problem, not CI's
-      - run: pip install numpy soundfile pytest
+      # pinned so a release of a dependency cannot turn this red on a quiet night
+      - run: pip install -r requirements-lock.txt
       - run: python -m pytest -q
       - name: build the ambience library
         run: |
