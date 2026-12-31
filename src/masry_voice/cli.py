@@ -41,6 +41,14 @@ def main(argv=None):
     a.add_argument("--src", default="", help="directory of CC0 sources named <freesound-id>.wav; "
                                              "with it the verified recipes run instead of stand-ins")
 
+    sy = sub.add_parser("say", help="one line of speech, no ambience — for a voice reply")
+    sy.add_argument("--text", default="")
+    sy.add_argument("--text-file", default="")
+    sy.add_argument("-o", "--out", default="out/reply.wav")
+    sy.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge"])
+    sy.add_argument("--voice", default="arzcs_male")
+    sy.add_argument("--lexicon", default="")
+
     vc = sub.add_parser("voicecheck", help="measure whether one character keeps one voice")
     vc.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge"])
     vc.add_argument("--voice", default="arzcs_male")
@@ -56,6 +64,17 @@ def main(argv=None):
         from .assets_build import build_all
         made = build_all(args.out, src_dir=args.src or None)
         print(f"built {len(made)} assets in {args.out}")
+        return 0
+    if args.cmd == "say":
+        from .say import say as say_fn, write as say_write
+        from . import lexicon
+        text = args.text or open(args.text_file, encoding="utf-8").read().strip()
+        if not text:
+            raise SystemExit("say: empty text")
+        wave = say_fn(build_engine(args.engine), text, args.voice,
+                      lexicon=lexicon.load(args.lexicon or None))
+        say_write(args.out, wave)
+        print(f"wrote {args.out}  {len(wave)/24000:.2f}s  {args.voice}")
         return 0
     if args.cmd == "voicecheck":
         from .voicecheck import run as vcrun
