@@ -22,6 +22,8 @@ INSTALL = {
     "kemetone": "  python3 -m pip install torch --index-url https://download.pytorch.org/whl/cpu\n"
                 "  python3 -m pip install kokoro soundfile espeakng-loader",
     "chatterbox": "  python3 -m pip install chatterbox-tts",
+    "gemini": "  python3 -m pip install google-genai\n"
+              "  export GEMINI_API_KEY=...   # your key, your quota",
 }
 
 
@@ -72,7 +74,7 @@ def main(argv=None):
     r = sub.add_parser("render", help="render a script to a finished episode")
     r.add_argument("script")
     r.add_argument("-o", "--out", default="out/episode.wav")
-    r.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox"])
+    r.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox", "gemini"])
     r.add_argument("--voice", default="arzcs_male", help="default voice for `narrator`")
     r.add_argument("--voice-map", default="", help="speaker=voice,speaker=voice")
     r.add_argument("--assets", default="assets/audio")
@@ -90,18 +92,18 @@ def main(argv=None):
     sy.add_argument("--text", default="")
     sy.add_argument("--text-file", default="")
     sy.add_argument("-o", "--out", default="out/reply.wav")
-    sy.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox"])
+    sy.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox", "gemini"])
     sy.add_argument("--voice", default="arzcs_male")
     sy.add_argument("--lexicon", default="")
     sy.add_argument("--speed", type=float, default=1.0,
                     help="pace: 1.0 as generated, 1.1 a touch quicker (default 1.0)")
 
     vc = sub.add_parser("voicecheck", help="measure whether one character keeps one voice")
-    vc.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox"])
+    vc.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox", "gemini"])
     vc.add_argument("--voice", default="arzcs_male")
 
     v = sub.add_parser("voices", help="list the voices the chosen engine can speak")
-    v.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox"])
+    v.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox", "gemini"])
 
     args = p.parse_args(argv)
     if args.cmd == "assets":

@@ -18,6 +18,7 @@ voice.
 | edge | 2 | Microsoft `ar-EG` neural voices. Correct and unlimited-ish, flatter delivery. |
 | KemeTone | **1** | `kemetone`. Female, Cairene, CPU-only, Apache-2.0, 82M. One speaker and no cloning. |
 | Chatterbox | 1 + cloning | `default` (the checkpoint's own voice), or a path to a 6-10 s reference clip. MIT, `oddadmix/lahgtna-chatterbox-v1`. |
+| Gemini (`gemini-3.8-flash-tts`) | 30 studio voices | `Sadaltager` is the one the show was recorded with. Your own API key, your own quota, paid per audio token. |
 
 ## Derived variants (labelled, not sold as a cast)
 

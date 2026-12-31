@@ -166,8 +166,10 @@ def resample(x: np.ndarray, sr_in: int, sr_out: int) -> np.ndarray:
 
 
 from .engines_open import OPEN_ENGINES  # noqa: E402  (lazy: torch stays out of import time)
+from .engines_gemini import Gemini  # noqa: E402  (lazy: the SDK stays out of import time)
 
-ENGINES = {"tinyvoca": TinyVoca, "voicetut": VoiceTut, "edge": Edge, **OPEN_ENGINES}
+ENGINES = {"tinyvoca": TinyVoca, "voicetut": VoiceTut, "edge": Edge,
+           "gemini": Gemini, **OPEN_ENGINES}
 
 
 def build(name: str, **kw):

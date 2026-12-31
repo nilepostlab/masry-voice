@@ -1,0 +1,100 @@
+name: render-gemini
+
+# The same model and voice the show was recorded with (gemini-3.8-flash-tts,
+# Sadaltager), called from a runner with the project's own API key instead of
+# the built-in tool's 30-minute daily ceiling.
+#
+# Set the key once, as a repository secret named GEMINI_API_KEY:
+#   Settings -> Secrets and variables -> Actions -> New repository secret
+# Nothing else is needed; there is no GPU, no model download and no quota of
+# ours in the path.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "path to the episode script in the repo"
+        default: "examples/ep01_after_midnight.txt"
+        required: true
+      voice:
+        description: "studio voice (Sadaltager is the show's narrator)"
+        default: "Sadaltager"
+        required: true
+      style:
+        description: "delivery, passed as speech_metadata.style (empty = the engine's default)"
+        default: ""
+        required: false
+      chunk_chars:
+        description: "characters per API call"
+        default: "3000"
+        required: false
+      max_chars:
+        description: "render only the first N characters (0 = the whole episode)"
+        default: "0"
+        required: false
+      mp3_bitrate:
+        description: "master mp3 bitrate"
+        default: "32k"
+        required: false
+
+concurrency:
+  group: render-gemini-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install "google-genai>=3.0.0" soundfile numpy
+
+      - name: key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "::error::GEMINI_API_KEY is not set as a repository secret"
+            exit 1
+          fi
+          echo "key present (${#GEMINI_API_KEY} chars)"
+
+      - name: render the episode
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VOICE: ${{ inputs.voice }}
+          STYLE: ${{ inputs.style }}
+          CHUNK: ${{ inputs.chunk_chars }}
+          MAXC: ${{ inputs.max_chars }}
+          BITRATE: ${{ inputs.mp3_bitrate }}
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          set -euo pipefail
+          args=("$SCRIPT" -o out/episode.wav --voice "$VOICE"
+                --chunk-chars "$CHUNK" --mp3-bitrate "$BITRATE")
+          if [ -n "$STYLE" ]; then args+=(--style "$STYLE"); fi
+          if [ "$MAXC" != "0" ]; then args+=(--max-chars "$MAXC"); fi
+          python scripts/gemini_render.py "${args[@]}"
+
+      - name: what came out
+        if: hashFiles('out/episode.mp3') != ''
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,channels,sample_rate,bit_rate \
+                  -show_entries format=duration,size -of default=nw=1 out/episode.mp3
+
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('out/episode.mp3') != ''
+        with:
+          name: episode-gemini-${{ github.run_id }}
+          path: |
+            out/episode.mp3
+            out/episode.wav
+            out/timing.json
+          retention-days: 14

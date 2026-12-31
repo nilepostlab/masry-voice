@@ -99,10 +99,10 @@ class KemeTone:
         The model's context is 510 phonemes, so a long line is split at sentence
         boundaries and joined with the pipeline's own 30 ms crossfade.
         """
+        _refuse_a_pace("kemetone", speed)   # before torch: a pace question needs no model
         import torch
         from .render import join
 
-        _refuse_a_pace("kemetone", speed)
         parts = [p.strip() for p in re.split(r"(?<=[.!؟?])\s+", text.strip()) if p.strip()] or [text]
         chunks = []
         for part in parts:
@@ -145,9 +145,9 @@ class Chatterbox:
         return ["default"]
 
     def speak(self, text: str, voice: str = "default", speed: float = 1.0) -> np.ndarray:
+        _refuse_a_pace("chatterbox", speed)   # before the model, before anything heavy
         from .engines import resample  # defined next to the other engines
 
-        _refuse_a_pace("chatterbox", speed)
         prompt = None if voice in ("", "default", None) else voice
         wav = self.model.generate(
             text=text,

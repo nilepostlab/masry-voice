@@ -95,3 +95,17 @@ def test_the_open_engines_refuse_a_pace_they_cannot_keep():
         with _pytest.raises(SystemExit) as caught:
             engine.speak("سطر", "default", speed=1.1)
         assert "one pace" in str(caught.value)
+
+
+def test_gemini_is_registered():
+    from masry_voice.engines import ENGINES
+    assert "gemini" in ENGINES
+
+
+def test_the_gemini_engine_refuses_a_pace_it_cannot_keep():
+    import pytest as _pytest
+    from masry_voice.engines_gemini import Gemini
+    engine = Gemini.__new__(Gemini)        # no key, no client: the check runs before both
+    with _pytest.raises(SystemExit) as caught:
+        engine.speak("سطر", "Sadaltager", speed=1.1)
+    assert "one pace" in str(caught.value)
