@@ -66,17 +66,43 @@ def bed(audio: np.ndarray, need: int, xfade_ms: float = 50) -> np.ndarray:
     return out
 
 
+def _box_mean(x: np.ndarray, width: int) -> np.ndarray:
+    """A centred box average over `width` samples, in linear time, always len(x) long.
+
+    np.convolve with a box kernel is O(n * width). On a 30-minute episode the two envelope passes
+    (960 and 5280 samples) were 8.3 s of duck's 11.8 s; a running sum does the same window with one
+    addition per sample in 0.3 s. The window is the one np.convolve(mode="same") uses,
+    [n - width//2, n + (width-1)//2], so the envelope is unchanged to float32 rounding (measured
+    max difference 2.2e-7 relative on random input).
+
+    It also returns len(x) for every width. np.convolve returned max(len(x), width), so duck()
+    raised a broadcast error on any track shorter than the 220 ms release window.
+    """
+    n = len(x)
+    if width <= 1 or n == 0:
+        return np.array(x, dtype=np.float32, copy=True)
+    left, right = width // 2, (width - 1) // 2
+    out = np.empty(n, dtype=np.float32)
+    block = max(1 << 16, width * 8)          # float64 running sums, a block at a time
+    for start in range(0, n, block):
+        stop = min(n, start + block)
+        lo, hi = max(0, start - left), min(n, stop + right)
+        sums = np.empty(hi - lo + 1, dtype=np.float64)
+        sums[0] = 0.0
+        np.cumsum(x[lo:hi], dtype=np.float64, out=sums[1:])
+        idx = np.arange(start, stop, dtype=np.int64)
+        a = np.clip(idx - left, lo, hi) - lo
+        b = np.clip(idx + right + 1, lo, hi) - lo
+        out[start:stop] = (sums[b] - sums[a]) / width
+    return out
+
+
 def duck(amb: np.ndarray, speech: np.ndarray, depth_db: float = DUCK_DB, attack_ms: float = 40,
          release_ms: float = 220) -> np.ndarray:
     """Pull the bed down while someone is speaking."""
-    env = np.abs(speech)
     a = int(SR * attack_ms / 1000)
     r = int(SR * release_ms / 1000)
-    kernel = np.ones(max(a, 1), dtype=np.float32) / max(a, 1)
-    env = np.convolve(env, kernel, mode="same")
-    if r > 1:
-        k2 = np.ones(r, dtype=np.float32) / r
-        env = np.convolve(env, k2, mode="same")
+    env = _box_mean(_box_mean(np.abs(speech), max(a, 1)), r)
     env = np.clip(env / (np.percentile(env[env > 0], 90) + 1e-9), 0, 1) if env.any() else env
     gain = np.maximum(10 ** (-depth_db / 20 * env), 10 ** (DUCK_FLOOR_DB / 20))
     return amb * gain
@@ -132,6 +158,11 @@ def write(path: str, x: np.ndarray, sr: int = OUT_SR):
     running at once (the default -o is the same out/episode.wav for every run) interleaved their
     writes and produced a corrupt file with exit code 0. os.replace is atomic on one filesystem, so
     a reader sees either the old file or the whole new one.
+
+    mkstemp creates its file 0600, and a rename keeps that mode: every master came out readable by
+    its owner only, where a plain sf.write gave 0644. The episode is a deliverable — it gets handed
+    to a publisher, a web root, a shared drive — so the temporary file is given the mode a normal
+    create would have, 0666 minus the umask.
     """
     import soundfile as sf
     import tempfile
@@ -139,6 +170,9 @@ def write(path: str, x: np.ndarray, sr: int = OUT_SR):
     os.makedirs(folder, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=folder, prefix=".masry-voice-", suffix=".wav")
     os.close(fd)
+    umask = os.umask(0)
+    os.umask(umask)
+    os.chmod(tmp, 0o666 & ~umask)
     try:
         sf.write(tmp, x, sr, subtype="PCM_16")
         os.replace(tmp, path)

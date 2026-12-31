@@ -130,6 +130,10 @@ def run(script_path: str, out_path: str, engine, voices: dict[str, str],
     script = parse(text, title=os.path.basename(script_path))
     for warning in script.warnings:
         log(f"  ! script {warning}")
+    if not any(c.kind == "line" for c in script.cues):
+        # a script with no narration still renders: one second of silence, exit code 0, and a
+        # file that looks like a finished episode. Say so instead.
+        log("  ! the script has no lines to speak — the master will be silence")
     log(f"script: {len([c for c in script.cues if c.kind=='line'])} lines, "
         f"{len([c for c in script.cues if c.kind=='amb'])} beds, "
         f"{len([c for c in script.cues if c.kind=='sfx'])} effects")

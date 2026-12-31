@@ -1,13 +1,13 @@
 """Build the ambience and effects library from assets/manifest.json.
 
 Nothing audio is stored in this repository. Every file is either
-  * downloaded from the CC0 source recorded in the manifest, or
+  * rebuilt from the CC0 sources the manifest names, by running assets/sfx-build.sh, or
   * synthesised locally with ffmpeg, for the assets the manifest marks "synthesised".
 
-The sampled CC0 files are downloaded by their Freesound page only when a
-FREESOUND_API_KEY is present (Freesound requires an account to download). Without a
-key, every asset is synthesised to the same length and character so the pipeline is
-runnable end to end offline, and the manifest records that a stand-in was used.
+Nothing here downloads the sampled sources: Freesound needs an account, so the ids and pages in
+docs/assets.md are fetched by hand and passed with --src. With no sources every asset is
+synthesised to the same length and character, so the pipeline runs end to end offline, and each
+line says "stand-in" because the sha256 will not match the manifest.
 """
 from __future__ import annotations
 import json
@@ -132,16 +132,27 @@ def synthesise(name: str, dur: float, out: str, seed: int = 7):
         _noise(dur, out, "pink", volume=0.3)
 
 
-SCRIPT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "assets", "sfx-build.sh")
+# the recipe script is data the package runs, so it ships in the same share directory as the
+# manifest and is found the same way. Resolving it from the package directory's grandparents only
+# worked in a checkout: in site-packages that path is <prefix>/lib/assets/sfx-build.sh, and
+# `masry-voice assets --src ...` died with a CalledProcessError traceback instead of building.
+SCRIPT = str(paths.find("assets", "sfx-build.sh") or paths.CHECKOUT / "assets" / "sfx-build.sh")
 
 
 def build_verified(src_dir: str, out_dir: str = "assets/audio", verbose=True):
     """Run the verified recipe script. Needs the CC0 sources named <freesound-id>.wav in src_dir."""
-    import subprocess
     os.makedirs(out_dir, exist_ok=True)
+    if not os.path.exists(SCRIPT):
+        raise SystemExit(f"masry-voice: the verified recipe script is not here: {SCRIPT}\n"
+                         f"  it ships with the source tree and the wheel; reinstall the package, "
+                         f"or run this from a checkout")
     if verbose:
         print(f"  verified recipes: {SCRIPT}\n  sources: {src_dir}\n  out: {out_dir}")
-    subprocess.run(["bash", SCRIPT, src_dir, out_dir], check=True)
+    try:
+        subprocess.run(["bash", SCRIPT, src_dir, out_dir], check=True)
+    except subprocess.CalledProcessError as e:
+        raise SystemExit(f"masry-voice: the recipe script stopped with exit {e.returncode}; "
+                         f"its own message is above")
     return sorted(f for f in os.listdir(out_dir) if f.endswith(".wav"))
 
 

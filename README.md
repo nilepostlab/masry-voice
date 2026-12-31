@@ -66,19 +66,23 @@ bash scripts/setup_tinyvoca.sh               # builds the forked espeak-ng + fet
 export ARZ_ESPEAK_ROOT="$PWD/build/espeak-arz"
 
 python -m masry_voice.cli assets             # build the 25 ambience/effect files (stand-ins without sources)
-python -m masry_voice.cli render examples/ep01_after_midnight.txt -o out/ep01.wav
+python -m masry_voice.cli render examples/ep01_after_midnight.txt -o out/ep01.wav \
+    --voice-map "elder=arzcs_female"         # the example has two speakers; the default engine has two voices
 ```
 
 `masry-voice` is the same command, installed by `pip install -e .`:
 
 ```bash
-masry-voice render examples/ep01_after_midnight.txt -o out/ep01.wav
+masry-voice render examples/ep01_after_midnight.txt -o out/ep01.wav --voice-map "elder=arzcs_female"
 ```
+
+Without the map the render still works, but every line comes out in the narrator's voice and the
+log says so: `! no voice for speaker 'elder' — using 'arzcs_male'`.
 
 That is the whole thing: **one command renders an episode.**
 
 ```
-script: 4 lines, 1 beds, 3 effects
+script: 4 lines, 1 beds, 2 effects
   [   0.00s] narrator   الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
   [   7.10s] narrator   في يوم واحد، مات ١٨ واحد، واتدفنوا كلهم قبل المغرب.
   [  13.56s] elder      الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.
@@ -94,7 +98,7 @@ The `edge` engine is network-only: no model, no build, no key.
 python3 -m pip install -e . edge-tts
 python -m masry_voice.cli assets
 python -m masry_voice.cli render examples/ep01_after_midnight.txt \
-    --engine edge --voice ar-EG-ShakirNeural -o out/ep01.wav
+    --engine edge --voice ar-EG-ShakirNeural --voice-map "elder=ar-EG-SalmaNeural" -o out/ep01.wav
 ```
 
 It reaches Microsoft's public read-aloud endpoint through the unofficial `edge-tts` client, so
@@ -110,8 +114,8 @@ python -m masry_voice.cli say --text "أهلاً، الحلقة جاهزة" -o o
 
 No bed, no effects, no padding: one line at the model's own 24 kHz, numbers spoken out, the
 lexicon applied, peak limited to 0.95. `--text-file` reads the line from a file instead, and
-`--speed 1.1` quickens the pace — the default 1.0 is the model's own. Measured on one line:
-3.82 s at 1.0, 3.39 s at 1.1, 4.20 s at 0.9.
+`--speed 1.1` quickens the pace — the default 1.0 is the model's own. Measured on that line:
+2.02 s at 1.0, 1.85 s at 1.1, 2.26 s at 0.9.
 
 ---
 
@@ -171,7 +175,7 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav \
 | engine | voices | where it runs |
 |---|---|---|
 | `tinyvoca` (default) | **2 trained speakers**: `arzcs_male`, `arzcs_female` | CPU, ~60x realtime, Apache-2.0 |
-| `voicetut` | **19 built-in Egyptian voices** (12 male, 7 female) + cloning | GPU (or Hugging Face ZeroGPU, daily quota) |
+| `voicetut` | **15 built-in Egyptian voices** + cloning | GPU (or Hugging Face ZeroGPU, daily quota) |
 | `edge` | `ar-EG-ShakirNeural`, `ar-EG-SalmaNeural` | network, no key, no GPU |
 
 **Casting rule:** a voice enters an episode only after the show's owner has heard a short sample
@@ -180,7 +184,7 @@ and approved it. Candidates are samples first; nothing unapproved goes out. See
 
 **Honesty about the cast:** tiny-voca contains exactly two speaker embeddings. You can move
 between them, and the result is a different timbre, but listeners hear the same two people. It
-is not a cast of eight. For a real cast, `voicetut` is the engine: 19 voices, Apache-2.0.
+is not a cast of eight. For a real cast, `voicetut` is the engine: 15 voices, Apache-2.0.
 
 الصدق في موضوع الأصوات: موديل tiny-voca فيه اتنين أصوات متدربين بس. أي تنويع تاني هو نفس الشخص
 بصوت مختلف شوية. لو عايز طاقم حقيقي، استخدم محرك `voicetut` وفيه ١٩ صوت مصري.

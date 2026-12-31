@@ -29,9 +29,23 @@ def test_an_installed_wheel_is_found_through_share(tmp_path, monkeypatch):
 
 def test_find_returns_none_when_nothing_is_there(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "SHARE", tmp_path / "share")
+    monkeypatch.setattr(paths, "USER_SHARE", tmp_path / "user-share")
     monkeypatch.setattr(paths, "CHECKOUT", tmp_path / "checkout")
     monkeypatch.chdir(tmp_path)
     assert paths.find("lexicon", "eg.tsv") is None
+
+
+def test_a_user_install_finds_its_data_files(tmp_path, monkeypatch):
+    """`pip install --user` puts the data files in ~/.local/share, not in sys.prefix, so the wheel
+    share dir never matched and the lexicon loaded empty with only a line on stderr."""
+    share = tmp_path / "user" / "share" / "masry-voice"
+    share.mkdir(parents=True)
+    (share / "eg.tsv").write_text("كده\tكِده\n", encoding="utf-8")
+    monkeypatch.setattr(paths, "SHARE", tmp_path / "prefix-share")
+    monkeypatch.setattr(paths, "USER_SHARE", share)
+    monkeypatch.setattr(paths, "CHECKOUT", tmp_path / "nowhere")
+    monkeypatch.chdir(tmp_path)
+    assert paths.find("lexicon", "eg.tsv") == share / "eg.tsv"
 
 
 def test_a_missing_manifest_is_a_clear_error_not_a_traceback(tmp_path, monkeypatch):

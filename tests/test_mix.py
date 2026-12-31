@@ -228,3 +228,54 @@ def test_the_bed_comes_back_over_a_release_not_in_one_sample():
     later = float(np.median(out[end + int(SR * 0.400):end + int(SR * 0.450)]))
     assert soon < 0.25, f"the bed is already back at {soon:.2f} ten milliseconds after the voice"
     assert later > 0.45, f"the bed never returns: {later:.2f}"
+
+
+def test_the_envelope_is_the_same_window_numpy_convolved():
+    """The ducking envelope is a running sum now, not a convolution: it must be the same curve."""
+    rng = np.random.default_rng(11)
+    for n, width in ((6000, 960), (6000, 5280), (200000, 960), (200000, 5280), (100, 3)):
+        x = np.abs(rng.standard_normal(n)).astype(np.float32)
+        kernel = np.ones(width, dtype=np.float32) / width
+        want = np.convolve(x, kernel, mode="same")
+        got = mix._box_mean(x, width)
+        rel = float(np.abs(got - want).max()) / (float(np.abs(want).max()) + 1e-12)
+        assert rel < 1e-5, f"n={n} width={width}: envelope moved by {rel:.2e}"
+
+
+def test_a_track_shorter_than_the_release_window_still_ducks():
+    """np.convolve returns max(len(x), width), so a 100 ms track came back 220 ms long and the
+    multiply raised a broadcast ValueError. It is a latent bug — episode.build always pads speech
+    past a second — but mix.duck is a public function with no such contract."""
+    for n in (1, 1000, 5000, 5280):
+        bed = np.full(n, 0.3, dtype=np.float32)
+        speech = np.full(n, 0.1, dtype=np.float32)
+        out = mix.duck(bed, speech)
+        assert out.shape == (n,), f"{n} samples in, {out.shape} out"
+        assert np.isfinite(out).all()
+
+
+def test_ducking_a_thirty_minute_episode_is_linear_not_quadratic():
+    """11.8 s of the 13.4 s build for a 30-minute episode was this envelope, at ~4e10 multiply-adds."""
+    import time
+    n = SR * 60 * 30
+    speech = np.zeros(n, dtype=np.float32)
+    speech[::SR * 4] = 0.2
+    bed = np.full(n, 0.3, dtype=np.float32)
+    started = time.perf_counter()
+    mix.duck(bed, speech)
+    elapsed = time.perf_counter() - started
+    assert elapsed < 5.0, f"30 minutes of ducking took {elapsed:.1f} s"
+
+
+def test_the_master_is_readable_the_way_a_plain_write_would_leave_it(tmp_path):
+    """mkstemp + rename left every master 0600 where sf.write gave 0644: a publisher, a web root or
+    a shared drive could not read the episode it had just been handed."""
+    import os
+    import stat
+    old = os.umask(0o022)
+    try:
+        path = tmp_path / "ep.wav"
+        mix.write(str(path), np.zeros((240, 2), dtype=np.float32))
+        assert stat.S_IMODE(path.stat().st_mode) == 0o644
+    finally:
+        os.umask(old)

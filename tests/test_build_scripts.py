@@ -40,3 +40,19 @@ def test_the_docs_commands_name_files_that_exist():
                  "docs/audio/sample-episode.mp3"):
         assert path in readme, f"README does not mention {path}"
         assert os.path.exists(os.path.join(ROOT, path)), path
+
+
+def test_the_recipe_script_is_found_the_way_the_manifest_is():
+    """`masry-voice assets --src ...` from a wheel resolved the script from the package directory's
+    grandparents — <prefix>/lib/assets/sfx-build.sh in site-packages — and died with a traceback."""
+    from masry_voice import assets_build, paths
+    assert paths.find("assets", "sfx-build.sh"), "the recipe script is in no data location"
+    assert os.path.exists(assets_build.SCRIPT), assets_build.SCRIPT
+
+
+def test_a_missing_recipe_script_is_a_message_not_a_traceback(tmp_path, monkeypatch):
+    from masry_voice import assets_build
+    monkeypatch.setattr(assets_build, "SCRIPT", str(tmp_path / "nope.sh"))
+    with pytest.raises(SystemExit) as exc:
+        assets_build.build_verified(str(tmp_path), str(tmp_path / "out"))
+    assert "recipe script" in str(exc.value)

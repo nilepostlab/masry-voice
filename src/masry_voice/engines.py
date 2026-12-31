@@ -3,16 +3,32 @@
 tiny-voca    5.7M params, Apache-2.0, runs on a CPU at about 60x realtime.
              Two trained speakers (arzcs_male, arzcs_female); everything else is
              derived from them and is honestly labelled as a variation, not a voice.
-voicetut     612M, Apache-2.0, 19 built-in Egyptian voices + cloning. Needs a GPU
+voicetut     612M, Apache-2.0, 15 built-in Egyptian voices + cloning. Needs a GPU
              (or Hugging Face's ZeroGPU, which has a daily quota).
 edge         Microsoft ar-EG neural voices. Free, no key, no GPU, network only.
              Flatter delivery, but a reliable fallback that never needs a quota.
 """
 from __future__ import annotations
 import os
+import re
 import numpy as np
 
 SR = 24000
+
+_RATE = re.compile(r"^([+-]?\d+)%$")
+
+
+def edge_rate(speed: float = 1.0, base: str = "+0%") -> str:
+    """A pace multiplier as the signed percentage edge-tts takes.
+
+    `--speed 1.1` was parsed, passed through render._speak and dropped: Edge.speak accepted the
+    argument and never used it, so the engine the README tells a first-timer to try was the one
+    engine where the pace did nothing. edge-tts speaks the pace as rate="+10%", inside its own
+    -50%..+100% window, so a pace on top of the engine's own rate adds up and clamps there.
+    """
+    m = _RATE.match(base.strip()) if base else None
+    total = (int(m.group(1)) if m else 0) + round((float(speed) - 1.0) * 100)
+    return f"{max(-50, min(100, total)):+d}%"
 
 
 def voice_seed(voice: str) -> int:
@@ -65,7 +81,16 @@ class TinyVoca:
 
 
 class VoiceTut:
-    """19 built-in Egyptian voices; GPU. Fetched from the Hub on first use."""
+    """15 built-in Egyptian voices; GPU. Fetched from the Hub on first use."""
+
+    # The cast belongs to voicetut-tts, and its own registry is the only authority on the names.
+    # This list used to be nineteen names remembered from somewhere: sixteen of them do not exist
+    # in voicetut-tts 0.1.1 (which ships Abdelrahman, Aly, Abdullah, Kamal, Hossam, Mohamed, Omar,
+    # Sayed, Zaki, Asmaa, Esraa, Hanan, Sarah, Yasmin, Omnia), so `voices --engine voicetut`
+    # printed a cast that fails with KeyError on the first line, and "Ali"/"Mohammed" were
+    # one-letter misspellings of "Aly"/"Mohamed".
+    FALLBACK_VOICES = ["Abdelrahman", "Aly", "Abdullah", "Kamal", "Hossam", "Mohamed", "Omar",
+                       "Sayed", "Zaki", "Asmaa", "Esraa", "Hanan", "Sarah", "Yasmin", "Omnia"]
 
     def __init__(self, device: str = "cuda"):
         from voicetut_tts import VoiceTutTTS
@@ -73,9 +98,11 @@ class VoiceTut:
 
     @property
     def voices(self):
-        return ["Ahmed", "Ali", "Hassan", "Karim", "Mahmoud", "Mohammed", "Mostafa",
-                "Ramy", "Shaker", "Tareq", "Yehia", "Youssef", "Hadeer", "Hanan",
-                "Mariam", "Rana", "Sarah", "Yasmin", "Yara"]
+        try:
+            names = [s.speaker_name for s in self.tts.list_speakers()]
+        except Exception:
+            names = []
+        return names or list(self.FALLBACK_VOICES)
 
     def speak(self, text: str, voice: str = "Ahmed", speed: float = 1.0) -> np.ndarray:
         import soundfile as sf, tempfile
@@ -103,7 +130,7 @@ class Edge:
               attempts: int = 2) -> np.ndarray:
         import io, time, edge_tts, soundfile as sf
         async def go():
-            c = edge_tts.Communicate(text, voice, rate=self.rate)
+            c = edge_tts.Communicate(text, voice, rate=edge_rate(speed, self.rate))
             buf = io.BytesIO()
             async for chunk in c.stream():
                 if chunk["type"] == "audio":

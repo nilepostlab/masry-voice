@@ -193,3 +193,19 @@ def test_no_input_in_the_digit_and_separator_soup_crashes_or_leaves_a_digit():
                 src = head + sep + tail
                 out = normalize(src)
                 assert not any(ch.isdigit() for ch in out), (src, out)
+
+
+# --------------------------------------------------- a zero in front means an id, not a quantity
+def test_a_number_that_starts_with_a_zero_is_read_digit_by_digit():
+    # was «اتناشر» for a code and «مليار واتناشر مليون…» for a mobile number: the leading zero was
+    # stripped and the rest spoken as a cardinal, which is never what a phone number or a code means
+    assert normalize("٠١٢") == "صفر واحد اتنين"
+    assert normalize("اتصل على ٠١٠١٢٣٤٥٦٧٨") == (
+        "اتصل على صفر واحد صفر واحد اتنين تلاتة أربعة خمسة ستة سبعة تمانية")
+    assert normalize("٠٠٧") == "صفر صفر سبعة"
+
+
+def test_a_single_zero_is_still_zero_and_a_decimal_is_still_a_decimal():
+    assert normalize("٠") == "صفر"
+    assert normalize("٠.٥") == "صفر فاصلة خمسة"
+    assert normalize("٥:٠٥") == "خمسة وخمسة"        # a time keeps its own rule

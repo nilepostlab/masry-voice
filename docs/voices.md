@@ -14,7 +14,7 @@ voice.
 | engine | count | notes |
 |---|---|---|
 | tiny-voca | **2** | `arzcs_male`, `arzcs_female`. Two 192-number speaker embeddings in the checkpoint. Nothing else is a different person. |
-| VoiceTut-TTS | **19** | Ahmed, Ali, Hassan, Karim, Mahmoud, Mohammed, Mostafa, Ramy, Shaker, Tareq, Yehia, Youssef / Hadeer, Hanan, Mariam, Rana, Sarah, Yasmin, Yara. Each ships its own reference clip. |
+| VoiceTut-TTS | **15** | Abdelrahman, Aly, Abdullah, Kamal, Hossam, Mohamed, Omar, Sayed, Zaki / Asmaa, Esraa, Hanan, Sarah, Yasmin, Omnia. Each ships its own reference clip; `masry-voice voices --engine voicetut` prints the list the installed version actually has. |
 | edge | 2 | Microsoft `ar-EG` neural voices. Correct and unlimited-ish, flatter delivery. |
 
 ## Derived variants (labelled, not sold as a cast)

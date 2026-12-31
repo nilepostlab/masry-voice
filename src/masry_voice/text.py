@@ -99,13 +99,19 @@ MAX_CARDINAL_DIGITS = 15     # 999 تريليون; past this a run of digits is 
 
 
 def number_words(digits: str) -> str:
-    """A run of digits as words. Absurdly long runs are read digit by digit.
+    """A run of digits as words. A reference number is read one digit at a time.
 
     A 13-digit number used to be left as digits for the model to guess at, which is the one thing
     this front end exists to prevent; a 40-digit one is a reference number, and a narrator reads
     those one digit at a time instead of saying «مية وأربعة وتلاتين مليار…».
+
+    A run that starts with a zero is an id too, whatever its length. Dropping the leading zero and
+    speaking the rest as a cardinal turned every Egyptian mobile number into a quantity:
+    «٠١٠١٢٣٤٥٦٧٨» came out «مليار واتناشر مليون…», and a code «٠١٢» came out «اتناشر». Nobody
+    means one billion when they write a phone number, so the zero is spoken as a digit.
     """
-    digits = digits.lstrip("0") or "0"
+    if len(digits) > 1 and digits[0] == "0":
+        return " ".join(cardinal(int(d)) for d in digits)
     if len(digits) > MAX_CARDINAL_DIGITS:
         return " ".join(cardinal(int(d)) for d in digits)
     return cardinal(int(digits))

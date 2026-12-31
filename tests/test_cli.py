@@ -124,3 +124,39 @@ def test_a_text_file_that_is_not_utf8_is_reported_not_traced(tmp_path):
     assert out.returncode != 0
     assert "not UTF-8" in out.stderr
     assert "Traceback" not in out.stderr
+
+
+def test_a_voice_the_engine_does_not_have_is_a_message_with_the_list():
+    """was a ValueError twenty frames inside torch's speaker-embedding lookup"""
+    out = run("render", os.path.join(ROOT, "examples", "ep01_after_midnight.txt"),
+              "--engine", "edge", "--voice", "nosuchvoice")
+    assert out.returncode != 0
+    assert "has no voice 'nosuchvoice'" in out.stderr
+    assert "ar-EG-ShakirNeural" in out.stderr          # the list, so the fix is obvious
+    assert "Traceback" not in out.stderr
+
+
+def test_a_voice_map_entry_without_a_voice_is_a_message():
+    """--voice-map "elder" mapped the elder to "" and failed in the model, not in the parser"""
+    out = run("render", os.path.join(ROOT, "examples", "ep01_after_midnight.txt"),
+              "--engine", "edge", "--voice", "ar-EG-ShakirNeural", "--voice-map", "elder")
+    assert out.returncode != 0
+    assert "has no voice" in out.stderr
+    assert "elder=<voice>" in out.stderr
+    assert "Traceback" not in out.stderr
+
+
+def test_the_install_hint_for_voicetut_names_the_backbone_that_is_not_on_pypi():
+    """the message used to say 'pip install -r requirements.txt', which does not install omnivoice:
+    a GPU user following it looped forever"""
+    from masry_voice import cli
+    assert "OmniVoice" in cli.INSTALL["voicetut"]
+    assert "requirements.txt" in cli.INSTALL["tinyvoca"]
+
+
+def test_the_default_voice_of_one_engine_is_not_silently_used_on_another():
+    """--voice defaults to a tinyvoca name, so `--engine edge` with no --voice now says so here
+    instead of failing inside the remote service with an unknown speaker"""
+    out = run("render", os.path.join(ROOT, "examples", "ep01_after_midnight.txt"), "--engine", "edge")
+    assert out.returncode != 0
+    assert "has no voice 'arzcs_male'" in out.stderr

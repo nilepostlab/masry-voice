@@ -9,6 +9,19 @@ from . import __version__, episode
 from .engines import build as build_engine
 
 
+# what to install for each engine, because "pip install -r requirements.txt" does not cover them:
+# requirements.txt carries torch and edge-tts, and the voicetut engine needs a backbone that is
+# not on PyPI at all. A message that sends someone round the same loop is worse than no message.
+INSTALL = {
+    "tinyvoca": "  python3 -m pip install -r requirements.txt\n"
+                "  bash scripts/setup_tinyvoca.sh      # the forked espeak-ng and the model",
+    "edge": "  python3 -m pip install edge-tts",
+    "voicetut": "  python3 -m pip install torch voicetut-tts\n"
+                "  python3 -m pip install git+https://github.com/k2-fsa/OmniVoice.git   "
+                "# the backbone, not on PyPI",
+}
+
+
 def _engine(name: str):
     """Build an engine, and say what to install when one is missing."""
     try:
@@ -16,7 +29,25 @@ def _engine(name: str):
     except ModuleNotFoundError as e:
         raise SystemExit(
             f"the {name!r} engine needs the package {e.name!r}, which is not installed.\n"
-            f"  python -m pip install -r requirements.txt")
+            f"{INSTALL.get(name, '  python3 -m pip install -r requirements.txt')}")
+
+
+def check_voice_map(engine_name: str, known, voices: dict[str, str]) -> None:
+    """Refuse a voice the engine does not have, before a model is loaded and a line is spoken.
+
+    `--voice-map elder` (no "=") used to map the elder to an empty voice name and `--voice
+    nosuchvoice` to a name the model has never heard; both ended in a ValueError from inside
+    torch's speaker-embedding lookup, twenty frames down. A name that is not in the engine's list
+    is a typo, and a typo deserves a sentence with the list in it.
+    """
+    known = list(known or [])
+    for speaker, voice in voices.items():
+        if not voice:
+            raise SystemExit(f"masry-voice: --voice-map {speaker!r} has no voice; "
+                             f"write {speaker}=<voice>, one pair per comma")
+        if known and voice not in known:
+            raise SystemExit(f"masry-voice: {engine_name} has no voice {voice!r} "
+                             f"(speaker {speaker!r}). Its voices are: {', '.join(known)}")
 
 
 def _read_text_file(path: str) -> str:
@@ -115,6 +146,7 @@ def main(argv=None):
         k, _, v2 = pair.partition("=")
         voices[k.strip()] = v2.strip()
     engine = _engine(args.engine)
+    check_voice_map(args.engine, getattr(engine, "voices", []), voices)
     _, timeline = episode.run(args.script, args.out, engine, voices, assets_dir=args.assets,
                               lexicon_path=args.lexicon or None, duck_db=args.duck_db)
     if args.timeline:
