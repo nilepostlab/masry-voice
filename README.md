@@ -41,7 +41,7 @@ python3 -m pip install -r requirements.txt
 bash scripts/setup_tinyvoca.sh          # builds the forked espeak-ng + fetches the 5.7M model
 export ARZ_ESPEAK_ROOT="$PWD/build/espeak-arz"
 
-python -m masry_voice.cli assets                     # rebuild the 17 ambience/effect files
+python -m masry_voice.cli assets                     # rebuild the 20 ambience/effect files
 python -m masry_voice.cli render examples/ep01_after_midnight.txt -o out/ep01.wav
 ```
 
@@ -107,10 +107,11 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav --engine voicetut --voice 
 
 ## Ambience and effects · الخلفية والمؤثرات
 
-Nothing audio is stored in this repository. `assets/manifest.json` lists 17 files — 7 beds
-(village night, sugarcane, desert road, old flat, cemetery, rain/flood, market) and 10 effects
-(door slam, door creak, footsteps, heartbeat, match, wind gust, water drip, tension drone,
-sub-boom, synthetic match). Each entry carries what it is, its length, its sha256, and where it
+Nothing audio is stored in this repository. `assets/manifest.json` lists 20 files — 9 beds
+(village night, sugarcane, desert road, old flat, cemetery, rain/flood, Egyptian market,
+distant crowd, market) and 11 effects
+(door slam, door creak, a recorded door creak, footsteps, heartbeat, match, wind gust,
+water drip, tension drone, sub-boom, synthetic match). Each entry carries what it is, its length, its sha256, and where it
 came from.
 
 * Sampled files are **CC0** (public domain, commercial use fine, no attribution needed), with the
@@ -118,7 +119,7 @@ came from.
 * The rest are **synthesised with ffmpeg** by `masry_voice.assets_build` — deterministic recipes,
   no third-party material.
 
-`python -m masry_voice.cli assets` rebuilds all 17 locally. If you hold the original CC0 files,
+`python -m masry_voice.cli assets` rebuilds all 20 locally. If you hold the original CC0 files,
 drop them in `assets/audio/` and they are used as they are; the sha256 in the manifest lets you
 check you have the right ones.
 

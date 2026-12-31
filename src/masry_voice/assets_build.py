@@ -61,13 +61,17 @@ def synthesise(name: str, dur: float, out: str, seed: int = 7):
         _noise(dur, out, "pink", lowpass=900, tremolo=(0.05, 0.4), volume=0.28)
     elif name == "bed_rain_flood":
         _noise(dur, out, "white", highpass=800, lowpass=9000, volume=0.4)
+    elif name == "bed_market_egypt":
+        _noise(dur, out, "pink", highpass=180, lowpass=4200, tremolo=(0.4, 0.45), volume=0.4)
+    elif name == "bed_crowd_distant":
+        _noise(dur, out, "pink", highpass=300, lowpass=2200, tremolo=(0.18, 0.5), volume=0.26)
     elif name == "bed_market":
         _noise(dur, out, "pink", highpass=250, lowpass=3500, tremolo=(0.3, 0.5), volume=0.35)
     elif name == "fx_door_slam":
         _ff("-f", "lavfi", "-i", f"anoisesrc=d={dur}:c=white:a=0.9",
             "-af", f"lowpass=f=400,afade=t=out:st=0.05:d={max(0.05,dur-0.05)},volume=1.4",
             "-ar", "48000", "-ac", "2", out)
-    elif name == "fx_door_creak":
+    elif name in ("fx_door_creak", "fx_door_creak_real"):
         _ff("-f", "lavfi", "-i", f"sine=f=180:d={dur}",
             "-af", f"vibrato=f=6:d=0.9,volume=0.35,afade=t=in:d=0.2,afade=t=out:st={max(0,dur-0.4)}:d=0.4",
             "-ar", "48000", "-ac", "2", out)

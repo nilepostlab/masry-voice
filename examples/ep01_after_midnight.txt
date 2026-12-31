@@ -1,14 +1,13 @@
-# "بعد نص الليل" — example episode, ~40 seconds.
+# "بعد نص الليل" — example episode, ~30 seconds.
 # Lines starting with "# " are comments. [#speaker:] switches voice.
-# [amb: name level] starts a bed at this point in the timeline.
-# [sfx: name] places a one-shot effect here.
+# [amb: name level] starts a bed here and runs to the end. [sfx: name] places a one-shot.
 
-[amb: bed_village_night 0.28]
+[amb: bed_village_night 0.26]
 
 #speaker: narrator
 الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
 
-[sfx: fx_door_creak]
+[sfx: fx_door_creak_real]
 
 #speaker: narrator
 في يوم واحد، مات ١٨ واحد، واتدفنوا كلهم قبل المغرب.
