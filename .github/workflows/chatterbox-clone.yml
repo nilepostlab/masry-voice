@@ -1,0 +1,97 @@
+name: chatterbox-clone
+
+# Chatterbox (MIT, 0.5B) cloning a voice from a reference clip, on a runner. Two jobs: the sample
+# that the show's owner listens to, and an episode-sized render that reports the wall clock it
+# actually took instead of a factor guessed from a short clip.
+#
+# The reference clip is read from a path in the repository or from a URL, whichever this run is
+# given. Nothing here touches the Sadaltager path or any published master.
+on:
+  workflow_dispatch:
+    inputs:
+      ref_path:
+        description: "path to the reference clip in the repo (wav, 6-20 s)"
+        default: ""
+        required: false
+      ref_url:
+        description: "or a URL to download the reference clip from"
+        default: ""
+        required: false
+      repo:
+        description: "chatterbox checkpoint"
+        default: "oddadmix/lahgtna-chatterbox-v1"
+        required: true
+      minutes:
+        description: "long job: how many minutes of audio to render"
+        default: "74"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install chatterbox-tts soundfile numpy
+      - name: reference clip
+        env:
+          REF_PATH: ${{ inputs.ref_path }}
+          REF_URL: ${{ inputs.ref_url }}
+        run: |
+          set -euo pipefail
+          if [ -n "$REF_PATH" ]; then cp "$REF_PATH" ref.wav
+          elif [ -n "$REF_URL" ]; then curl -fsSL "$REF_URL" -o ref.wav
+          else echo "::error::give ref_path or ref_url"; exit 1; fi
+          ffprobe -v error -show_entries format=duration -of csv=p=0 ref.wav
+      - name: clone and speak the comparison clip
+        run: python scripts/chatterbox_clone.py sample --ref ref.wav --out out --repo "${{ inputs.repo }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chatterbox-sample
+          path: |
+            out/chatterbox.wav
+            out/chatterbox.mp3
+            out/chatterbox.json
+          if-no-files-found: warn
+
+  long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install chatterbox-tts soundfile numpy
+      - name: reference clip
+        env:
+          REF_PATH: ${{ inputs.ref_path }}
+          REF_URL: ${{ inputs.ref_url }}
+        run: |
+          set -euo pipefail
+          if [ -n "$REF_PATH" ]; then cp "$REF_PATH" ref.wav
+          elif [ -n "$REF_URL" ]; then curl -fsSL "$REF_URL" -o ref.wav
+          else echo "::error::give ref_path or ref_url"; exit 1; fi
+      - name: an episode-sized render, timed
+        run: python scripts/chatterbox_clone.py long --ref ref.wav --out out --repo "${{ inputs.repo }}" --minutes "${{ inputs.minutes }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chatterbox-long
+          path: |
+            out/chatterbox.json
+            out/chatterbox.mp3
+          if-no-files-found: warn
