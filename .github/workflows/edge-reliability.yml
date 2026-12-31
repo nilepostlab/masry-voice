@@ -1,0 +1,78 @@
+name: edge-reliability
+
+# A sample that sounded good is not a guarantee. This asks the two questions a show depends on:
+#   repeat  - does a 2000-character text finish five times in a row, and what does a retry cost?
+#   episode - does a 74-minute render reach the last sentence, with no four-second hole in it?
+# Both write reliability.json; the summary puts them side by side with the ten-runner table.
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "edge voice"
+        default: "ar-EG-ShakirNeural"
+        required: true
+      passes:
+        description: "how many times to render the 2000-character text"
+        default: "5"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  repeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install edge-tts soundfile numpy
+      - name: five passes
+        continue-on-error: true
+        run: python scripts/edge_reliability.py repeat --out out --passes "${{ inputs.passes }}" --voice "${{ inputs.voice }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reliability-repeat
+          path: out/reliability.json
+          if-no-files-found: warn
+
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install edge-tts soundfile numpy
+      - name: a whole episode
+        continue-on-error: true
+        run: python scripts/edge_reliability.py episode --out out --voice "${{ inputs.voice }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reliability-episode
+          path: |
+            out/reliability.json
+            out/episode.mp3
+          if-no-files-found: warn
+
+  summary:
+    needs: [repeat, episode]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: reliability-*
+          path: artifacts
+      - name: what held and what did not
+        run: python scripts/edge_reliability_summary.py artifacts | tee summary.md
+      - run: |
+          { echo "### edge reliability"; echo; cat summary.md; } >> "$GITHUB_STEP_SUMMARY"

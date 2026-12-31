@@ -39,6 +39,28 @@ def row(label: str, data: dict | None) -> str:
             f"{data['median_f0_hz']:.0f} Hz | {data.get('realtime_factor', 0):.2f} |")
 
 
+def spread(rows: dict, key: str, pct: float = 5.0) -> str:
+    """How far the runners disagree, and which one is the outlier.
+
+    The same clip through the same service should come back the same length at the same pitch.
+    A runner more than `pct` away from the median is not a rounding difference, it is a different
+    answer, and it is named.
+    """
+    values = {label: data[key] for label, data in rows.items()
+              if data.get("sentences_ok") and isinstance(data.get(key), (int, float)) and data[key]}
+    if len(values) < 3:
+        return f"- {key}: not enough results to compare ({len(values)})"
+    median = sorted(values.values())[len(values) // 2]
+    outliers = {label: v for label, v in values.items() if median and abs(v - median) / median * 100 > pct}
+    span = max(values.values()) - min(values.values())
+    line = (f"- {key}: median {median:g}, span {span:g} "
+            f"({span / median * 100:.1f}% of the median) across {len(values)} runners")
+    if outliers:
+        worst = ", ".join(f"`{label}` {v:g}" for label, v in outliers.items())
+        line += f" — **outside {pct:g}%: {worst}**"
+    return line
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
@@ -56,6 +78,10 @@ def main() -> int:
     if missing:
         lines.append("")
         lines.append(f"No file came back from: {', '.join(missing)}")
+    lines.append("")
+    lines.append("**Spread across runners**")
+    for key in ("seconds", "median_f0_hz", "silence_ratio", "chars_per_second"):
+        lines.append(spread(found, key))
     print("\n".join(lines))
     return 0
 
