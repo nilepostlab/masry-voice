@@ -136,16 +136,27 @@ def _accepted(fn, wanted: dict) -> dict:
     return {k: v for k, v in wanted.items() if k in params}
 
 
+def _call(fn, wanted: dict):
+    """Call it, and drop whichever keyword this build rejects, until one shape fits."""
+    kw = dict(wanted)
+    for _ in range(len(kw) + 1):
+        try:
+            return fn(**kw)
+        except TypeError as exc:
+            bad = re.search(r"unexpected keyword argument '([\w]+)'", str(exc))
+            if not bad or bad.group(1) not in kw:
+                raise
+            kw.pop(bad.group(1))
+    raise RuntimeError(f"no accepted call shape: {inspect.signature(fn)}")
+
+
 def _voxcpm(ref: str, ref_text: str):
     from voxcpm import VoxCPM
     m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False)
     wanted = dict(text=TEXT, reference_wav_path=ref, cfg_value=2.0, inference_timesteps=10, seed=42)
     if ref_text:
         wanted.update(prompt_wav_path=ref, prompt_text=ref_text)
-    try:
-        wav = m.generate(**_accepted(m.generate, wanted))
-    except TypeError as exc:
-        raise RuntimeError(f"{exc} | generate signature: {inspect.signature(m.generate)}") from exc
+    wav = _call(m.generate, _accepted(m.generate, wanted))
     return np.asarray(wav, dtype=np.float32).reshape(-1), int(getattr(m.tts_model, "sample_rate", 48000))
 
 

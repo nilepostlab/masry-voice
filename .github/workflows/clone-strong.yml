@@ -10,6 +10,9 @@ on:
       ref_url:
         default: "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3"
         required: true
+      only:
+        default: ""
+        description: "comma list of models to run; empty means all of them"
 permissions:
   contents: read
 
@@ -39,6 +42,7 @@ jobs:
 
   habibi:
     needs: ref
+    if: ${{ inputs.only == '' || contains(inputs.only, 'habibi') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -77,6 +81,7 @@ jobs:
 
   voxcpm:
     needs: ref
+    if: ${{ inputs.only == '' || contains(inputs.only, 'voxcpm') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -102,6 +107,7 @@ jobs:
 
   masrihiggs:
     needs: ref
+    if: ${{ inputs.only == '' || contains(inputs.only, 'masrihiggs') }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -142,6 +148,7 @@ jobs:
 
   f5:
     needs: ref
+    if: ${{ inputs.only == '' || contains(inputs.only, 'f5') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -167,6 +174,7 @@ jobs:
 
   xtts:
     needs: ref
+    if: ${{ inputs.only == '' || contains(inputs.only, 'xtts') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
