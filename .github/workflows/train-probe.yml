@@ -45,7 +45,7 @@ jobs:
                   x = torch.randn(batch, frames, 100)
                   kwargs = {}
                   if "cond" in names: kwargs["cond"] = torch.randn(batch, frames, 100)
-                  if "text" in names: kwargs["text"] = torch.randn(batch, 40, 512)
+                  if "text" in names: kwargs["text"] = torch.randint(0, 200, (batch, 40))
                   if "time" in names: kwargs["time"] = torch.rand(batch)
                   if "mask" in names: kwargs["mask"] = torch.ones(batch, frames, dtype=torch.bool)
                   t0 = time.perf_counter()
