@@ -1,0 +1,106 @@
+name: asr-check
+
+# Is faster-whisper good enough on Egyptian Arabic to be the thing that scores every sample?
+# Measured against human reference transcripts, not against another ASR: FLEURS ships the text each
+# clip was read from, so the error rate here is a real error rate, not an agreement score.
+# The alternative (a paid transcription service) is only worth considering if this number is bad.
+
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        default: "1"
+      model:
+        default: "small"
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          pip install faster-whisper datasets soundfile soxr
+      - name: transcribe one hour and score it
+        run: |
+          python - <<'PY'
+          import io, json, os, sys, time
+          import numpy as np
+          sys.path.insert(0, "scripts")
+          from compare_transcript import norm
+
+          from faster_whisper import WhisperModel
+          import datasets, soundfile as sf, soxr
+
+          hours = float("${{ inputs.hours }}")
+          size = "${{ inputs.model }}"
+          ds = datasets.load_dataset("google/fleurs", "ar_eg", split="test", streaming=True)
+          ds = ds.cast_column("audio", datasets.Audio(decode=False))
+
+          model = WhisperModel(size, device="cpu", compute_type="int8")
+
+          def wer(ref, hyp):
+              r, h = ref.split(), hyp.split()
+              d = np.zeros((len(r) + 1, len(h) + 1), dtype=np.int32)
+              d[:, 0] = np.arange(len(r) + 1)
+              d[0, :] = np.arange(len(h) + 1)
+              for i in range(1, len(r) + 1):
+                  for j in range(1, len(h) + 1):
+                      d[i, j] = min(d[i - 1, j] + 1, d[i, j - 1] + 1,
+                                    d[i - 1, j - 1] + (r[i - 1] != h[j - 1]))
+              return int(d[-1, -1]), len(r)
+
+          rows, secs, audio_s = [], 0.0, 0.0
+          for row in ds:
+              blob = (row.get("audio") or {}).get("bytes")
+              ref_raw = row.get("raw_transcription") or row.get("transcription") or ""
+              if not blob or not ref_raw.strip():
+                  continue
+              audio, sr = sf.read(io.BytesIO(blob), dtype="float32", always_2d=False)
+              if audio.ndim > 1:
+                  audio = audio.mean(axis=1)
+              if sr != 16000:
+                  audio, sr = soxr.resample(audio, sr, 16000), 16000
+              audio_s += len(audio) / sr
+              t0 = time.time()
+              segments, _ = model.transcribe(audio, language="ar", beam_size=5, vad_filter=False)
+              heard = " ".join(s.text.strip() for s in segments).strip()
+              secs += time.time() - t0
+              ref = " ".join(w for w in (norm(x) for x in ref_raw.split()) if w)
+              hyp = " ".join(w for w in (norm(x) for x in heard.split()) if w)
+              err, n = wer(ref, hyp)
+              rows.append(dict(id=row.get("id"), ref_words=n, errors=err, ref=ref[:200], hyp=hyp[:200]))
+              if audio_s >= hours * 3600:
+                  break
+              if len(rows) % 25 == 0:
+                  print(f"  {len(rows)} clips, {audio_s/60:.1f} min audio", flush=True)
+
+          total_err = sum(r["errors"] for r in rows)
+          total_ref = sum(r["ref_words"] for r in rows)
+          report = dict(model=size, clips=len(rows), audio_hours=round(audio_s / 3600, 2),
+                        audio_minutes=round(audio_s / 60, 1),
+                        corpus_wer=round(total_err / max(total_ref, 1), 4),
+                        total_errors=total_err, total_ref_words=total_ref,
+                        transcribe_seconds=round(secs, 1),
+                        realtime_factor=round(secs / max(audio_s, 1e-9), 3),
+                        worst=[r for r in sorted(rows, key=lambda r: -r["errors"])[:5]])
+          print(json.dumps({k: v for k, v in report.items() if k != "worst"}, ensure_ascii=False, indent=1))
+          open("asr-check.json", "w", encoding="utf-8").write(json.dumps(report, ensure_ascii=False, indent=1))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asr-check
+          path: asr-check.json
+          if-no-files-found: warn
+          retention-days: 7
