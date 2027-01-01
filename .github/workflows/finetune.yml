@@ -1,0 +1,123 @@
+name: finetune
+
+# A real fine-tune of the Egyptian F5 (Habibi EGY, Apache-2.0) on the show's own published
+# episodes. The dataset is built once and cached; every run resumes from the last checkpoint,
+# because a CPU runner gives six hours at a time and this needs more than one sitting.
+on:
+  workflow_dispatch:
+    inputs:
+      epochs:
+        default: "20"
+      learning_rate:
+        default: "1e-5"
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+  RSS: "https://anchor.fm/s/11c0f8b20/podcast/rss"
+  DATA: "data"
+  DS: "masry"
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        id: data
+        with:
+          path: data
+          key: ft-data-v1
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install faster-whisper
+      - name: episodes to clips and text, once
+        if: steps.data.outputs.cache-hit != 'true'
+        run: python scripts/finetune_prep.py --rss "$RSS" --out "$DATA"
+      - run: cat data/stats.json && head -3 data/metadata.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dataset
+          path: |
+            data/metadata.csv
+            data/stats.json
+          if-no-files-found: warn
+
+  train:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install f5-tts
+          python -c "import torch, f5_tts; print('torch', torch.__version__, 'f5', f5_tts.__file__)"
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: ft-data-v1
+      - uses: actions/cache@v4
+        with:
+          path: ckpts
+          key: ft-ckpt-${{ github.run_id }}
+          restore-keys: ft-ckpt-
+      - name: the Egyptian checkpoint and its vocabulary
+        run: |
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+          ck = hf_hub_download("SWivid/Habibi-TTS", "Specialized/EGY/model_100000.safetensors")
+          vc = hf_hub_download("SWivid/Habibi-TTS", "Specialized/EGY/vocab.txt")
+          open("habibi.paths", "w").write(ck + "\n" + vc + "\n")
+          print("ckpt", ck)
+          PY
+      - name: the arrow dataset the trainer reads
+        run: |
+          set -x
+          ls data | head
+          python - <<'PY'
+          import f5_tts, pathlib, runpy, sys
+          root = pathlib.Path(f5_tts.__file__).parent
+          cand = list(root.rglob("prepare_csv_wavs.py"))
+          print("prepare script:", cand)
+          if not cand:
+              raise SystemExit("no prepare_csv_wavs.py in the installed package")
+          sys.argv = ["prepare", "data", "data/masry_custom"]
+          runpy.run_path(str(cand[0]), run_name="__main__")
+          PY
+          cp "$(sed -n 2p habibi.paths)" data/masry_custom/vocab.txt
+          ls -la data/masry_custom
+      - name: fine-tune, resuming from whatever the last run left
+        run: |
+          ls -la ckpts/* 2>/dev/null || echo "no checkpoint yet: starting from the pretrained weights"
+          f5-tts_finetune-cli \
+            --exp_name F5TTS_v1_Base \
+            --dataset_name "$DS" \
+            --tokenizer custom \
+            --tokenizer_path data/masry_custom/vocab.txt \
+            --finetune \
+            --pretrain "$(sed -n 1p habibi.paths)" \
+            --learning_rate "${{ inputs.learning_rate }}" \
+            --batch_size_type sample \
+            --batch_size_per_gpu 2 \
+            --max_samples 8 \
+            --epochs "${{ inputs.epochs }}" \
+            --num_warmup_updates 100 \
+            --save_per_updates 200 \
+            --last_per_updates 25 \
+            --keep_last_n_checkpoints 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ckpt
+          path: ckpts/
+          if-no-files-found: warn
