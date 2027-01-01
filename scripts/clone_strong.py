@@ -65,12 +65,15 @@ def run(cmd, **kw):
     return subprocess.run(cmd, check=True, **kw)
 
 
-def to_wav(src: str, dst: str, seconds: float | None = None) -> str:
+def to_wav(src: str, dst: str, seconds: float | None = None, level: bool = False) -> str:
     cmd = ["ffmpeg", "-v", "error", "-y"]
     if seconds:
         cmd += ["-t", str(seconds)]
-    cmd += ["-i", src, "-ac", "1", "-ar", str(SR), dst]
-    run(cmd)
+    cmd += ["-i", src, "-ac", "1", "-ar", str(SR)]
+    if level:
+        # the same level for every clip, so the ear compares voices and not loudness
+        cmd += ["-af", "loudnorm=I=-18.9:TP=-1.5:LRA=11"]
+    run(cmd + [dst])
     return dst
 
 
@@ -242,7 +245,7 @@ def cmd_merge(a) -> int:
     def add(label: str, wav_path: str, spoken: bool = True):
         if spoken:
             pieces.append(say(label, str(out / f"label-{len(pieces):02d}.wav")))
-        pieces.append(to_wav(wav_path, str(out / f"clip-{len(pieces):02d}.wav")))
+        pieces.append(to_wav(wav_path, str(out / f"clip-{len(pieces):02d}.wav"), level=True))
 
     if a.ref and os.path.exists(a.ref):
         add("المرجع. الصوت الأصلي من الحلقة المنشورة. اسمع طبقة الصوت دي كويس قبل اللي بعده.",
