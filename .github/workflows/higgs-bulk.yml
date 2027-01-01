@@ -1,0 +1,147 @@
+name: higgs-bulk
+
+# The runner pool gives a handful of concurrent jobs, not two hundred. So each job loads the 15 GB
+# model once and renders a whole slice of chunks, one take each: thirty chunks for one load instead
+# of thirty loads. Best-of-three per chunk does not fit in a midnight deadline at that width; the
+# clean-take chase stays available in higgs-bestof for a single segment.
+on:
+  workflow_dispatch:
+    inputs:
+      secret_name:
+        default: "TAOON_TEXT"
+      chunk_chars:
+        default: "300"
+      slices:
+        default: "2"
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      slices: ${{ steps.count.outputs.slices }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy
+      - id: count
+        env:
+          TAOON_TEXT: ${{ secrets[inputs.secret_name] }}
+        run: |
+          if [ -z "${TAOON_TEXT:-}" ]; then echo "::error::${{ inputs.secret_name }} is empty"; exit 1; fi
+          mkdir -p out
+          printf '%s' "$TAOON_TEXT" > out/seg.txt
+          python scripts/higgs_long.py prep --text-file out/seg.txt \
+            --lexicon lexicon/tashkeel-eg.tsv --out out --chunk-chars ${{ inputs.chunk_chars }}
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, math
+          n = json.load(open("out/count.json"))["chunks"]
+          k = int("${{ inputs.slices }}")
+          print(f"slices={json.dumps(list(range(min(k, max(n, 1)))))}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: out/
+          retention-days: 7
+
+  slice:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        slice: ${{ fromJson(needs.plan.outputs.slices) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: the checkpoint and its serving code
+        run: |
+          pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          p = snapshot_download("ehabnegm/masri-higgs-v3-egyptian-tts",
+                                allow_patterns=["*.json", "*.safetensors", "serving/*"])
+          open("masri.dir", "w").write(p)
+          PY
+          pip install -r "$(cat masri.dir)/serving/requirements.txt"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install fastapi uvicorn
+      - name: the text, split the same way on every runner
+        env:
+          TAOON_TEXT: ${{ secrets[inputs.secret_name] }}
+        run: |
+          mkdir -p out
+          printf '%s' "$TAOON_TEXT" > out/seg.txt
+          python scripts/higgs_long.py prep --text-file out/seg.txt \
+            --lexicon lexicon/tashkeel-eg.tsv --out out --chunk-chars ${{ inputs.chunk_chars }}
+      - name: this slice, one take each
+        run: |
+          export MASRI_DIR=$(cat masri.dir)
+          N=$(python -c "import json;print(json.load(open('out/count.json'))['chunks'])")
+          K=${{ inputs.slices }}
+          S=${{ matrix.slice }}
+          LO=$(( S * N / K ))
+          HI=$(( (S + 1) * N / K ))
+          echo "slice $S: chunks $LO..$((HI-1)) of $N"
+          python scripts/higgs_long.py bulk --out out --index-from $LO --index-to $HI
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slice-${{ matrix.slice }}
+          path: out/
+          if-no-files-found: warn
+
+  merge:
+    needs: slice
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: one file
+        run: |
+          python - <<'PY'
+          import glob, json, pathlib, re, subprocess
+          picked = {}
+          for p in glob.glob("artifacts/slice-*/chunk-*.wav"):
+              st = pathlib.Path(p).stem
+              if re.fullmatch(r"chunk-\d{3}", st):
+                  picked[int(st.split("-")[-1])] = str(pathlib.Path(p).resolve())
+          print("chunks:", len(picked), "missing:", [i for i in range(max(picked)+1) if i not in picked][:20])
+          pathlib.Path("artifacts/list.txt").write_text(
+              "".join(f"file '{picked[i]}'\n" for i in sorted(picked)))
+          subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",
+                          "artifacts/list.txt","-ac","1","-ar","24000","artifacts/part.wav"], check=True)
+          subprocess.run(["ffmpeg","-v","error","-y","-i","artifacts/part.wav",
+                          "-ac","1","-c:a","libmp3lame","-b:a","64k","artifacts/part.mp3"], check=True)
+          dur = subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
+                                "-of","csv=p=0","artifacts/part.wav"],
+                               capture_output=True, text=True).stdout.strip()
+          print("duration", dur)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part
+          path: |
+            artifacts/part.mp3
+            artifacts/part.wav
+          if-no-files-found: warn

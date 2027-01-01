@@ -81,6 +81,46 @@ def write_wav(audio: np.ndarray, sr: int, path: Path) -> None:
         w.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
 
 
+def cmd_bulk(a) -> int:
+    """Render a slice of chunks in one process: one model load, one take each.
+
+    The runner pool gives us a handful of concurrent jobs, not two hundred. Loading a 15 GB model
+    once and then rendering thirty chunks beats thirty jobs that each pay the load again.
+    """
+    out = Path(a.out)
+    files = sorted(out.glob("c-*.txt"))
+    lo = a.index_from
+    hi = len(files) if a.index_to < 0 else a.index_to
+    files = files[lo:hi]
+    if not files:
+        print("nothing in this slice")
+        return 0
+    t0 = time.time()
+    S = load_engine()
+    load = time.time() - t0
+    recs = []
+    for f in files:
+        idx = int(f.stem.split("-")[-1])
+        text = f.read_text(encoding="utf-8").strip()
+        t1 = time.time()
+        pcm = b"".join(S.synth_pcm(text, os.environ.get("HIGGS_VOICE", "noselleel")))
+        gen = time.time() - t1
+        audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        dur = len(audio) / float(S.SR)
+        write_wav(audio, int(S.SR), out / f"chunk-{idx:03d}.wav")
+        rec = dict(index=idx, audio_seconds=round(dur, 2), wall_seconds=round(gen, 1),
+                   load_seconds=round(load, 1) if not recs else 0.0,
+                   rtf=round(gen / dur, 2) if dur else None,
+                   max_rss_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024))
+        (out / f"chunk-{idx:03d}.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+        recs.append(rec)
+        print(json.dumps(rec), flush=True)
+        del audio, pcm
+    print(f"slice {lo}-{hi-1}: {len(recs)} chunks, load {load:.0f}s, "
+          f"render {sum(r['wall_seconds'] for r in recs):.0f}s", flush=True)
+    return 0
+
+
 def cmd_chunk(a) -> int:
     out = Path(a.out)
     text = Path(a.chunk_file).read_text(encoding="utf-8").strip()
@@ -211,6 +251,11 @@ def main() -> int:
     p2.add_argument("--lexicon", default="")
     p2.add_argument("--out", default="out")
     p2.add_argument("--chunk-chars", type=int, default=420)
+    b = sub.add_parser("bulk")
+    b.add_argument("--out", default="out")
+    b.add_argument("--index-from", type=int, required=True)
+    b.add_argument("--index-to", type=int, default=-1)
+
     c = sub.add_parser("chunk")
     c.add_argument("--chunk-file", required=True)
     c.add_argument("--out", default="out")
@@ -221,7 +266,8 @@ def main() -> int:
     s.add_argument("--out", default="out")
     s.add_argument("--whisper", default="large-v3")
     a = ap.parse_args()
-    return {"prep": cmd_prep, "run": cmd_run, "chunk": cmd_chunk, "asr": cmd_asr}[a.cmd](a)
+    return {"prep": cmd_prep, "run": cmd_run, "chunk": cmd_chunk, "bulk": cmd_bulk,
+            "asr": cmd_asr}[a.cmd](a)
 
 
 if __name__ == "__main__":
