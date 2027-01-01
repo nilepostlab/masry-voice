@@ -1,0 +1,53 @@
+name: higgs-tashkeel
+
+# The production recipe: the episode text from a secret, the hand diacritics applied to the hard
+# words only, Higgs with the frame cap, and whisper large-v3 checking what was actually said.
+on:
+  workflow_dispatch:
+    inputs:
+      whisper:
+        default: "large-v3"
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: the checkpoint and its serving code
+        run: |
+          pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          p = snapshot_download("ehabnegm/masri-higgs-v3-egyptian-tts",
+                                allow_patterns=["*.json", "*.safetensors", "serving/*"])
+          open("masri.dir", "w").write(p)
+          PY
+          pip install -r "$(cat masri.dir)/serving/requirements.txt"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install fastapi uvicorn faster-whisper
+      - name: the text, from the secret
+        env:
+          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+        run: |
+          mkdir -p out
+          printf '%s' "$TAOON_TEXT" > out/seg.txt
+          echo "text: $(wc -c < out/seg.txt) bytes"
+      - name: render with the lexicon
+        run: |
+          export MASRI_DIR=$(cat masri.dir)
+          python scripts/higgs_long.py --text-file out/seg.txt --lexicon lexicon/tashkeel-eg.tsv \
+            --whisper "${{ inputs.whisper }}" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: higgs-tashkeel
+          path: out/
+          if-no-files-found: warn

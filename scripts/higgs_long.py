@@ -45,16 +45,26 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rss", default="")
     ap.add_argument("--text-file", default="", help="render this text instead of an episode")
+    ap.add_argument("cmd", nargs="?", default="run")
     ap.add_argument("--episode", type=int, default=1)
     ap.add_argument("--minutes", type=float, default=3.0)
     ap.add_argument("--skip", type=float, default=20.0, help="seconds of intro to skip")
     ap.add_argument("--out", default="out")
     ap.add_argument("--whisper", default="medium")
     ap.add_argument("--voice", default="noselleel")
+    ap.add_argument("--lexicon", default="", help="hand diacritics applied to the text first")
     args = ap.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    if args.cmd == "asr":
+        from faster_whisper import WhisperModel
+        wm2 = WhisperModel(args.whisper, device="cpu", compute_type="int8")
+        segs2, _ = wm2.transcribe(pcm_of(str(out / "higgs-long.wav")), language="ar",
+                                  beam_size=5, vad_filter=True)
+        print(json.dumps({"heard": " ".join(x.text.strip() for x in segs2).strip()},
+                         ensure_ascii=False))
+        return 0
 
     from faster_whisper import WhisperModel
     wm = WhisperModel(args.whisper, device="cpu", compute_type="int8")
@@ -70,6 +80,10 @@ def main() -> int:
              "-i", str(src), "-ac", "1", "-ar", str(SR), str(body)])
         segs, _ = wm.transcribe(pcm_of(str(body)), language="ar", beam_size=5, vad_filter=True)
         text = " ".join(s.text.strip() for s in segs).strip()
+    if args.lexicon:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+        from apply_lexicon import apply as apply_lex, load as load_lex
+        text = apply_lex(text, load_lex(args.lexicon))
     (out / "text.txt").write_text(text, encoding="utf-8")
     print("input words", len(words_of(text)), flush=True)
 
@@ -104,8 +118,10 @@ def main() -> int:
     run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-ac", "1", "-ar", str(SR),
          "-c:a", "libmp3lame", "-b:a", "96k", str(out / "higgs-long.mp3")])
 
-    heard, _ = wm.transcribe(pcm_of(str(raw)), language="ar", beam_size=5, vad_filter=True)
-    back = " ".join(s.text.strip() for s in heard).strip()
+    proc = subprocess.run([sys.executable, os.path.abspath(__file__), "asr",
+                           "--out", str(out), "--whisper", args.whisper],
+                          capture_output=True, text=True, check=True)
+    back = json.loads(proc.stdout.strip().splitlines()[-1])["heard"]
     (out / "heard.txt").write_text(back, encoding="utf-8")
     a, b = words_of(text), words_of(back)
     match = difflib.SequenceMatcher(None, a, b)
