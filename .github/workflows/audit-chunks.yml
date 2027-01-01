@@ -24,10 +24,17 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install faster-whisper numpy
       - name: chunk texts
+        env:
+          TC: ${{ secrets.TAOON_TEXT_C }}
+          TB2: ${{ secrets.TAOON_TEXT_B2 }}
+          TB3: ${{ secrets.TAOON_TEXT_B3 }}
         run: |
-          python scripts/higgs_long.py prep --text-file work/part-c.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-c --chunk-chars 300
-          python scripts/higgs_long.py prep --text-file work/part-b2.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-b2 --chunk-chars 300
-          python scripts/higgs_long.py prep --text-file work/part-b3.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-b3 --chunk-chars 300
+          printf '%s' "$TC" > /tmp/c.txt
+          printf '%s' "$TB2" > /tmp/b2.txt
+          printf '%s' "$TB3" > /tmp/b3.txt
+          python scripts/higgs_long.py prep --text-file /tmp/c.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-c --chunk-chars 300
+          python scripts/higgs_long.py prep --text-file /tmp/b2.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-b2 --chunk-chars 300
+          python scripts/higgs_long.py prep --text-file /tmp/b3.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-b3 --chunk-chars 300
       - name: transcribe and diff
         run: python scripts/audit_chunks.py --wavs "${{ inputs.wavs }}" --texts "${{ inputs.texts }}" --out work/audit.json
       - uses: actions/upload-artifact@v4
