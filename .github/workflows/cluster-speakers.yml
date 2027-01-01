@@ -1,0 +1,45 @@
+name: cluster-speakers
+
+# FLEURS has no speaker ids, so its hours sit under one label. This embeds every clip with ECAPA
+# and clusters them, then rewrites the manifest with real speakers and reports the hours each one
+# holds. CPU only; the dataset comes from the cache the legal-data run filled.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install datasets soundfile soxr speechbrain scikit-learn
+      - uses: actions/cache@v4
+        with:
+          path: data_legal
+          key: voice-data-v1
+      - name: cluster and rewrite the manifest
+        run: python scripts/cluster_speakers.py --manifest data_legal/manifest.csv --out data_legal
+      - name: keep the clustered manifest for the training run
+        uses: actions/cache@v4
+        with:
+          path: data_legal
+          key: voice-data-clustered-v1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: speakers
+          path: |
+            data_legal/speakers.json
+            data_legal/manifest.csv

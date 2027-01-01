@@ -39,7 +39,7 @@ jobs:
           from TTS.tts.configs.vits_config import VitsConfig
           from TTS.tts.configs.shared_configs import CharactersConfig
           from TTS.config.shared_configs import BaseAudioConfig
-          from TTS.tts.models.vits import Vits
+          from TTS.tts.models.vits import Vits, VitsArgs
 
           torch.set_num_threads(os.cpu_count() or 4)
           steps = int("${{ inputs.steps }}")
@@ -51,7 +51,7 @@ jobs:
                                    punctuations="،.!؟ ",
                                    pad="<PAD>", eos="<EOS>", bos="<BOS>", blank="<BLNK>")
           cfg = VitsConfig(audio=audio, characters=chars, use_phonemes=False,
-                           model_args=dict(use_sdp=True))
+                           model_args=VitsArgs(use_sdp=True))
 
           # whatever coqpit did with the object we passed, the tokenizer reads these keys,
           # so set them on the config itself and prove it before the model is built
