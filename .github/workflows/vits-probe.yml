@@ -38,13 +38,14 @@ jobs:
           import json, os, statistics, time, torch
           from TTS.tts.configs.vits_config import VitsConfig
           from TTS.tts.configs.shared_configs import CharactersConfig
-          from TTS.tts.models.vits import Vits, VitsAudioConfig
+          from TTS.config.shared_configs import BaseAudioConfig
+          from TTS.tts.models.vits import Vits
 
           torch.set_num_threads(os.cpu_count() or 4)
           steps = int("${{ inputs.steps }}")
           batch = int("${{ inputs.batch }}")
 
-          audio = VitsAudioConfig(sample_rate=24000, win_length=1024, hop_length=256,
+          audio = BaseAudioConfig(sample_rate=24000, win_length=1024, hop_length=256,
                                   num_mels=80, mel_fmin=0, mel_fmax=None)
           chars = CharactersConfig(characters="ابتثجحخدذرزسشصضطظعغفقكلمنهويىءآأإؤئةًٌٍَُِّْ ",
                                    pad="<PAD>", eos="<EOS>", bos="<BOS>", blank="<BLNK>")

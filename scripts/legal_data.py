@@ -67,11 +67,13 @@ def main() -> int:
         cfg = SOURCES[name]
         for split in cfg["splits"]:
             ds = load_dataset(cfg["repo"], cfg["config"], split=split)
-            ds = ds.cast_column("audio", Audio(sampling_rate=SR, mono=True))
+            ds = ds.cast_column("audio", Audio(sampling_rate=SR))
             print(f"{name}/{split}: {len(ds)} rows", flush=True)
             for i, row in enumerate(ds):
                 audio = row["audio"]
                 arr, sr = audio["array"], audio["sampling_rate"]
+                if getattr(arr, "ndim", 1) > 1:            # some corpora ship stereo
+                    arr = arr.mean(axis=1)
                 seconds = len(arr) / sr
                 text = clean(row.get(cfg["text"], ""))
                 if not (args.min_seconds <= seconds <= args.max_seconds) or arabic_words(text) < args.min_words:
