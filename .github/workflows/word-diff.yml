@@ -1,0 +1,59 @@
+name: word-diff
+
+# What exactly did the model say wrong? The rendered chunks of a previous run, joined, transcribed
+# with whisper large-v3, and compared word by word against the script.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        default: "53087865175"
+permissions:
+  actions: read
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install faster-whisper numpy
+      - name: the rendered chunks of that run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.run_id }}" -D arts || true
+          find arts -name 'chunk-*.wav' | sort
+          ls arts | head
+      - name: the script, with the lexicon applied
+        env:
+          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+        run: |
+          mkdir -p work
+          printf '%s' "$TAOON_TEXT" > work/seg.txt
+          python scripts/apply_lexicon.py lexicon/tashkeel-eg.tsv work/seg.txt work/expected.txt
+      - name: join and compare
+        run: |
+          python - <<'PY'
+          import glob, pathlib, subprocess
+          wavs = sorted(glob.glob("arts/**/chunk-*.wav", recursive=True),
+                        key=lambda p: int(pathlib.Path(p).stem.split("-")[-1]))
+          wavs = [str(pathlib.Path(w).resolve()) for w in wavs]
+          print("chunks:", len(wavs))
+          pathlib.Path("work/list.txt").write_text("".join(f"file '{w}'\n" for w in wavs))
+          subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",
+                          "work/list.txt","-ac","1","-ar","24000","work/joined.wav"], check=True)
+          PY
+          python scripts/word_diff.py --wav work/joined.wav --expected work/expected.txt --out work
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: word-diff
+          path: work/word-diff.json
+          if-no-files-found: warn
