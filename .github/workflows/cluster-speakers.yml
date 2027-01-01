@@ -31,11 +31,13 @@ jobs:
           key: voice-data-v2
       - name: cluster and rewrite the manifest
         run: python scripts/cluster_speakers.py --manifest data_legal/manifest.csv --out data_legal
+      # save-only: a cache@v4 step with an existing key would restore the old clustered manifest
+      # over the one this job just wrote, which is exactly what happened on the first v2 run
       - name: keep the clustered manifest for the training run
-        uses: actions/cache@v4
+        uses: actions/cache/save@v4
         with:
           path: data_legal
-          key: voice-data-clustered-v1
+          key: voice-data-clustered-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
