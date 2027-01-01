@@ -18,14 +18,48 @@ permissions:
 env:
   PYTHONUNBUFFERED: "1"
 jobs:
+  plan:
+    # An episode is not ten chunks. Count them from the text first, then hand the list to the
+    # matrix: a fixed list would silently stop at ten and drop the rest of the episode.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      indices: ${{ steps.count.outputs.indices }}
+      chunks: ${{ steps.count.outputs.chunks }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - id: count
+        env:
+          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+        run: |
+          mkdir -p out
+          printf '%s' "$TAOON_TEXT" > out/seg.txt
+          python scripts/higgs_long.py prep --text-file out/seg.txt \
+            --lexicon lexicon/tashkeel-eg.tsv --out out --chunk-chars ${{ inputs.chunk_chars }}
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          n = json.load(open("out/count.json"))["chunks"]
+          print(f"chunks={n}")
+          print(f"indices={json.dumps(list(range(n)))}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: out/
+          retention-days: 7
+
   chunk:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 20
       matrix:
-        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        index: ${{ fromJson(needs.plan.outputs.indices) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
