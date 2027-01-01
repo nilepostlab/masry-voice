@@ -1,0 +1,46 @@
+name: legal-data
+
+# The voice dataset, built only from corpora whose licence allows commercial use.
+# Nothing rendered by a commercial TTS, nothing scraped from a platform, no YouTube.
+# The manifest keeps file, text, speaker, seconds, source and licence per clip.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "space separated: omnilingual fleurs"
+        default: "omnilingual fleurs"
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install datasets soundfile
+      - uses: actions/cache@v4
+        with:
+          path: data_legal
+          key: voice-data-v1
+      - name: assemble
+        run: |
+          python scripts/legal_data.py --out data_legal $(for s in ${{ inputs.sources }}; do echo --source "$s"; done)
+      - name: the report
+        run: |
+          cat data_legal/report.json
+          head -3 data_legal/manifest.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legal-data-report
+          path: |
+            data_legal/report.json
+            data_legal/manifest.csv
