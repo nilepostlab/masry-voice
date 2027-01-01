@@ -1,0 +1,165 @@
+name: voice-bench
+
+# Thirty studio voices, one paragraph, every pronunciation error counted.
+#
+# Each voice is its own job: it renders the paragraph, transcribes its own audio with whisper
+# large-v3, and diffs the transcript against the script word by word. The text lives in the
+# BENCH_TEXT secret, not in the repo: the repo is public and the paragraph is episode material.
+#
+# Quota is the constraint. The paragraph is about 47 seconds of audio a voice, so the whole sweep
+# is roughly 24 minutes of the day's allowance. A voice that fails is recorded as failed and the
+# sweep moves on: there is no room for retries.
+on:
+  workflow_dispatch:
+    inputs:
+      style:
+        description: "dialect instruction, passed as speech_metadata.style"
+        default: "Egyptian colloquial, Cairene."
+        required: false
+      model:
+        description: "TTS model"
+        default: "gemini-3.8-flash-tts"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        voice:
+          - Achernar
+          - Achird
+          - Algenib
+          - Algieba
+          - Alnilam
+          - Aoede
+          - Autonoe
+          - Callirrhoe
+          - Charon
+          - Despina
+          - Enceladus
+          - Erinome
+          - Fenrir
+          - Gacrux
+          - Iapetus
+          - Kore
+          - Laomedeia
+          - Leda
+          - Orus
+          - Puck
+          - Pulcherrima
+          - Rasalgethi
+          - Sadachbia
+          - Sadaltager
+          - Schedar
+          - Sulafat
+          - Umbriel
+          - Vindemiatrix
+          - Zephyr
+          - Zubenelgenubi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install "google-genai>=3.0.0" soundfile numpy faster-whisper
+      - name: the paragraph
+        env:
+          BENCH_TEXT: ${{ secrets.BENCH_TEXT }}
+        run: |
+          if [ -z "${BENCH_TEXT:-}" ]; then echo "::error::BENCH_TEXT is not set"; exit 1; fi
+          mkdir -p work
+          printf '%s' "$BENCH_TEXT" > work/bench.txt
+          wc -c work/bench.txt
+      - name: render
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VOICE: ${{ matrix.voice }}
+          STYLE: ${{ inputs.style }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          python scripts/voice_bench.py render --voice "$VOICE" --text-file work/bench.txt \
+            --out "work/$VOICE" --style "$STYLE" --model "$MODEL" --attempts 1
+      - name: transcribe and diff
+        if: hashFiles('work/**/*.wav') != ''
+        env:
+          VOICE: ${{ matrix.voice }}
+        run: |
+          python scripts/voice_bench.py audit --wav "work/$VOICE/$VOICE.wav" \
+            --expected work/bench.txt --out "work/$VOICE" --voice "$VOICE"
+      - name: mp3 for listening
+        if: hashFiles('work/**/*.wav') != ''
+        env:
+          VOICE: ${{ matrix.voice }}
+        run: |
+          ffmpeg -v error -y -i "work/$VOICE/$VOICE.wav" -ac 1 -c:a libmp3lame -b:a 48k \
+            "work/$VOICE/$VOICE.mp3"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-${{ matrix.voice }}
+          path: work/
+          if-no-files-found: warn
+          retention-days: 30
+
+  table:
+    needs: bench
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          path: runs
+      - name: rank them
+        run: |
+          python scripts/voice_bench.py table --runs runs --out docs/voice-bench.md
+      - name: one file, every voice, in rank order
+        run: |
+          python - <<'PY'
+          import glob, json, pathlib, subprocess
+          rows = json.load(open("docs/voice-bench.json", encoding="utf-8"))
+          wavs = []
+          for r in rows:
+              hit = glob.glob(f"runs/**/{r['voice']}.wav", recursive=True)
+              if hit:
+                  wavs.append(str(pathlib.Path(hit[0]).resolve()))
+          gap = pathlib.Path("runs/silence.wav")
+          subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",
+                          "anullsrc=r=24000:cl=mono","-t","0.8","-c:a","pcm_s16le",str(gap)], check=True)
+          lines = []
+          for w in wavs:
+              lines.append(f"file '{w}'")
+              lines.append(f"file '{gap}'")
+          pathlib.Path("runs/list.txt").write_text("".join(l+"\n" for l in lines))
+          subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i","runs/list.txt",
+                          "-ac","1","-ar","24000","-c:a","libmp3lame","-b:a","64k",
+                          "docs/voice-bench.mp3"], check=True)
+          print("voices in the file:", len(wavs))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-bench-results
+          path: |
+            docs/voice-bench.md
+            docs/voice-bench.json
+            docs/voice-bench.mp3
+          if-no-files-found: warn
+          retention-days: 30
