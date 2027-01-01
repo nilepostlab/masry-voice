@@ -1,0 +1,92 @@
+name: train-probe
+
+# How long one training step actually takes on a free CPU runner, measured rather than guessed.
+# A fine-tune of a cloning model is one training step repeated; this measures the step on the
+# same architecture family as the models under test, then does the arithmetic in public.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/train-probe.yml"
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+          pip install f5-tts
+      - name: one training step, measured
+        run: |
+          python - <<'PY'
+          import inspect, json, os, statistics, time, torch
+          torch.set_num_threads(os.cpu_count() or 4)
+          from f5_tts.model import DiT
+
+          print("threads", torch.get_num_threads(), "torch", torch.__version__)
+          print("DiT.forward", inspect.signature(DiT.forward))
+
+          def step_time(dim, depth, heads, frames, batch, steps=3):
+              model = DiT(dim=dim, depth=depth, heads=heads, ff_mult=2,
+                          text_dim=512, conv_layers=4)
+              model.train()
+              opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
+              params = sum(p.numel() for p in model.parameters())
+              names = set(inspect.signature(DiT.forward).parameters)
+              times = []
+              for i in range(steps):
+                  x = torch.randn(batch, frames, 100)
+                  kwargs = {}
+                  if "cond" in names: kwargs["cond"] = torch.randn(batch, frames, 100)
+                  if "text" in names: kwargs["text"] = torch.randn(batch, 40, 512)
+                  if "time" in names: kwargs["time"] = torch.rand(batch)
+                  if "mask" in names: kwargs["mask"] = torch.ones(batch, frames, dtype=torch.bool)
+                  t0 = time.perf_counter()
+                  out = model(x, **kwargs)
+                  loss = out.pow(2).mean() if torch.is_tensor(out) else sum(o.pow(2).mean() for o in out)
+                  loss.backward(); opt.step(); opt.zero_grad(set_to_none=True)
+                  if i: times.append(time.perf_counter() - t0)     # first step includes warm-up
+              return dict(params_m=round(params/1e6,1), frames=frames, batch=batch,
+                          seconds_per_step=round(statistics.median(times), 2))
+
+          frames12 = 1125                      # 12 s of audio at 24 kHz, hop 256
+          rows = []
+          for tag, dim, depth, heads in (("f5-base (0.34B)", 1024, 22, 16),
+                                         ("2B-class", 1536, 24, 24)):
+              try:
+                  r = step_time(dim, depth, heads, frames12, 2)
+                  r["config"] = tag
+                  rows.append(r)
+                  print(r, flush=True)
+              except Exception as exc:
+                  print("FAILED", tag, type(exc).__name__, exc, flush=True)
+
+          # the arithmetic, on a 3-hour dataset cut into 12 s clips
+          hours = 3.0
+          clips = hours * 3600 / 12
+          steps_per_epoch = clips / 2           # batch 2
+          out = dict(rows=rows, dataset_hours=hours, clips=int(clips),
+                     steps_per_epoch=int(steps_per_epoch),
+                     note="epochs 10 and 20, and runs of at most 6 h each, as GitHub allows")
+          for r in rows:
+              for epochs in (10, 20):
+                  total_h = steps_per_epoch * epochs * r["seconds_per_step"] / 3600
+                  r.setdefault("estimate", {})[f"{epochs} epochs"] = dict(
+                      steps=int(steps_per_epoch * epochs), hours=round(total_h, 1),
+                      six_hour_runs=int(-(-total_h // 6)))
+          print(json.dumps(out, indent=1, ensure_ascii=False))
+          open("train-probe.json", "w").write(json.dumps(out, indent=1, ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: train-probe
+          path: train-probe.json
+          if-no-files-found: warn
