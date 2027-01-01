@@ -34,6 +34,10 @@ def apply(text: str, table: dict) -> str:
             hits[bare] += 1
         else:
             out.append(token)
+    # the token split leaves a combining shadda behind (it is \W in Python), so a word the text
+    # already wrote as هتعدّ comes back as هَتَعِدّّ; one shadda is the word, two are a typo
+    out_text = re.sub("\u0651{2,}", "\u0651", "".join(out))
+    out = [out_text]
     used = {w: n for w, n in hits.items() if n}
     print(f"replaced {sum(used.values())} words from {len(used)} lexicon entries", file=sys.stderr)
     return "".join(out)
