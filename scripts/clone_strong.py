@@ -142,7 +142,7 @@ def _f5(ref: str, ref_text: str):
 
 def _habibi(ref: str, ref_text: str):
     from f5_tts.api import F5TTS
-    f5 = F5TTS(model="F5-TTS", ckpt_file=os.environ["HABIBI_CKPT"],
+    f5 = F5TTS(model="F5TTS_v1_Base", ckpt_file=os.environ["HABIBI_CKPT"],
                vocab_file=os.environ["HABIBI_VOCAB"], device="cpu")
     wav, sr, _ = f5.infer(ref_file=ref, ref_text=ref_text, gen_text=TEXT,
                           nfe_step=16, cfg_strength=2.0, seed=42)
