@@ -13,6 +13,12 @@ on:
         default: "300"
       slices:
         default: "2"
+      only_from:
+        description: "render only this chunk index onwards (empty = whole text)"
+        default: ""
+      only_to:
+        description: "render only up to this chunk index (empty = to the end)"
+        default: ""
 permissions:
   contents: read
 env:
@@ -93,6 +99,9 @@ jobs:
           S=${{ matrix.slice }}
           LO=$(( S * N / K ))
           HI=$(( (S + 1) * N / K ))
+          # a narrow rerun after one slice died: render just the range that was lost
+          if [ -n "${{ inputs.only_from }}" ]; then LO=${{ inputs.only_from }}; fi
+          if [ -n "${{ inputs.only_to }}" ]; then HI=${{ inputs.only_to }}; fi
           echo "slice $S: chunks $LO..$((HI-1)) of $N"
           python scripts/higgs_long.py bulk --out out --index-from $LO --index-to $HI
       - uses: actions/upload-artifact@v4
