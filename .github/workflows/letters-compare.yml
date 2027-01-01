@@ -1,0 +1,97 @@
+name: letters-compare
+
+# One sentence, four ways: the emphatic letters ض ظ ق, judged by ear and by whisper large-v3.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  higgs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [plain, tashkeel, emphatic]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          p = snapshot_download("ehabnegm/masri-higgs-v3-egyptian-tts",
+                                allow_patterns=["*.json", "*.safetensors", "serving/*"])
+          open("masri.dir", "w").write(p)
+          PY
+          pip install -r "$(cat masri.dir)/serving/requirements.txt"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install fastapi uvicorn faster-whisper
+      - run: |
+          export MASRI_DIR=$(cat masri.dir)
+          python scripts/letters_compare.py render --engine higgs --variant "${{ matrix.variant }}" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: letters-higgs-${{ matrix.variant }}
+          path: out/
+          if-no-files-found: warn
+
+  voxcpm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install voxcpm faster-whisper
+      - name: the same reference the other models got
+        run: |
+          mkdir -p ref
+          curl -fsSL "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3" -o ref/src.mp3
+          ffmpeg -v error -y -ss 36 -t 12 -i ref/src.mp3 -ac 1 -ar 24000 ref/ref12.wav
+          echo "REF12=$PWD/ref/ref12.wav" >> "$GITHUB_ENV"
+      - run: python scripts/letters_compare.py render --engine voxcpm --variant plain --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: letters-voxcpm-plain
+          path: out/
+          if-no-files-found: warn
+
+  merge:
+    needs: [higgs, voxcpm]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install edge-tts numpy
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - run: |
+          ls -R artifacts | head -30
+          python scripts/letters_compare.py merge --dir artifacts --out cmp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: letters-compare
+          path: |
+            cmp/letters-compare.mp3
+            cmp/letters-compare.json
+          if-no-files-found: warn
