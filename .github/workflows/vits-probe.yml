@@ -52,6 +52,19 @@ jobs:
                                    pad="<PAD>", eos="<EOS>", bos="<BOS>", blank="<BLNK>")
           cfg = VitsConfig(audio=audio, characters=chars, use_phonemes=False,
                            model_args=dict(use_sdp=True))
+
+          # whatever coqpit did with the object we passed, the tokenizer reads these keys,
+          # so set them on the config itself and prove it before the model is built
+          ch = cfg.characters
+          values = dict(characters=chars.characters, punctuations="،.!؟ ",
+                        pad="<PAD>", eos="<EOS>", bos="<BOS>", blank="<BLNK>",
+                        is_unique=False, is_sorted=True)
+          for k, v in values.items():
+              try:
+                  ch[k] = v
+              except TypeError:
+                  setattr(ch, k, v)
+          print("characters in config:", dict(ch) if isinstance(ch, dict) else vars(ch), flush=True)
           model = Vits(cfg)
           model.train()
           criterion = model.get_criterion()

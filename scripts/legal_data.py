@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import re
 import subprocess
@@ -57,6 +58,7 @@ def main() -> int:
     args = ap.parse_args()
 
     import soundfile as sf
+    import soxr
     from datasets import Audio, load_dataset
 
     out = Path(args.out)
@@ -67,13 +69,17 @@ def main() -> int:
         cfg = SOURCES[name]
         for split in cfg["splits"]:
             ds = load_dataset(cfg["repo"], cfg["config"], split=split)
-            ds = ds.cast_column("audio", Audio(sampling_rate=SR))
+            # decode ourselves: datasets' torch backend needs torchcodec and its own ffmpeg
+            ds = ds.cast_column("audio", Audio(decode=False))
             print(f"{name}/{split}: {len(ds)} rows", flush=True)
             for i, row in enumerate(ds):
                 audio = row["audio"]
-                arr, sr = audio["array"], audio["sampling_rate"]
+                raw = audio.get("bytes") or open(audio["path"], "rb").read()
+                arr, sr = sf.read(io.BytesIO(raw), dtype="float32", always_2d=False)
                 if getattr(arr, "ndim", 1) > 1:            # some corpora ship stereo
                     arr = arr.mean(axis=1)
+                if sr != SR:
+                    arr, sr = soxr.resample(arr, sr, SR), SR
                 seconds = len(arr) / sr
                 text = clean(row.get(cfg["text"], ""))
                 if not (args.min_seconds <= seconds <= args.max_seconds) or arabic_words(text) < args.min_words:
