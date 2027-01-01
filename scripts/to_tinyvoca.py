@@ -30,9 +30,27 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=13)
     ap.add_argument("--size", default="small", choices=("small", "medium", "large"),
                     help="acoustic model width; the repo's knobs, not a code change")
+    ap.add_argument("--only-register", action="append", default=[], choices=("colloquial", "neutral", "msa"),
+                    help="keep only these registers; needs a manifest from scripts/dialect_tag.py. "
+                         "The final training stage runs on --only-register colloquial, because FLEURS is "
+                         "MSA text read by Egyptian speakers and a podcast voice must not learn that register")
+    ap.add_argument("--only-dialect", action="append", default=[],
+                    help="keep only these dialect labels (cairene, saidi, ...); same tagged manifest")
     args = ap.parse_args()
 
     rows = list(csv.DictReader(open(args.manifest, encoding="utf-8"), delimiter="|"))
+    for flag, column, wanted in (("--only-register", "register", args.only_register),
+                                 ("--only-dialect", "dialect", args.only_dialect)):
+        if not wanted:
+            continue
+        if rows and column not in rows[0]:
+            raise SystemExit(f"{flag} needs a '{column}' column: run scripts/dialect_tag.py on the manifest first")
+        before = len(rows)
+        rows = [r for r in rows if r.get(column) in wanted]
+        print(f"{flag} {'/'.join(wanted)}: {len(rows)} of {before} clips "
+              f"({sum(float(r['seconds']) for r in rows)/3600:.2f} h)")
+        if not rows:
+            raise SystemExit(f"{flag} {'/'.join(wanted)} matched nothing")
     hours = defaultdict(float)
     for r in rows:
         hours[r["speaker"]] += float(r["seconds"])
