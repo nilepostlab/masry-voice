@@ -28,6 +28,8 @@ def main() -> int:
     ap.add_argument("--eval-share", type=float, default=0.02)
     ap.add_argument("--min-minutes", type=float, default=5.0)
     ap.add_argument("--seed", type=int, default=13)
+    ap.add_argument("--size", default="small", choices=("small", "medium", "large"),
+                    help="acoustic model width; the repo's knobs, not a code change")
     args = ap.parse_args()
 
     rows = list(csv.DictReader(open(args.manifest, encoding="utf-8"), delimiter="|"))
@@ -64,11 +66,18 @@ def main() -> int:
         pq.write_table(table, out / f"{split}.parquet", compression="zstd")
         print(split, len(items), "rows ->", out / f"{split}.parquet")
 
-    config = dict(speakers=sorted(keep))
+    # the same pipeline at three widths, so the comparison is one variable
+    sizes = {
+        "small":  dict(channels=192, heads=4, feedforward=640, encoder_layers=4, prosody_layers=2, acoustic_layers=5),
+        "medium": dict(channels=256, heads=4, feedforward=768, encoder_layers=5, prosody_layers=3, acoustic_layers=6),
+        "large":  dict(channels=320, heads=4, feedforward=1024, encoder_layers=6, prosody_layers=3, acoustic_layers=7),
+    }
+    config = dict(speakers=sorted(keep), **sizes[args.size])
     (out / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=1), encoding="utf-8")
     report = {s: round(hours[s] / 3600, 2) for s in sorted(keep, key=lambda s: -hours[s])}
     (out / "voices.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False))
+    print("size:", args.size, sizes[args.size])
     return 0
 
 
