@@ -16,8 +16,16 @@ on:
         default: ""
         required: false
       ref_url:
-        description: "or a public URL to download a reference clip from (smoke test only)"
+        description: "or a public URL to take the reference from (a published episode's preview)"
         default: ""
+        required: false
+      ref_start:
+        description: "where in that audio the reference starts, in seconds"
+        default: "0"
+        required: false
+      ref_seconds:
+        description: "how long the reference is, in seconds"
+        default: "12"
         required: false
       repo:
         description: "chatterbox checkpoint"
@@ -48,27 +56,14 @@ jobs:
         env:
           REF_PATH: ${{ inputs.ref_path }}
           REF_URL: ${{ inputs.ref_url }}
-          B64_1: ${{ secrets.REF_WAV_B64_1 }}
-          B64_2: ${{ secrets.REF_WAV_B64_2 }}
+          REF_START: ${{ inputs.ref_start }}
+          REF_SECONDS: ${{ inputs.ref_seconds }}
         run: |
           set -euo pipefail
-          # an explicit path or URL wins, so the pipeline can be smoke-tested on public audio;
-          # with no inputs the private reference in the secrets is used
-          if [ -n "$REF_PATH" ]; then
-            cp "$REF_PATH" "$RUNNER_TEMP/ref.wav"
-            echo "reference: from the repository"
-          elif [ -n "$REF_URL" ]; then
-            curl -fsSL "$REF_URL" -o "$RUNNER_TEMP/ref.wav"
-            echo "reference: from a URL"
-          elif [ -n "${B64_1:-}" ]; then
-            printf '%s%s' "$B64_1" "${B64_2:-}" | base64 -d > "$RUNNER_TEMP/ref.opus"
-            ffmpeg -v error -y -i "$RUNNER_TEMP/ref.opus" "$RUNNER_TEMP/ref.wav"
-            echo "reference: from secrets"
-          else
-            echo "::error::no reference: set the REF_WAV_B64_1 secret, or ref_path, or ref_url"; exit 1
-          fi
-          echo "seconds: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUNNER_TEMP/ref.wav")"
-          echo "REF=$RUNNER_TEMP/ref.wav" >> "$GITHUB_ENV"
+          if [ -n "$REF_URL" ]; then src="$REF_URL"
+          elif [ -n "$REF_PATH" ]; then src="$REF_PATH"
+          else echo "::error::give ref_url (a published episode's preview) or ref_path"; exit 1; fi
+          bash scripts/make_reference.sh "$src" "$REF_START" "$REF_SECONDS"
       - name: clone and speak the comparison clip
         run: python scripts/chatterbox_clone.py sample --ref "$REF" --out out --repo "${{ inputs.repo }}"
       - uses: actions/upload-artifact@v4
@@ -100,27 +95,14 @@ jobs:
         env:
           REF_PATH: ${{ inputs.ref_path }}
           REF_URL: ${{ inputs.ref_url }}
-          B64_1: ${{ secrets.REF_WAV_B64_1 }}
-          B64_2: ${{ secrets.REF_WAV_B64_2 }}
+          REF_START: ${{ inputs.ref_start }}
+          REF_SECONDS: ${{ inputs.ref_seconds }}
         run: |
           set -euo pipefail
-          # an explicit path or URL wins, so the pipeline can be smoke-tested on public audio;
-          # with no inputs the private reference in the secrets is used
-          if [ -n "$REF_PATH" ]; then
-            cp "$REF_PATH" "$RUNNER_TEMP/ref.wav"
-            echo "reference: from the repository"
-          elif [ -n "$REF_URL" ]; then
-            curl -fsSL "$REF_URL" -o "$RUNNER_TEMP/ref.wav"
-            echo "reference: from a URL"
-          elif [ -n "${B64_1:-}" ]; then
-            printf '%s%s' "$B64_1" "${B64_2:-}" | base64 -d > "$RUNNER_TEMP/ref.opus"
-            ffmpeg -v error -y -i "$RUNNER_TEMP/ref.opus" "$RUNNER_TEMP/ref.wav"
-            echo "reference: from secrets"
-          else
-            echo "::error::no reference: set the REF_WAV_B64_1 secret, or ref_path, or ref_url"; exit 1
-          fi
-          echo "seconds: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUNNER_TEMP/ref.wav")"
-          echo "REF=$RUNNER_TEMP/ref.wav" >> "$GITHUB_ENV"
+          if [ -n "$REF_URL" ]; then src="$REF_URL"
+          elif [ -n "$REF_PATH" ]; then src="$REF_PATH"
+          else echo "::error::give ref_url (a published episode's preview) or ref_path"; exit 1; fi
+          bash scripts/make_reference.sh "$src" "$REF_START" "$REF_SECONDS"
       - name: an episode-sized render, timed
         run: python scripts/chatterbox_clone.py long --ref "$REF" --out out --repo "${{ inputs.repo }}" --minutes "${{ inputs.minutes }}"
       - uses: actions/upload-artifact@v4
