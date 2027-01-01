@@ -11,6 +11,7 @@ machine that rendered it: audio seconds out, wall seconds in, realtime factor, p
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import os
 import re
@@ -121,14 +122,27 @@ def cmd_ref(a) -> int:
 # ---------------------------------------------------------------- models
 
 
+def _accepted(fn, wanted: dict) -> dict:
+    """Only the keywords this installed version actually takes: the API moves between releases."""
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return wanted
+    if any(p.kind is p.VAR_KEYWORD for p in params.values()):
+        return wanted
+    return {k: v for k, v in wanted.items() if k in params}
+
+
 def _voxcpm(ref: str, ref_text: str):
     from voxcpm import VoxCPM
     m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False)
-    kw = {}
+    wanted = dict(text=TEXT, reference_wav_path=ref, cfg_value=2.0, inference_timesteps=10, seed=42)
     if ref_text:
-        kw = dict(prompt_wav_path=ref, prompt_text=ref_text)
-    wav = m.generate(text=TEXT, reference_wav_path=ref, cfg_value=2.0,
-                     inference_timesteps=10, seed=42, **kw)
+        wanted.update(prompt_wav_path=ref, prompt_text=ref_text)
+    try:
+        wav = m.generate(**_accepted(m.generate, wanted))
+    except TypeError as exc:
+        raise RuntimeError(f"{exc} | generate signature: {inspect.signature(m.generate)}") from exc
     return np.asarray(wav, dtype=np.float32).reshape(-1), int(getattr(m.tts_model, "sample_rate", 48000))
 
 
@@ -160,6 +174,7 @@ def _masrihiggs(ref: str, ref_text: str):
 
 
 def _xtts(ref: str, ref_text: str):
+    os.environ["COQUI_TOS_AGREED"] = "1"          # the licence prompt reads stdin and would hang
     from TTS.api import TTS
     tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to("cpu")
     wav = tts.tts(text=TEXT, speaker_wav=ref, language="ar")
