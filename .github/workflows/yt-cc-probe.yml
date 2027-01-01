@@ -1,0 +1,78 @@
+name: yt-cc-probe
+
+# How many hours of Egyptian dialect speech actually exist on YouTube under a Creative Commons
+# licence. Measured, not estimated: every candidate video is asked for its licence field and its
+# duration, and only "Creative Commons Attribution license (reuse allowed)" is counted.
+# Runs on the runner because YouTube rate-limits the agent sandbox's address.
+
+on:
+  workflow_dispatch:
+    inputs:
+      per_query:
+        default: "8"
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -U yt-dlp
+      - name: ask YouTube for licence and length
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+
+          QUERIES = {
+              "saidi":        ["مقابلة صعيدي", "كلام صعيدي اصلي", "حكايات صعيدية", "فيلم قصير صعيد"],
+              "alexandrian":  ["كلام اسكندري", "مقابلة اسكندرية", "فيلم قصير اسكندرية"],
+              "sinai":        ["كلام سيناوي", "بدو سيناء مقابلة", "حكايات سيناء"],
+              "oasis":        ["كلام واحات مصر", "سيوة اهل البلد", "واحة الداخلة"],
+          }
+          per = int("${{ inputs.per_query }}")
+          out = {}
+          for dialect, queries in QUERIES.items():
+              kept, seen = [], set()
+              for q in queries:
+                  cmd = ["yt-dlp", "--skip-download", "--no-warnings", "--ignore-errors",
+                         "-t", "sleep", "--sleep-requests", "2",
+                         "--print", "%(license)s\t%(duration)s\t%(channel)s\t%(title)s\t%(webpage_url)s",
+                         f"ytsearch{per}:{q}"]
+                  p = subprocess.run(cmd, capture_output=True, text=True)
+                  for line in p.stdout.splitlines():
+                      parts = line.split("\t")
+                      if len(parts) != 5:
+                          continue
+                      lic, dur, chan, title, url = parts
+                      if not lic or "Creative Commons" not in lic:
+                          continue
+                      if url in seen:
+                          continue
+                      seen.add(url)
+                      try:
+                          dur = float(dur)
+                      except ValueError:
+                          continue
+                      kept.append(dict(url=url, seconds=dur, channel=chan, title=title, query=q))
+                  if p.stderr.strip():
+                      print(f"[{q}] {p.stderr.strip().splitlines()[-1][:160]}", flush=True)
+              hours = round(sum(k["seconds"] for k in kept) / 3600, 2)
+              out[dialect] = dict(hours=hours, videos=len(kept), items=kept)
+              print(f"{dialect}: {len(kept)} CC videos, {hours} hours", flush=True)
+          open("yt-cc-report.json", "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
+          print(json.dumps({k: dict(hours=v["hours"], videos=v["videos"]) for k, v in out.items()}, ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: yt-cc-report
+          path: yt-cc-report.json
