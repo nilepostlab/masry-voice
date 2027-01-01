@@ -45,8 +45,10 @@ jobs:
         run: |
           mkdir -p out
           printf '%s' "$TAOON_TEXT" > out/seg.txt
+          # 360, not the 420 default: the 414-character chunk around the letter kept hanging the
+          # runner in three separate runs, and smaller chunks leave less room for one bad render
           python scripts/higgs_long.py prep --text-file out/seg.txt \
-            --lexicon lexicon/tashkeel-eg.tsv --out out
+            --lexicon lexicon/tashkeel-eg.tsv --out out --chunk-chars 360
       - name: render this chunk
         run: |
           export MASRI_DIR=$(cat masri.dir)
