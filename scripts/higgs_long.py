@@ -107,8 +107,10 @@ def cmd_prep(a) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     text = Path(a.text_file).read_text(encoding="utf-8")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from ar_numbers import replace_digits
+    text = replace_digits(text)          # ١٩٣١ read as «١٩٣٣» until it is written in words
     if a.lexicon:
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from apply_lexicon import apply as apply_lex, load as load_lex
         text = apply_lex(text, load_lex(a.lexicon))
     text = " ".join(text.split())
