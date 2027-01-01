@@ -37,7 +37,7 @@ jobs:
         run: |
           mkdir -p work
           printf '%s' "$TAOON_TEXT" > work/seg.txt
-          python scripts/apply_lexicon.py lexicon/tashkeel-eg.tsv work/seg.txt work/expected.txt
+          python scripts/apply_lexicon.py lexicon/tashkeel-eg.tsv work/seg.txt work/expected.txt --numbers
       - name: join and compare
         run: |
           python - <<'PY'

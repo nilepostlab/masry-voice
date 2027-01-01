@@ -42,6 +42,10 @@ def apply(text: str, table: dict) -> str:
 if __name__ == "__main__":
     table = load(sys.argv[1])
     text = Path(sys.argv[2]).read_text(encoding="utf-8")
+    if "--numbers" in sys.argv:                      # same digit-to-words pass the renderer does
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from ar_numbers import replace_digits
+        text = replace_digits(text)
     result = apply(text, table)
     Path(sys.argv[3]).write_text(result, encoding="utf-8")
     print(result[:300])
