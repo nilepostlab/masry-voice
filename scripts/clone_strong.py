@@ -90,7 +90,11 @@ def cmd_ref(a) -> int:
 
     from faster_whisper import WhisperModel
     model = WhisperModel(a.whisper, device="cpu", compute_type="int8")
-    segments, info = model.transcribe(str(out / "ref60.wav"), language="ar", beam_size=5)
+    # decode with ffmpeg rather than PyAV: faster-whisper's own decoder breaks on PyAV 19
+    pcm = np.frombuffer(run(["ffmpeg", "-v", "error", "-i", str(out / "ref60.wav"),
+                             "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                            capture_output=True).stdout, dtype=np.float32)
+    segments, info = model.transcribe(pcm, language="ar", beam_size=5)
     segs = [dict(start=float(s.start), end=float(s.end), text=s.text.strip(),
                  words=len(s.text.split())) for s in segments]
     # the cleanest 12 s: the longest segment, kept whole, away from the music at the head
