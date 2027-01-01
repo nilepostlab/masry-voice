@@ -1,0 +1,47 @@
+name: higgs-long
+
+# The Egyptian 4 B checkpoint on three real minutes of the show, at its own speed, measured.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        default: "3"
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: the checkpoint and its serving code
+        run: |
+          pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          p = snapshot_download("ehabnegm/masri-higgs-v3-egyptian-tts",
+                                allow_patterns=["*.json", "*.safetensors", "serving/*"])
+          open("masri.dir", "w").write(p)
+          print("model dir", p)
+          PY
+          pip install -r "$(cat masri.dir)/serving/requirements.txt"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install fastapi uvicorn faster-whisper
+          python -c "import torch, torchaudio; print('torch', torch.__version__, 'audio', torchaudio.__version__)"
+      - name: three minutes, measured
+        run: |
+          export MASRI_DIR=$(cat masri.dir)
+          python scripts/higgs_long.py --rss "https://anchor.fm/s/11c0f8b20/podcast/rss" \
+            --minutes "${{ inputs.minutes }}" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: higgs-long
+          path: out/
+          if-no-files-found: warn
