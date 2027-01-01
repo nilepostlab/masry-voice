@@ -45,9 +45,12 @@ jobs:
           REF_SECONDS: ${{ inputs.ref_seconds }}
         run: |
           bash scripts/make_reference.sh "$REF_URL" "$REF_START" "$REF_SECONDS"
+          # GITHUB_ENV only reaches later steps, so this step names the file itself
+          ref="$RUNNER_TEMP/ref.wav"
+          test -s "$ref" || { echo "::error::no reference at $ref"; exit 1; }
           mkdir -p out
-          cp "$REF" out/reference_from_episode.wav
-          ffmpeg -v error -y -i "$REF" -ac 1 -c:a libmp3lame -b:a 96k out/reference_from_episode.mp3
+          cp "$ref" out/reference_from_episode.wav
+          ffmpeg -v error -y -i "$ref" -ac 1 -c:a libmp3lame -b:a 96k out/reference_from_episode.mp3
       - name: six words, four ways
         run: python scripts/pron_bench.py --ref "$REF" --out out --repo "${{ inputs.repo }}"
       - uses: actions/upload-artifact@v4
