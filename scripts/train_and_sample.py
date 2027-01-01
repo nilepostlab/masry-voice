@@ -11,6 +11,7 @@ and a checkpoint you can resume from.
 from __future__ import annotations
 
 import argparse
+import csv
 import os
 import subprocess
 import sys
@@ -42,6 +43,13 @@ def main() -> int:
            "--lr", str(args.lr), "--save-step", str(args.save_step)]
     if args.no_resume:
         cmd.append("--no-resume")
+    # the sample should be the voice we have most of, not whichever speaker sorts first
+    by_hours = {}
+    for r in csv.DictReader(open(args.manifest, encoding="utf-8"), delimiter="|"):
+        by_hours[r["speaker"]] = by_hours.get(r["speaker"], 0.0) + float(r["seconds"])
+    best_speaker = max(by_hours, key=by_hours.get) if by_hours else ""
+    print("sampling with speaker", best_speaker, round(by_hours.get(best_speaker, 0) / 3600, 2), "h", flush=True)
+
     log = open(out / "train.log", "a", buffering=1, encoding="utf-8")
     print("training:", " ".join(cmd), flush=True)
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
@@ -57,7 +65,8 @@ def main() -> int:
             target = samples / f"sample-{stamp}.wav"
             r = subprocess.run([sys.executable, str(HERE / "sample_checkpoint.py"),
                                 "--run-dir", str(newest.parent), "--out", str(target),
-                                "--text-file", args.text_file],
+                                "--text-file", args.text_file,
+                                "--pick-speaker", best_speaker],
                                capture_output=True, text=True)
             print(("[sample] " + (r.stdout or r.stderr).strip()[-300:]), flush=True)
         if not alive:
