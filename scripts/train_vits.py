@@ -60,6 +60,9 @@ def main() -> int:
     ap.add_argument("--save-step", type=int, default=1000)
     ap.add_argument("--continue-path", default="")
     ap.add_argument("--no-resume", action="store_true")
+    ap.add_argument("--max-steps", type=int, default=0,
+                    help="stop after this many steps (0 = run the epochs out). A baseline that gets "
+                         "a fixed compute budget is comparable; one that gets 400 epochs on a T4 is not")
     args = ap.parse_args()
 
     from trainer import Trainer, TrainerArgs
@@ -108,6 +111,12 @@ def main() -> int:
         output_path=str(out),
         run_name="masry-vits",
     )
+    if args.max_steps:
+        # set after construction: an unknown key cannot break the config constructor, and the
+        # trainer reads it back if this coqui version supports it
+        config.max_steps = args.max_steps
+        print("max_steps:", args.max_steps, flush=True)
+
     # coqpit can drop values given as objects, so write them where the tokenizer reads them
     ch = config.characters
     for k, v in dict(characters=ARABIC_CHARS, punctuations=PUNCT, pad="<PAD>", eos="<EOS>",
