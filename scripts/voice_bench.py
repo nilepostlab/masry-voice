@@ -27,7 +27,8 @@ DIACRITICS = re.compile(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]"
 
 def norm(w: str) -> str:
     w = DIACRITICS.sub("", w)
-    w = re.sub(r"[^\u0600-\u06FF0-9]", "", w)
+    # Arabic punctuation lives inside the Arabic block (، is U+060C), so keep letters only
+    w = re.sub(r"[^\u0621-\u063A\u0641-\u064A0-9]", "", w)
     w = w.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
     w = w.replace("ى", "ي").replace("ة", "ه")
     return w

@@ -23,7 +23,8 @@ DIACRITICS = re.compile(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]"
 
 def norm(w: str) -> str:
     w = DIACRITICS.sub("", w)
-    w = re.sub(r"[^\u0600-\u06FF]", "", w)
+    # Arabic punctuation lives inside the Arabic block (، is U+060C), so keep letters only
+    w = re.sub(r"[^\u0621-\u063A\u0641-\u064A0-9]", "", w)
     w = w.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
     w = w.replace("ى", "ي").replace("ة", "ه")
     return w
@@ -53,9 +54,14 @@ def main() -> int:
             heard.append(w.word.strip())
             times.append((round(float(w.start), 2), round(float(w.end), 2)))
 
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from voice_bench import comparable
+
     expected_words = Path(a.expected).read_text(encoding="utf-8").split()
-    A = [norm(w) for w in expected_words]
-    B = [norm(w) for w in heard]
+    # «١٩٣١» and «ألف وتسعمية وواحد وتلاتين» are the same words said correctly: collapse number
+    # words on both sides so a right number is not counted as an error and a wrong one counts once
+    A = comparable(expected_words)
+    B = comparable(heard)
     sm = difflib.SequenceMatcher(None, A, B, autojunk=False)
 
     rows = []
@@ -75,7 +81,7 @@ def main() -> int:
     matched = sum(b.size for b in sm.get_matching_blocks())
     out = dict(whisper=a.whisper, expected_words=total, heard_words=len(B),
                matched_words=matched, match_ratio=round(matched / max(total, 1), 3),
-               differences=rows)
+               differences=rows, expected_tokens=A, heard_tokens=B)
     Path(a.out).mkdir(parents=True, exist_ok=True)
     (Path(a.out) / "word-diff.json").write_text(json.dumps(out, ensure_ascii=False, indent=1),
                                                 encoding="utf-8")
