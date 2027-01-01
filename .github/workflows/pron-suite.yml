@@ -1,0 +1,128 @@
+name: pron-suite
+
+# Twelve tests on six words, cut into one file with the labels spoken. The file is built from
+# segments made by several jobs — including the same clip on three different runner images — and a
+# final job puts them in order with a spoken name before each test. The point is a single mp3 that
+# can be listened to from beginning to end without a second document.
+on:
+  workflow_dispatch:
+    inputs:
+      ref_url:
+        default: "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3"
+        required: true
+      repo:
+        default: "oddadmix/lahgtna-chatterbox-v1"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install chatterbox-tts edge-tts silma-tts mishkal soundfile numpy
+      - name: three references from three places in the episode
+        env:
+          REF_URL: ${{ inputs.ref_url }}
+        run: |
+          bash scripts/make_reference.sh "$REF_URL" 4.5 12
+          cp "$RUNNER_TEMP/ref.wav" "$RUNNER_TEMP/ref1.wav"
+          bash scripts/make_reference.sh "$REF_URL" 25 12 >/dev/null
+          cp "$RUNNER_TEMP/ref.wav" "$RUNNER_TEMP/ref2.wav"
+          bash scripts/make_reference.sh "$REF_URL" 45 12 >/dev/null
+          cp "$RUNNER_TEMP/ref.wav" "$RUNNER_TEMP/ref3.wav"
+          ls -l "$RUNNER_TEMP"/ref*.wav
+      - name: tests one to nine, eleven and twelve
+        run: |
+          python scripts/pron_suite.py main --ref "$RUNNER_TEMP/ref1.wav" \
+            --ref-other "$RUNNER_TEMP/ref2.wav" "$RUNNER_TEMP/ref3.wav" \
+            --out out --repo "${{ inputs.repo }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-main
+          path: |
+            out/*.wav
+            out/suite_main.json
+          if-no-files-found: warn
+
+  runner-b:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install chatterbox-tts soundfile numpy
+      - run: |
+          bash scripts/make_reference.sh "${{ inputs.ref_url }}" 4.5 12
+          python scripts/pron_suite.py runner --ref "$RUNNER_TEMP/ref.wav" --out out \
+            --label ubuntu-22.04 --repo "${{ inputs.repo }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-runner-b
+          path: |
+            out/t10_*.wav
+            out/t10_*.json
+          if-no-files-found: warn
+
+  runner-c:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install chatterbox-tts soundfile numpy
+      - run: |
+          bash scripts/make_reference.sh "${{ inputs.ref_url }}" 4.5 12
+          python scripts/pron_suite.py runner --ref "$RUNNER_TEMP/ref.wav" --out out \
+            --label ubuntu-24.04 --repo "${{ inputs.repo }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-runner-c
+          path: |
+            out/t10_*.wav
+            out/t10_*.json
+          if-no-files-found: warn
+
+  merge:
+    needs: [main, runner-b, runner-c]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install edge-tts soundfile numpy
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: one file, labels spoken
+        run: python scripts/pron_suite.py merge --dir artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pron-suite
+          path: |
+            artifacts/pron-suite.mp3
+            artifacts/pron-suite.json
+          if-no-files-found: warn
