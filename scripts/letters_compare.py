@@ -51,9 +51,14 @@ def to_wav(src, dst, level=False):
     return dst
 
 
-def render(engine: str, variant: str, out: Path, whisper: str) -> None:
+def asr(wav: str, whisper: str) -> str:
     from faster_whisper import WhisperModel
     wm = WhisperModel(whisper, device="cpu", compute_type="int8")
+    segs, _ = wm.transcribe(pcm_of(wav), language="ar", beam_size=5)
+    return " ".join(x.text.strip() for x in segs).strip()
+
+
+def render(engine: str, variant: str, out: Path, whisper: str) -> None:
     text = VARIANTS[variant]
     t0 = time.time()
     if engine == "higgs":
@@ -106,8 +111,11 @@ def render(engine: str, variant: str, out: Path, whisper: str) -> None:
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
-    segs, _ = wm.transcribe(pcm_of(str(raw)), language="ar", beam_size=5)
-    heard = " ".join(s.text.strip() for s in segs).strip()
+    # a fresh process for the transcript: large-v3 plus a 15 GB model does not fit in 16 GB
+    proc = subprocess.run([sys.executable, os.path.abspath(__file__), "asr",
+                           "--wav", str(raw), "--whisper", whisper],
+                          capture_output=True, text=True, check=True)
+    heard = json.loads(proc.stdout.strip().splitlines()[-1])["heard"]
     rec = dict(engine=engine, variant=variant, text=text, heard=heard,
                audio_seconds=round(dur, 2), wall_seconds=round(gen, 1),
                load_seconds=round(load, 1), rtf=round(gen / dur, 2) if dur else None,
@@ -178,7 +186,13 @@ def main() -> int:
     m = sub.add_parser("merge")
     m.add_argument("--dir", default="artifacts")
     m.add_argument("--out", default="cmp")
+    s2 = sub.add_parser("asr")
+    s2.add_argument("--wav", required=True)
+    s2.add_argument("--whisper", default="large-v3")
     a = ap.parse_args()
+    if a.cmd == "asr":
+        print(json.dumps({"heard": asr(a.wav, a.whisper)}, ensure_ascii=False))
+        return 0
     if a.cmd == "render":
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
