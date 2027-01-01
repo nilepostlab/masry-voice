@@ -1,0 +1,129 @@
+name: chatterbox-episode
+
+# One episode, rendered by twenty runners at once. Chatterbox on a CPU runner runs about eleven
+# times slower than real time, so a 74-minute episode is thirteen hours of CPU: too long for one
+# job, but fine when it is cut into twenty equal shards of about forty minutes each. Same free
+# minutes, no GPU, no paid tier.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "episode script in the repo (cue lines are ignored)"
+        default: "examples/bench-74min.txt"
+        required: true
+      ref_url:
+        description: "public audio to take the cloning reference from"
+        default: "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3"
+        required: true
+      ref_start:
+        description: "where in that audio the reference starts, in seconds"
+        default: "4.5"
+        required: false
+      ref_seconds:
+        description: "how long the reference is, in seconds"
+        default: "12"
+        required: false
+      repo:
+        description: "chatterbox checkpoint"
+        default: "oddadmix/lahgtna-chatterbox-v1"
+        required: true
+      shards:
+        description: "how many runners to spread it over"
+        default: "20"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - id: plan
+        run: |
+          python scripts/shard_plan.py "${{ inputs.script }}" --shards "${{ inputs.shards }}" --out plan
+          echo "shards=$(python -c 'import json;print(json.dumps([i["shard"] for i in json.load(open("plan/plan.json"))["items"]]))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: plan/
+
+  render:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install chatterbox-tts soundfile numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: plan
+      - name: reference clip
+        env:
+          REF_URL: ${{ inputs.ref_url }}
+          REF_START: ${{ inputs.ref_start }}
+          REF_SECONDS: ${{ inputs.ref_seconds }}
+        run: bash scripts/make_reference.sh "$REF_URL" "$REF_START" "$REF_SECONDS"
+      - name: render one shard
+        run: |
+          python scripts/chatterbox_clone.py shard \
+            --shard-file "plan/shard-$(printf '%02d' ${{ matrix.shard }}).txt" \
+            --ref "$REF" --out out --repo "${{ inputs.repo }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            out/shard-${{ matrix.shard }}.wav
+            out/shard-${{ matrix.shard }}.json
+          if-no-files-found: warn
+      - name: remove the reference
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ref.wav" "$RUNNER_TEMP/ref-source"
+
+  merge:
+    needs: [plan, render]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install soundfile numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: artifacts
+      - name: put it back together
+        run: python scripts/shard_merge.py artifacts --plan plan/plan.json --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: episode-master
+          path: |
+            out/episode.mp3
+            out/merge.json
+          if-no-files-found: warn

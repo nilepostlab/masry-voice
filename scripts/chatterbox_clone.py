@@ -55,16 +55,25 @@ def sentences(text: str) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["sample", "long"])
+    ap.add_argument("mode", choices=["sample", "long", "shard"])
     ap.add_argument("--ref", required=True, help="reference clip for the clone (wav, 6-20 s)")
     ap.add_argument("--out", default="out")
     ap.add_argument("--repo", default=REPO)
     ap.add_argument("--minutes", type=int, default=74)
     ap.add_argument("--chars", type=int, default=0, help="sample mode: override the clip length")
+    ap.add_argument("--shard-file", default="", help="shard mode: one shard of an episode script")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    text = CLIP if args.mode == "sample" else narration(int(args.minutes * 60 * 10.4))
+    if args.mode == "shard":
+        if not args.shard_file:
+            raise SystemExit("shard mode needs --shard-file")
+        text = open(args.shard_file, encoding="utf-8").read()
+        name = os.path.splitext(os.path.basename(args.shard_file))[0]   # shard-07
+    elif args.mode == "sample":
+        text = CLIP
+    else:
+        text = narration(int(args.minutes * 60 * 10.4))
     if args.chars:
         text = text[: args.chars]
 
@@ -101,10 +110,11 @@ def main() -> int:
 
     audio = np.concatenate(pieces) if pieces else np.zeros(0, dtype=np.float32)
     import soundfile as sf
-    wav_path = os.path.join(args.out, "chatterbox.wav")
+    stem = name if args.mode == "shard" else "chatterbox"
+    wav_path = os.path.join(args.out, f"{stem}.wav")
     sf.write(wav_path, audio, SR, subtype="PCM_16")
     try:
-        sf.write(os.path.join(args.out, "chatterbox.mp3"), audio, SR, format="MP3")
+        sf.write(os.path.join(args.out, f"{stem}.mp3"), audio, SR, format="MP3")
     except Exception:
         pass
 
@@ -118,7 +128,7 @@ def main() -> int:
         "chars_per_second": round(len(text) / seconds, 2) if seconds else None,
         "per_sentence": per_sentence,
     }
-    with open(os.path.join(args.out, "chatterbox.json"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(args.out, f"{stem}.json"), "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=1, ensure_ascii=False)
     print(json.dumps({k: v for k, v in result.items() if k != "per_sentence"}, indent=1,
                      ensure_ascii=False))
