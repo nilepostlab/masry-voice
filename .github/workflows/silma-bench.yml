@@ -1,0 +1,49 @@
+name: silma-bench
+
+# The other Apache-2.0 candidate on the same six words. SILMA is 150M parameters and clones from a
+# short reference; its page promises MSA fluency, which is the open question for an Egyptian show.
+on:
+  workflow_dispatch:
+    inputs:
+      ref_url:
+        default: "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3"
+        required: true
+      ref_start:
+        default: "4.5"
+        required: false
+      ref_seconds:
+        default: "12"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install silma-tts soundfile numpy
+      - name: reference clip
+        env:
+          REF_URL: ${{ inputs.ref_url }}
+          REF_START: ${{ inputs.ref_start }}
+          REF_SECONDS: ${{ inputs.ref_seconds }}
+        run: bash scripts/make_reference.sh "$REF_URL" "$REF_START" "$REF_SECONDS"
+      - name: six words, two ways
+        run: python scripts/silma_bench.py --ref "$REF" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: silma-bench
+          path: |
+            out/silma_*.mp3
+            out/silma_bench.json
+          if-no-files-found: warn
