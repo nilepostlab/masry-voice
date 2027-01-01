@@ -14,6 +14,8 @@ _qaf_original_phonemize = phonemize
 
 def _masry_rewrite(symbols):
     qaf = _os.environ.get("TINY_VOCA_QAF", "ʔ")
+    if qaf not in SYMBOL_TO_ID:                      # the inventory spells g as ɡ (U+0261)
+        qaf = "ɡ" if qaf == "g" and "ɡ" in SYMBOL_TO_ID else "ʔ"
     keep_loans = _os.environ.get("TINY_VOCA_KEEP_LOAN", "0") == "1"
     out = []
     for s in symbols:
