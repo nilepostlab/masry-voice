@@ -1,0 +1,79 @@
+name: vits-cpu
+
+# The VITS baseline, started on a free CPU runner in parallel with the GPU work.
+# What it answers: seconds per training step on real audio with our exact model shape, which is the
+# number that decides whether a CPU baseline can ever finish. It also produces a first checkpoint, so
+# the whole path (data -> model -> checkpoint) is proven end to end rather than assumed.
+# It trains on a small FLEURS slice, not the full corpus, because a probe does not need 19 hours.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_steps:
+        default: "60"
+      hours:
+        default: "1"
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  vits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install coqui-tts soundfile soxr datasets
+          python -c "import TTS, torch; print('TTS', TTS.__version__, 'torch', torch.__version__)"
+      - name: data (one hour of FLEURS ar_eg)
+        run: |
+          python scripts/add_hf_dataset.py --dataset google/fleurs --config ar_eg --split train \
+            --text-column transcription --audio-column audio \
+            --speaker fleursprobe --source fleursprobe --licence cc-by-4.0 \
+            --out probe --max-hours "${{ inputs.hours }}" | tail -20
+          head -2 probe/manifest_fleursprobe.csv
+      - name: train, and time the steps
+        run: |
+          set -o pipefail
+          START=$(date +%s)
+          python scripts/train_vits.py --manifest probe/manifest_fleursprobe.csv \
+            --out runs/vits-cpu --batch 4 --max-steps "${{ inputs.max_steps }}" 2>&1 | tee train.log | tail -40
+          END=$(date +%s)
+          echo "wall seconds: $((END-START))"
+      - name: the numbers
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, re
+          log = open("train.log", encoding="utf-8", errors="ignore").read() if os.path.exists("train.log") else ""
+          steps = re.findall(r"(\d+)\s*steps?.*?([\d.]+)\s*s(?:ec)?", log, re.I)
+          avg = re.findall(r"avg[^\d]{0,20}([\d.]+)", log, re.I)
+          out = dict(
+              max_steps="${{ inputs.max_steps }}",
+              hours="${{ inputs.hours }}",
+              avg_step_seconds=[float(x) for x in avg[:10]],
+              checkpoints=sorted(p for p in os.listdir("runs/vits-cpu") if p) if os.path.isdir("runs/vits-cpu") else [],
+              tail=log[-1500:],
+          )
+          open("vits-cpu.json", "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
+          print(json.dumps({k: v for k, v in out.items() if k != "tail"}, ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vits-cpu
+          path: |
+            vits-cpu.json
+            train.log
+            runs/vits-cpu
+          if-no-files-found: warn
+          retention-days: 7
