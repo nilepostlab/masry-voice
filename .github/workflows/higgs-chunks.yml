@@ -1,0 +1,116 @@
+name: higgs-chunks
+
+# The production shape: the episode text is cut into chunks, and every chunk is rendered by its own
+# runner in its own process. That is what keeps a 4 B model inside 16 GB, and it is the same shape
+# that turns a 74-minute episode into under an hour of wall clock.
+on:
+  workflow_dispatch:
+    inputs:
+      chunks:
+        default: "6"
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  chunk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: the checkpoint and its serving code
+        run: |
+          pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          p = snapshot_download("ehabnegm/masri-higgs-v3-egyptian-tts",
+                                allow_patterns=["*.json", "*.safetensors", "serving/*"])
+          open("masri.dir", "w").write(p)
+          PY
+          pip install -r "$(cat masri.dir)/serving/requirements.txt"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install fastapi uvicorn
+      - name: the text, split the same way on every runner
+        env:
+          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+        run: |
+          mkdir -p out
+          printf '%s' "$TAOON_TEXT" > out/seg.txt
+          python scripts/higgs_long.py prep --text-file out/seg.txt \
+            --lexicon lexicon/tashkeel-eg.tsv --out out
+      - name: render this chunk
+        run: |
+          export MASRI_DIR=$(cat masri.dir)
+          N=$(python -c "import json;print(json.load(open('out/count.json'))['chunks'])")
+          if [ "${{ matrix.index }}" -ge "$N" ]; then echo "no chunk ${{ matrix.index }}"; exit 0; fi
+          python scripts/higgs_long.py chunk --chunk-file out/c-$(printf %03d ${{ matrix.index }}).txt \
+            --out out --index ${{ matrix.index }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chunk-${{ matrix.index }}
+          path: out/
+          if-no-files-found: warn
+
+  merge:
+    needs: chunk
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install faster-whisper numpy
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: one file, measured, transcribed
+        run: |
+          python - <<'PY'
+          import json, glob, subprocess, pathlib
+          wavs = sorted(glob.glob("artifacts/chunk-*/chunk-*.wav"))
+          print("chunks:", len(wavs))
+          if not wavs:
+              raise SystemExit("nothing rendered")
+          listing = pathlib.Path("artifacts/list.txt")
+          listing.write_text("".join(f"file '{w}'\n" for w in wavs))
+          subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",str(listing),
+                          "-ac","1","-ar","24000","artifacts/higgs-episode.wav"], check=True)
+          subprocess.run(["ffmpeg","-v","error","-y","-i","artifacts/higgs-episode.wav",
+                          "-ac","1","-ar","24000","-c:a","libmp3lame","-b:a","96k",
+                          "artifacts/higgs-episode.mp3"], check=True)
+          recs = [json.load(open(p)) for p in sorted(glob.glob("artifacts/chunk-*/chunk-*.json"))]
+          dur = float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
+                                      "-of","csv=p=0","artifacts/higgs-episode.wav"],
+                                     capture_output=True, text=True).stdout.strip())
+          out = dict(chunks=len(wavs), audio_seconds=round(dur,1),
+                     render_seconds=round(sum(r["wall_seconds"] for r in recs),1),
+                     load_seconds=round(sum(r["load_seconds"] for r in recs),1),
+                     rtf=round(sum(r["wall_seconds"] for r in recs)/dur,2) if dur else None,
+                     max_rss_mb=max(r["max_rss_mb"] for r in recs),
+                     per_chunk=[{k: r[k] for k in ("index","audio_seconds","wall_seconds","rtf","max_rss_mb")} for r in recs])
+          pathlib.Path("artifacts/higgs-episode.json").write_text(json.dumps(out, indent=1))
+          print(json.dumps(out, indent=1))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: higgs-episode
+          path: |
+            artifacts/higgs-episode.mp3
+            artifacts/higgs-episode.json
+            artifacts/higgs-episode.wav
+          if-no-files-found: warn
