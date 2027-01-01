@@ -4,6 +4,10 @@ name: finetune2
 # The runner is a free CPU runner with a six-hour job ceiling, so training writes model_last.pt
 # every 25 updates, the checkpoint goes into the Actions cache at the end of the run, and the
 # next run restores it and carries on from that update number.
+#
+# f5_tts looks for its arrow dataset and its checkpoints inside its own package directory, so the
+# two cache paths are symlinked there once per run: ckpt-store -> site-packages/ckpts and
+# data/masry2_custom -> site-packages/data/masry2_custom.
 
 on:
   workflow_dispatch:
@@ -84,38 +88,41 @@ jobs:
           pip install f5-tts datasets soundfile
       - name: the arrow builder lives in the repo, not in the wheel
         run: git clone --depth 1 https://github.com/SWivid/F5-TTS.git /tmp/f5
+      - name: point the package at the two cache paths
+        run: |
+          PKG="$(python -c 'from importlib.resources import files; print(str(files("f5_tts")))')"
+          ROOT="$(cd "$PKG/../.." && pwd)"
+          echo "PKG_ROOT=$ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$ROOT/data" ckpt-store
+          ln -sfn "$GITHUB_WORKSPACE/ckpt-store" "$ROOT/ckpts"
+          ln -sfn "$GITHUB_WORKSPACE/data/masry2_custom" "$ROOT/data/masry2_custom"
+          ls -la "$ROOT" | head
+          ls -la "$ROOT/data"
       - uses: actions/cache@v4
         with:
           path: data2
           key: ft2-data-v2
       - uses: actions/cache@v4
         with:
-          path: data2/masry2_custom
+          path: data/masry2_custom
           key: ft2-arrow-v1
       - uses: actions/cache@v4
         with:
           path: ckpt-store
           key: ft2-ckpt-${{ github.run_id }}
           restore-keys: ft2-ckpt-
-      - name: where the trainer keeps its checkpoints
+      - name: what the cache brought back
         run: |
-          echo "CKPT_DIR=$(python -c 'from importlib.resources import files; print(str(files("f5_tts").joinpath("../../ckpts")))')" >> "$GITHUB_ENV"
-      - name: put the last checkpoint back where the trainer looks for it
-        run: |
-          mkdir -p "$CKPT_DIR/$DS"
-          if [ -d ckpt-store ] && [ -n "$(ls -A ckpt-store 2>/dev/null)" ]; then
-            cp -v ckpt-store/* "$CKPT_DIR/$DS/"
-            python - <<'PY'
-          import torch, os
-          p = os.environ["CKPT_DIR"] + "/" + os.environ["DS"] + "/model_last.pt"
+          ls -la ckpt-store ckpt-store/masry2 2>/dev/null || true
+          python - <<'PY'
+          import os, torch
+          p = "ckpt-store/masry2/model_last.pt"
           if os.path.exists(p):
               c = torch.load(p, weights_only=True, map_location="cpu")
               print("resuming from update", c.get("update"))
+          else:
+              print("no checkpoint yet: this run starts from the Egyptian checkpoint")
           PY
-          else
-            echo "no checkpoint yet: this run starts from the Egyptian checkpoint"
-          fi
-          ls -la "$CKPT_DIR/$DS"
       - name: drop older checkpoints so the cache stays under its limit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -134,11 +141,11 @@ jobs:
           print("vocab", vc)
           PY
       - name: the arrow dataset the trainer reads
-        if: hashFiles('data2/masry2_custom/raw.arrow') == ''
+        if: hashFiles('data/masry2_custom/raw.arrow') == ''
         run: |
-          python /tmp/f5/src/f5_tts/train/datasets/prepare_csv_wavs.py data2/metadata.csv data2/masry2_custom
-          cp "$(sed -n 2p habibi.paths)" data2/masry2_custom/vocab.txt
-          ls -la data2/masry2_custom
+          python /tmp/f5/src/f5_tts/train/datasets/prepare_csv_wavs.py data2/metadata.csv data/masry2_custom
+          cp "$(sed -n 2p habibi.paths)" data/masry2_custom/vocab.txt
+          ls -la data/masry2_custom
       - name: fine-tune until the time budget runs out
         run: |
           set -x
@@ -146,7 +153,7 @@ jobs:
             --exp_name F5TTS_v1_Base \
             --dataset_name "$DS" \
             --tokenizer custom \
-            --tokenizer_path data2/masry2_custom/vocab.txt \
+            --tokenizer_path data/masry2_custom/vocab.txt \
             --finetune \
             --pretrain "$(sed -n 1p habibi.paths)" \
             --learning_rate "${{ inputs.learning_rate }}" \
@@ -160,13 +167,12 @@ jobs:
             --keep_last_n_checkpoints 0 2>&1 | tee train.log || echo "stopped at the time budget"
           echo "=== tail of the log ==="
           tail -30 train.log
-          ls -la "$CKPT_DIR/$DS"
-      - name: keep the checkpoint for the next run
+      - name: what is left to keep
         if: always()
         run: |
-          mkdir -p ckpt-store
-          cp -v "$CKPT_DIR/$DS"/model_last.pt ckpt-store/ || echo "nothing to keep"
-          du -sh ckpt-store
+          rm -f ckpt-store/masry2/pretrained_* || true
+          du -sh ckpt-store || true
+          ls -la ckpt-store/masry2 2>/dev/null || true
       - name: this run in numbers
         if: always()
         run: |
