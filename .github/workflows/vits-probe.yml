@@ -48,6 +48,7 @@ jobs:
           audio = BaseAudioConfig(sample_rate=24000, win_length=1024, hop_length=256,
                                   num_mels=80, mel_fmin=0, mel_fmax=None)
           chars = CharactersConfig(characters="ابتثجحخدذرزسشصضطظعغفقكلمنهويىءآأإؤئةًٌٍَُِّْ ",
+                                   punctuations="،.!؟ ",
                                    pad="<PAD>", eos="<EOS>", bos="<BOS>", blank="<BLNK>")
           cfg = VitsConfig(audio=audio, characters=chars, use_phonemes=False,
                            model_args=dict(use_sdp=True))
