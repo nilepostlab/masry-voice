@@ -55,3 +55,20 @@
 الظابط	الظَّابِط
 ضربة	ضَرْبَة
 قاضية	قاضِيَة
+# --- proposed from the large-v3 word diff of 1 Jan 2027, not yet rendered ---
+# The patterns: hamza becomes ق, ق drifts to ف/ء/ك, a word-initial أ is dropped, and two
+# numbers came out wrong. These entries are the next thing to try; nothing here is verified.
+الأوضة	الأُوضَه
+أوضة	أُوضَه
+قرية	قَرْيَه
+قلت	قُولْت
+قسم	قِسِم
+مقبرة	مَقْبَرَه
+وبائي	وَبَايِي
+هيعنيني	هَيِعْنِينِي
+التالت	التَّالِت
+بقرأ	بَقْرَا
+أعرف	أَعْرِف
+أعرفها	أَعْرِفْهَا
+كفر	كَفْر
+١٩٣١	ألف وتسعمية وواحد وتلاتين
