@@ -1,0 +1,97 @@
+name: vits-probe
+
+# How long one VITS training step really takes on a free CPU runner, measured on the model we
+# would actually train (Coqui VITS, character input, 24 kHz, small-ish) rather than guessed from
+# a parameter count. A fine-tune is that step repeated, so this number decides the whole schedule.
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        default: "4"
+      batch:
+        default: "4"
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install coqui-tts
+          python -c "import TTS, torch; print('TTS', TTS.__version__, 'torch', torch.__version__)"
+      - name: one step, measured
+        run: |
+          python - <<'PY'
+          import json, os, statistics, time, torch
+          from TTS.tts.configs.vits_config import VitsConfig
+          from TTS.tts.configs.shared_configs import CharactersConfig
+          from TTS.tts.models.vits import Vits, VitsAudioConfig
+
+          torch.set_num_threads(os.cpu_count() or 4)
+          steps = int("${{ inputs.steps }}")
+          batch = int("${{ inputs.batch }}")
+
+          audio = VitsAudioConfig(sample_rate=24000, win_length=1024, hop_length=256,
+                                  num_mels=80, mel_fmin=0, mel_fmax=None)
+          chars = CharactersConfig(characters="ابتثجحخدذرزسشصضطظعغفقكلمنهويىءآأإؤئةًٌٍَُِّْ ",
+                                   pad="<PAD>", eos="<EOS>", bos="<BOS>", blank="<BLNK>")
+          cfg = VitsConfig(audio=audio, characters=chars, use_phonemes=False,
+                           model_args=dict(use_sdp=True))
+          model = Vits(cfg)
+          model.train()
+          criterion = model.get_criterion()
+          params = sum(p.numel() for p in model.parameters())
+          print("threads", torch.get_num_threads(), "params_m", round(params / 1e6, 1), flush=True)
+
+          seconds = 8.0
+          frames = int(seconds * 24000 / 256)
+          text_len = 40
+          times = []
+          for i in range(steps + 1):
+              b = dict(
+                  text=torch.randint(1, 30, (batch, text_len)),
+                  text_lens=torch.full((batch,), text_len, dtype=torch.long),
+                  wav=torch.randn(batch, 1, int(seconds * 24000)) * 0.05,
+                  wav_lens=torch.full((batch,), int(seconds * 24000), dtype=torch.long),
+                  mel=torch.randn(batch, frames, 80),
+                  mel_lens=torch.full((batch,), frames, dtype=torch.long),
+              )
+              t0 = time.perf_counter()
+              outputs = model.train_step(b, criterion)
+              loss = outputs[0] if isinstance(outputs, (tuple, list)) else outputs
+              if isinstance(loss, (tuple, list)):
+                  loss = sum(x for x in loss if torch.is_tensor(x) and x.requires_grad)
+              loss.backward()
+              model.optimizer.step()
+              model.optimizer.zero_grad(set_to_none=True)
+              if i:
+                  times.append(time.perf_counter() - t0)
+          step = statistics.median(times)
+          clips_10h = 10 * 3600 / seconds
+          per_epoch = clips_10h / batch
+          out = dict(params_m=round(params / 1e6, 1), batch=batch, seconds_per_step=round(step, 2),
+                     steps_per_epoch_10h=int(per_epoch),
+                     hours_per_epoch_10h=round(per_epoch * step / 3600, 2),
+                     hours_100_epochs=round(per_epoch * 100 * step / 3600, 1),
+                     six_hour_runs_for_100_epochs=int(-(-(per_epoch * 100 * step / 3600) // 6)))
+          print(json.dumps(out, indent=1), flush=True)
+          open("vits-probe.json", "w").write(json.dumps(out, indent=1))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vits-probe
+          path: vits-probe.json
