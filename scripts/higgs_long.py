@@ -79,6 +79,14 @@ def main() -> int:
     os.environ.setdefault("REFS_DIR", os.path.join(repo, "serving", "refs"))
     t0 = time.time()
     import serve_openai as S
+
+    orig_gen = S.gen_raw
+
+    def capped(*a, **kw):
+        kw.setdefault("max_frames", int(os.environ.get("HIGGS_MAX_FRAMES", "320")))
+        return orig_gen(*a, **kw)
+
+    S.gen_raw = capped
     load = time.time() - t0
     print(f"model loaded in {load:.0f} s", flush=True)
 
