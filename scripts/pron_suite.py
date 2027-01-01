@@ -47,9 +47,19 @@ TESTS = [
 ]
 
 
-def edge(text: str, voice: str = "ar-EG-ShakirNeural") -> np.ndarray:
+def edge(text: str, voice: str = "ar-EG-ShakirNeural", attempts: int = 4) -> np.ndarray:
+    """The network voice drops a request now and then; a test suite should not die of it."""
+    import time
     from edge_probe import decode, speak
-    return decode(speak(text, voice))
+    last = None
+    for attempt in range(attempts):
+        try:
+            return decode(speak(text, voice))
+        except Exception as exc:
+            last = exc
+            if attempt < attempts - 1:
+                time.sleep(1.5 * (attempt + 1))
+    raise last
 
 
 def load_clone(ref: str, repo: str):
@@ -111,7 +121,16 @@ def main_part(args) -> int:
 
     segments = []
 
+    failures = []
+
     def render(name: str, test: int, maker) -> None:
+        try:
+            _render(name, test, maker)
+        except Exception as exc:
+            failures.append({"test": test, "segment": name, "error": f"{type(exc).__name__}: {exc}"[:300]})
+            print(f"{name} failed: {type(exc).__name__}: {exc}", flush=True)
+
+    def _render(name: str, test: int, maker) -> None:
         pieces, items = [], []
         for plain, diac, carrier_plain, carrier_diac in WORDS:
             for kind, text in maker(plain, diac, carrier_plain, carrier_diac):
@@ -198,7 +217,8 @@ def main_part(args) -> int:
         segments.append(save(args.out, f"t12_ref{i+1}", polish(audio),
                              {"test": 12, "reference": os.path.basename(clip)}))
 
-    json.dump({"segments": segments}, open(os.path.join(args.out, "suite_main.json"), "w"), indent=1)
+    json.dump({"segments": segments, "failures": failures},
+              open(os.path.join(args.out, "suite_main.json"), "w"), indent=1)
     return 0
 
 
