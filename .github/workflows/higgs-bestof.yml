@@ -1,0 +1,140 @@
+name: higgs-bestof
+
+# The cleanest take of each chunk, not the cleanest whole render.
+#
+# The same chunk text rendered twice does not fail in the same place: the error moves with the
+# runner, not with the words. So every chunk is rendered three times, each take is transcribed
+# with whisper large-v3 and compared against that chunk's own text, and the cleanest take goes
+# into the episode. One bad chunk no longer costs the other seven.
+on:
+  workflow_dispatch:
+    inputs:
+      takes:
+        default: "3"
+      chunk_chars:
+        default: "360"
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  chunk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: the checkpoint and its serving code
+        run: |
+          pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          p = snapshot_download("ehabnegm/masri-higgs-v3-egyptian-tts",
+                                allow_patterns=["*.json", "*.safetensors", "serving/*"])
+          open("masri.dir", "w").write(p)
+          PY
+          pip install -r "$(cat masri.dir)/serving/requirements.txt"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install fastapi uvicorn
+      - name: the text, split the same way on every runner
+        env:
+          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+        run: |
+          mkdir -p out
+          printf '%s' "$TAOON_TEXT" > out/seg.txt
+          python scripts/higgs_long.py prep --text-file out/seg.txt \
+            --lexicon lexicon/tashkeel-eg.tsv --out out --chunk-chars ${{ inputs.chunk_chars }}
+      - name: three takes of this chunk
+        env:
+          TAKES: ${{ inputs.takes }}
+        run: |
+          export MASRI_DIR=$(cat masri.dir)
+          N=$(python -c "import json;print(json.load(open('out/count.json'))['chunks'])")
+          if [ "${{ matrix.index }}" -ge "$N" ]; then echo "no chunk ${{ matrix.index }}"; exit 0; fi
+          python scripts/higgs_long.py chunk \
+            --chunk-file out/c-$(printf %03d ${{ matrix.index }}).txt \
+            --out out --index ${{ matrix.index }} --takes "$TAKES"
+      - name: transcribe every take against this chunk's own text
+        if: hashFiles('out/takes-*.json') != ''
+        env:
+          TAKES: ${{ inputs.takes }}
+        run: |
+          pip install faster-whisper numpy
+          IDX=$(printf %03d ${{ matrix.index }})
+          for k in $(seq 1 "$TAKES"); do
+            W="out/chunk-$IDX-take$k.wav"
+            [ -f "$W" ] || continue
+            python scripts/voice_bench.py audit --wav "$W" --expected "out/c-$IDX.txt" \
+              --out "out/take-$k" --voice "take$k" || echo "take $k could not be audited"
+          done
+      - name: keep the cleanest take
+        if: hashFiles('out/takes-*.json') != ''
+        env:
+          TAKES: ${{ inputs.takes }}
+        run: |
+          python scripts/pick_take.py --dir out --index ${{ matrix.index }} --takes "$TAKES"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chunk-${{ matrix.index }}
+          path: out/
+          if-no-files-found: warn
+
+  merge:
+    needs: chunk
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: one file, and what every chunk cost
+        run: |
+          python - <<'PY'
+          import glob, json, pathlib, re, subprocess
+          # only the picked take of each chunk: chunk-000.wav, never chunk-000-take2.wav
+          picked = [p for p in glob.glob("artifacts/chunk-*/chunk-*.wav")
+                    if re.fullmatch(r"chunk-\d{3}", pathlib.Path(p).stem)]
+          wavs = sorted(picked, key=lambda p: int(pathlib.Path(p).stem.split("-")[-1]))
+          wavs = [str(pathlib.Path(w).resolve()) for w in wavs]
+          print("chunks:", len(wavs))
+          if not wavs:
+              raise SystemExit("nothing rendered")
+          pathlib.Path("artifacts/list.txt").write_text("".join(f"file '{w}'\n" for w in wavs))
+          subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",
+                          "artifacts/list.txt","-ac","1","-ar","24000",
+                          "artifacts/episode.wav"], check=True)
+          subprocess.run(["ffmpeg","-v","error","-y","-i","artifacts/episode.wav",
+                          "-ac","1","-c:a","libmp3lame","-b:a","64k",
+                          "artifacts/episode.mp3"], check=True)
+          picks = []
+          for p in sorted(glob.glob("artifacts/chunk-*/pick-*.json")):
+              picks.append(json.load(open(p, encoding="utf-8")))
+          out = dict(chunks=len(wavs), picks=picks)
+          pathlib.Path("artifacts/bestof.json").write_text(
+              json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+          print(json.dumps([{k: p[k] for k in ("index","chosen","chosen_errors")} for p in picks]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: episode-bestof
+          path: |
+            artifacts/episode.mp3
+            artifacts/episode.wav
+            artifacts/bestof.json
+          if-no-files-found: warn

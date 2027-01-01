@@ -87,18 +87,32 @@ def cmd_chunk(a) -> int:
     t0 = time.time()
     S = load_engine()
     load = time.time() - t0
-    t1 = time.time()
-    pcm = b"".join(S.synth_pcm(text, os.environ.get("HIGGS_VOICE", "noselleel")))
-    gen = time.time() - t1
-    audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
-    dur = len(audio) / float(S.SR)
-    write_wav(audio, int(S.SR), out / f"chunk-{a.index:03d}.wav")
-    rec = dict(index=a.index, audio_seconds=round(dur, 2), wall_seconds=round(gen, 1),
-               load_seconds=round(load, 1), rtf=round(gen / dur, 2) if dur else None,
-               peak_dbfs=round(20 * np.log10(max(float(np.max(np.abs(audio))), 1e-9)), 2),
-               max_rss_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024))
-    (out / f"chunk-{a.index:03d}.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
-    print(json.dumps(rec), flush=True)
+    takes = getattr(a, "takes", 1)
+    recs = []
+    for k in range(1, takes + 1):
+        t1 = time.time()
+        pcm = b"".join(S.synth_pcm(text, os.environ.get("HIGGS_VOICE", "noselleel")))
+        gen = time.time() - t1
+        audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        dur = len(audio) / float(S.SR)
+        # one take keeps the old name; several takes are numbered so the audit can pick between
+        # them: the same text rendered twice does not fail in the same place
+        name = (f"chunk-{a.index:03d}.wav" if takes == 1
+                else f"chunk-{a.index:03d}-take{k}.wav")
+        write_wav(audio, int(S.SR), out / name)
+        rec = dict(index=a.index, take=k, file=name, audio_seconds=round(dur, 2),
+                   wall_seconds=round(gen, 1), load_seconds=round(load, 1) if k == 1 else 0.0,
+                   rtf=round(gen / dur, 2) if dur else None,
+                   peak_dbfs=round(20 * np.log10(max(float(np.max(np.abs(audio))), 1e-9)), 2),
+                   max_rss_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024))
+        recs.append(rec)
+        print(json.dumps(rec), flush=True)
+    if takes == 1:
+        (out / f"chunk-{a.index:03d}.json").write_text(json.dumps(recs[0], indent=1),
+                                                      encoding="utf-8")
+    else:
+        (out / f"takes-{a.index:03d}.json").write_text(json.dumps(recs, indent=1),
+                                                       encoding="utf-8")
     return 0
 
 
@@ -201,6 +215,8 @@ def main() -> int:
     c.add_argument("--chunk-file", required=True)
     c.add_argument("--out", default="out")
     c.add_argument("--index", type=int, required=True)
+    c.add_argument("--takes", type=int, default=1,
+                   help="render the same chunk this many times so the audit can pick the cleanest")
     s = sub.add_parser("asr")
     s.add_argument("--out", default="out")
     s.add_argument("--whisper", default="large-v3")
