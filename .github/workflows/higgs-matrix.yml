@@ -1,0 +1,109 @@
+name: higgs-matrix
+
+# Every question about the Egyptian 4 B checkpoint, one case per runner: speed, diacritics,
+# hard letters and Egyptian names, neutral speech, and the same line on three machines.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [tashkeel-partial, tashkeel-full, letters, neutral]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: the checkpoint, its code, and a transcriber
+        run: |
+          pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          p = snapshot_download("ehabnegm/masri-higgs-v3-egyptian-tts",
+                                allow_patterns=["*.json", "*.safetensors", "serving/*"])
+          open("masri.dir", "w").write(p)
+          PY
+          pip install -r "$(cat masri.dir)/serving/requirements.txt"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install fastapi uvicorn faster-whisper mishkal
+      - run: |
+          export MASRI_DIR=$(cat masri.dir)
+          python scripts/higgs_matrix.py render --case "${{ matrix.case }}" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: case-${{ matrix.case }}
+          path: out/
+          if-no-files-found: warn
+
+  repeats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        case: [base, base-repeat-1, base-repeat-2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: the checkpoint, its code, and a transcriber
+        run: |
+          pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          p = snapshot_download("ehabnegm/masri-higgs-v3-egyptian-tts",
+                                allow_patterns=["*.json", "*.safetensors", "serving/*"])
+          open("masri.dir", "w").write(p)
+          PY
+          pip install -r "$(cat masri.dir)/serving/requirements.txt"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          pip install fastapi uvicorn faster-whisper mishkal
+      - run: |
+          export MASRI_DIR=$(cat masri.dir)
+          python scripts/higgs_matrix.py render --case "${{ matrix.case }}" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: case-${{ matrix.case }}
+          path: out/
+          if-no-files-found: warn
+
+  merge:
+    needs: [cases, repeats]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install edge-tts numpy
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - run: |
+          ls -R artifacts | head -40
+          python scripts/higgs_matrix.py merge --dir artifacts --out matrix
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: higgs-matrix
+          path: |
+            matrix/higgs-matrix.mp3
+            matrix/higgs-matrix.json
+          if-no-files-found: warn
