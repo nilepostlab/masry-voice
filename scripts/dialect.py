@@ -20,8 +20,9 @@ What the markers rest on:
   * Sa'idi: ق -> g, conservative /a/ where Cairene raises the vowel, and Upper Egyptian
     vocabulary (مدهاس، قعمز، علاوة، اجلح، منطال، كحروت، هفه، قبّاب) collected in the press
     dictionary of Sa'idi words and in the Sa'idi literary corpus (Eida & Habash 2025).
-  * Sinai / Oasis: almost nothing written that is reliably attributable, so they are recognised
-    only from explicit place vocabulary, and reported as low confidence.
+  * Sinai / Oasis: almost nothing written that is reliably attributable, so they score nothing and
+    are reported as low confidence. Place names are listed separately as mentions, never as the
+    dialect: mentioning Alexandria is not speaking Alexandrian.
 """
 from __future__ import annotations
 
@@ -36,16 +37,23 @@ MARKERS = {
         "حاجة": 1, "كده": 1, "مش": 1, "اللي": 1, "يعني": 1,
     },
     "alexandrian": {
-        "فلافل": 2, "منشية": 2, "المنشية": 2, "رمل": 1, "محرم بك": 3,
-        "بحري": 1, "اسكندرية": 1, "إسكندرية": 1,
+        "فلافل": 2, "محرم بك": 3,
     },
     "saidi": {
         "مدهاس": 3, "قعمز": 3, "اجلح": 3, "منطال": 3, "كحروت": 3, "هفه": 3,
-        "قباب": 3, "قبّاب": 3, "زقلة": 3, "الصعيد": 1, "صعيدي": 2, "أسيوط": 1, "اسيوط": 1,
-        "قنا": 1, "سوهاج": 1, "المنيا": 1, "الأقصر": 1, "الاقصر": 1, "أسوان": 1,
+        "قباب": 3, "قبّاب": 3, "زقلة": 3, "صعيدي": 2,
     },
-    "sinai": {"سيناء": 3, "العريش": 3, "الشيخ زويد": 3, "نخل": 2, "الطور": 2, "بدوي": 1, "بدو": 1},
-    "oasis": {"سيوة": 3, "الواحات": 3, "الداخلة": 2, "الخارجة": 2, "الفرافرة": 3, "الواحات البحرية": 3},
+    "sinai": {"بدوي": 1, "بدو": 1},
+    "oasis": {},
+}
+
+# Place names are not dialect evidence: a Cairo newsreader reading a sentence about Alexandria is
+# still speaking Cairene. They are reported separately, as mentions, and never move the label.
+PLACES = {
+    "alexandrian": ["اسكندرية", "إسكندرية", "المنشية", "بحري", "محرم بك"],
+    "saidi": ["الصعيد", "أسيوط", "اسيوط", "قنا", "سوهاج", "المنيا", "الأقصر", "الاقصر", "أسوان"],
+    "sinai": ["سيناء", "العريش", "الشيخ زويد", "نخل", "الطور"],
+    "oasis": ["سيوة", "الواحات", "الداخلة", "الخارجة", "الفرافرة"],
 }
 
 # How the front end should treat the consonants for each dialect. Only the well-attested ones are
@@ -105,8 +113,10 @@ def classify(text: str) -> dict:
             confidence = "low"
         else:
             confidence = "high" if top >= 4 and margin >= 2 else "medium" if margin >= 1 else "low"
+    places = {d: [w for w in names if w in joined] for d, names in PLACES.items()}
+    places = {d: w for d, w in places.items() if w}
     profile = PRONUNCIATION.get(dialect, PRONUNCIATION["cairene"])
-    return dict(dialect=dialect, confidence=confidence, scores=scores,
+    return dict(dialect=dialect, confidence=confidence, scores=scores, places=places,
                 evidence=evidence.get(best, []) if top else [],
                 egyptian_markers=egyptian, pronunciation=profile, words=len(words))
 
