@@ -36,16 +36,16 @@ MARKERS = {
         "حاجة": 1, "كده": 1, "مش": 1, "اللي": 1, "يعني": 1,
     },
     "alexandrian": {
-        "مشروع": 3, "فلافل": 2, "منشية": 2, "المنشية": 2, "رمل": 1, "محرم بك": 3,
+        "فلافل": 2, "منشية": 2, "المنشية": 2, "رمل": 1, "محرم بك": 3,
         "بحري": 1, "اسكندرية": 1, "إسكندرية": 1,
     },
     "saidi": {
-        "مدهاس": 3, "قعمز": 3, "علاوة": 2, "اجلح": 3, "منطال": 3, "كحروت": 3, "هفه": 3,
+        "مدهاس": 3, "قعمز": 3, "اجلح": 3, "منطال": 3, "كحروت": 3, "هفه": 3,
         "قباب": 3, "قبّاب": 3, "زقلة": 3, "الصعيد": 1, "صعيدي": 2, "أسيوط": 1, "اسيوط": 1,
         "قنا": 1, "سوهاج": 1, "المنيا": 1, "الأقصر": 1, "الاقصر": 1, "أسوان": 1,
     },
     "sinai": {"سيناء": 3, "العريش": 3, "الشيخ زويد": 3, "نخل": 2, "الطور": 2, "بدوي": 1, "بدو": 1},
-    "oasis": {"سيوة": 3, "الواحات": 3, "الداخلة": 2, "الخارجة": 2, "الفرافرة": 3, "البحرية": 1},
+    "oasis": {"سيوة": 3, "الواحات": 3, "الداخلة": 2, "الخارجة": 2, "الفرافرة": 3, "الواحات البحرية": 3},
 }
 
 # How the front end should treat the consonants for each dialect. Only the well-attested ones are
@@ -61,6 +61,19 @@ PRONUNCIATION = {
 
 EGYPTIAN_TELLS = ["مش", "اللي", "ده", "دي", "بتاع", "عايز", "خالص", "كده", "حاجة", "أوي", "اوي"]
 
+# Markers that take Egyptian suffixes (بتاع -> بتاعتي، عايز -> عايزة). Everything else must match a
+# whole token: a place name only counts when it is the word itself, not a piece of a longer word.
+STEMS = {"بتاع", "عايز", "عاوز", "خالص", "حاجة", "كده", "اللي", "دلوقتي", "قباب", "قبّاب",
+         "مدهاس", "قعمز", "اجلح", "منطال", "كحروت", "زقلة"}
+
+
+def _hit(tokens: list[str], joined: str, marker: str) -> bool:
+    if " " in marker:
+        return f" {marker} " in joined
+    if marker in STEMS:
+        return any(t == marker or (t.startswith(marker) and len(t) - len(marker) <= 3) for t in tokens)
+    return marker in tokens
+
 
 def classify(text: str) -> dict:
     norm = re.sub(r"[^\u0600-\u06FF\s]", " ", text)
@@ -70,14 +83,14 @@ def classify(text: str) -> dict:
     for dialect, markers in MARKERS.items():
         total, hits = 0, []
         for marker, weight in markers.items():
-            if marker in joined:
+            if _hit(words, joined, marker):
                 total += weight
                 hits.append(marker)
         scores[dialect] = total
         evidence[dialect] = hits
     best = max(scores, key=lambda d: scores[d])
     top = scores[best]
-    egyptian = sum(1 for t in EGYPTIAN_TELLS if t in joined)
+    egyptian = sum(1 for t in EGYPTIAN_TELLS if _hit(words, joined, t))
 
     if top == 0:
         dialect = "egyptian-unspecified" if egyptian else "unknown"
