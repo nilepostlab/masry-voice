@@ -34,11 +34,21 @@ jobs:
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
           pip install fastapi uvicorn faster-whisper
           python -c "import torch, torchaudio; print('torch', torch.__version__, 'audio', torchaudio.__version__)"
+      - name: the text to render
+        env:
+          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+        run: |
+          if [ -n "$TAOON_TEXT" ]; then
+            printf '%s' "$TAOON_TEXT" > out/seg.txt
+            echo "text from the secret: $(wc -c < out/seg.txt) bytes"
+            echo "TEXT_ARG=--text-file out/seg.txt" >> "$GITHUB_ENV"
+          else
+            echo "TEXT_ARG=--rss https://anchor.fm/s/11c0f8b20/podcast/rss" >> "$GITHUB_ENV"
+          fi
       - name: three minutes, measured
         run: |
           export MASRI_DIR=$(cat masri.dir)
-          python scripts/higgs_long.py --rss "https://anchor.fm/s/11c0f8b20/podcast/rss" \
-            --minutes "${{ inputs.minutes }}" --out out
+          python scripts/higgs_long.py $TEXT_ARG --minutes "${{ inputs.minutes }}" --out out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

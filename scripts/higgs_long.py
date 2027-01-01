@@ -43,7 +43,8 @@ def words_of(text: str) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--rss", required=True)
+    ap.add_argument("--rss", default="")
+    ap.add_argument("--text-file", default="", help="render this text instead of an episode")
     ap.add_argument("--episode", type=int, default=1)
     ap.add_argument("--minutes", type=float, default=3.0)
     ap.add_argument("--skip", type=float, default=20.0, help="seconds of intro to skip")
@@ -55,18 +56,20 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    xml = urllib.request.urlopen(args.rss, timeout=90).read().decode("utf-8", "replace")
-    urls = re.findall(r'<enclosure[^>]*url="([^"]+)"', xml)
-    src = out / "episode.mp3"
-    urllib.request.urlretrieve(urls[args.episode - 1], src)
-    body = out / "body.wav"
-    run(["ffmpeg", "-v", "error", "-y", "-ss", str(args.skip), "-t", str(args.minutes * 60),
-         "-i", str(src), "-ac", "1", "-ar", str(SR), str(body)])
-
     from faster_whisper import WhisperModel
     wm = WhisperModel(args.whisper, device="cpu", compute_type="int8")
-    segs, _ = wm.transcribe(pcm_of(str(body)), language="ar", beam_size=5, vad_filter=True)
-    text = " ".join(s.text.strip() for s in segs).strip()
+    if args.text_file:
+        text = " ".join(Path(args.text_file).read_text(encoding="utf-8").split())
+    else:
+        xml = urllib.request.urlopen(args.rss, timeout=90).read().decode("utf-8", "replace")
+        urls = re.findall(r'<enclosure[^>]*url="([^"]+)"', xml)
+        src = out / "episode.mp3"
+        urllib.request.urlretrieve(urls[args.episode - 1], src)
+        body = out / "body.wav"
+        run(["ffmpeg", "-v", "error", "-y", "-ss", str(args.skip), "-t", str(args.minutes * 60),
+             "-i", str(src), "-ac", "1", "-ar", str(SR), str(body)])
+        segs, _ = wm.transcribe(pcm_of(str(body)), language="ar", beam_size=5, vad_filter=True)
+        text = " ".join(s.text.strip() for s in segs).strip()
     (out / "text.txt").write_text(text, encoding="utf-8")
     print("input words", len(words_of(text)), flush=True)
 
