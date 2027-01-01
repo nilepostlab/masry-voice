@@ -1,0 +1,38 @@
+name: audit-chunks
+
+on:
+  workflow_dispatch:
+    inputs:
+      wavs:
+        default: "work/space-chunks"
+      texts:
+        default: "/tmp/prep-c"
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install faster-whisper numpy
+      - name: chunk texts
+        run: |
+          python scripts/higgs_long.py prep --text-file work/part-c.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-c --chunk-chars 300
+          python scripts/higgs_long.py prep --text-file work/part-b2.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-b2 --chunk-chars 300
+          python scripts/higgs_long.py prep --text-file work/part-b3.txt --lexicon lexicon/tashkeel-eg.tsv --out /tmp/prep-b3 --chunk-chars 300
+      - name: transcribe and diff
+        run: python scripts/audit_chunks.py --wavs "${{ inputs.wavs }}" --texts "${{ inputs.texts }}" --out work/audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit
+          path: work/audit.json
+          if-no-files-found: warn
