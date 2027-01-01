@@ -1,20 +1,22 @@
 name: chatterbox-clone
 
 # Chatterbox (MIT, 0.5B) cloning a voice from a reference clip, on a runner. Two jobs: the sample
-# that the show's owner listens to, and an episode-sized render that reports the wall clock it
-# actually took instead of a factor guessed from a short clip.
+# the show's owner listens to, and an episode-sized render that reports the wall clock it actually
+# took instead of a factor guessed from a short clip.
 #
-# The reference clip is read from a path in the repository or from a URL, whichever this run is
-# given. Nothing here touches the Sadaltager path or any published master.
+# The reference clip is private. It lives in repository secrets, never in the repo and never in a
+# log: GitHub caps a secret at 48 KB and a 14-second clip is larger than that, so it is stored in
+# two parts, concatenated and decoded in memory, and deleted when the job ends. A public path or
+# URL can be given instead, which is how the pipeline itself gets smoke-tested.
 on:
   workflow_dispatch:
     inputs:
       ref_path:
-        description: "path to the reference clip in the repo (wav, 6-20 s)"
+        description: "path to a reference clip in the repo (smoke test only)"
         default: ""
         required: false
       ref_url:
-        description: "or a URL to download the reference clip from"
+        description: "or a public URL to download a reference clip from (smoke test only)"
         default: ""
         required: false
       repo:
@@ -46,14 +48,29 @@ jobs:
         env:
           REF_PATH: ${{ inputs.ref_path }}
           REF_URL: ${{ inputs.ref_url }}
+          B64_1: ${{ secrets.REF_WAV_B64_1 }}
+          B64_2: ${{ secrets.REF_WAV_B64_2 }}
         run: |
           set -euo pipefail
-          if [ -n "$REF_PATH" ]; then cp "$REF_PATH" ref.wav
-          elif [ -n "$REF_URL" ]; then curl -fsSL "$REF_URL" -o ref.wav
-          else echo "::error::give ref_path or ref_url"; exit 1; fi
-          ffprobe -v error -show_entries format=duration -of csv=p=0 ref.wav
+          # an explicit path or URL wins, so the pipeline can be smoke-tested on public audio;
+          # with no inputs the private reference in the secrets is used
+          if [ -n "$REF_PATH" ]; then
+            cp "$REF_PATH" "$RUNNER_TEMP/ref.wav"
+            echo "reference: from the repository"
+          elif [ -n "$REF_URL" ]; then
+            curl -fsSL "$REF_URL" -o "$RUNNER_TEMP/ref.wav"
+            echo "reference: from a URL"
+          elif [ -n "${B64_1:-}" ]; then
+            printf '%s%s' "$B64_1" "${B64_2:-}" | base64 -d > "$RUNNER_TEMP/ref.opus"
+            ffmpeg -v error -y -i "$RUNNER_TEMP/ref.opus" "$RUNNER_TEMP/ref.wav"
+            echo "reference: from secrets"
+          else
+            echo "::error::no reference: set the REF_WAV_B64_1 secret, or ref_path, or ref_url"; exit 1
+          fi
+          echo "seconds: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUNNER_TEMP/ref.wav")"
+          echo "REF=$RUNNER_TEMP/ref.wav" >> "$GITHUB_ENV"
       - name: clone and speak the comparison clip
-        run: python scripts/chatterbox_clone.py sample --ref ref.wav --out out --repo "${{ inputs.repo }}"
+        run: python scripts/chatterbox_clone.py sample --ref "$REF" --out out --repo "${{ inputs.repo }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,6 +80,9 @@ jobs:
             out/chatterbox.mp3
             out/chatterbox.json
           if-no-files-found: warn
+      - name: remove the reference
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ref.wav" "$RUNNER_TEMP/ref.opus"
 
   long:
     runs-on: ubuntu-latest
@@ -80,13 +100,29 @@ jobs:
         env:
           REF_PATH: ${{ inputs.ref_path }}
           REF_URL: ${{ inputs.ref_url }}
+          B64_1: ${{ secrets.REF_WAV_B64_1 }}
+          B64_2: ${{ secrets.REF_WAV_B64_2 }}
         run: |
           set -euo pipefail
-          if [ -n "$REF_PATH" ]; then cp "$REF_PATH" ref.wav
-          elif [ -n "$REF_URL" ]; then curl -fsSL "$REF_URL" -o ref.wav
-          else echo "::error::give ref_path or ref_url"; exit 1; fi
+          # an explicit path or URL wins, so the pipeline can be smoke-tested on public audio;
+          # with no inputs the private reference in the secrets is used
+          if [ -n "$REF_PATH" ]; then
+            cp "$REF_PATH" "$RUNNER_TEMP/ref.wav"
+            echo "reference: from the repository"
+          elif [ -n "$REF_URL" ]; then
+            curl -fsSL "$REF_URL" -o "$RUNNER_TEMP/ref.wav"
+            echo "reference: from a URL"
+          elif [ -n "${B64_1:-}" ]; then
+            printf '%s%s' "$B64_1" "${B64_2:-}" | base64 -d > "$RUNNER_TEMP/ref.opus"
+            ffmpeg -v error -y -i "$RUNNER_TEMP/ref.opus" "$RUNNER_TEMP/ref.wav"
+            echo "reference: from secrets"
+          else
+            echo "::error::no reference: set the REF_WAV_B64_1 secret, or ref_path, or ref_url"; exit 1
+          fi
+          echo "seconds: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUNNER_TEMP/ref.wav")"
+          echo "REF=$RUNNER_TEMP/ref.wav" >> "$GITHUB_ENV"
       - name: an episode-sized render, timed
-        run: python scripts/chatterbox_clone.py long --ref ref.wav --out out --repo "${{ inputs.repo }}" --minutes "${{ inputs.minutes }}"
+        run: python scripts/chatterbox_clone.py long --ref "$REF" --out out --repo "${{ inputs.repo }}" --minutes "${{ inputs.minutes }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -95,3 +131,6 @@ jobs:
             out/chatterbox.json
             out/chatterbox.mp3
           if-no-files-found: warn
+      - name: remove the reference
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ref.wav" "$RUNNER_TEMP/ref.opus"
