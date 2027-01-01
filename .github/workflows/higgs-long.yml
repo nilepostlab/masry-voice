@@ -38,6 +38,7 @@ jobs:
         env:
           TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
         run: |
+          mkdir -p out
           if [ -n "$TAOON_TEXT" ]; then
             printf '%s' "$TAOON_TEXT" > out/seg.txt
             echo "text from the secret: $(wc -c < out/seg.txt) bytes"
