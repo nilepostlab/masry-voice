@@ -30,7 +30,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: data_legal
-          key: voice-data-v1
+          key: voice-data-v2
       - name: assemble
         run: |
           python scripts/legal_data.py --out data_legal $(for s in ${{ inputs.sources }}; do echo --source "$s"; done)

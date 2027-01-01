@@ -53,7 +53,7 @@ def main() -> int:
     ap.add_argument("--out", default="data_legal")
     ap.add_argument("--source", action="append", choices=sorted(SOURCES))
     ap.add_argument("--min-seconds", type=float, default=1.5)
-    ap.add_argument("--max-seconds", type=float, default=20.0)
+    ap.add_argument("--max-seconds", type=float, default=30.0)
     ap.add_argument("--min-words", type=int, default=3)
     args = ap.parse_args()
 

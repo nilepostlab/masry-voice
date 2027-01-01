@@ -28,7 +28,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: data_legal
-          key: voice-data-v1
+          key: voice-data-v2
       - name: cluster and rewrite the manifest
         run: python scripts/cluster_speakers.py --manifest data_legal/manifest.csv --out data_legal
       - name: keep the clustered manifest for the training run
