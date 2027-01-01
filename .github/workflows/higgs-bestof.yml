@@ -12,7 +12,10 @@ on:
       takes:
         default: "3"
       chunk_chars:
-        default: "360"
+        default: "300"
+      secret_name:
+        description: "which secret holds the text: TAOON_TEXT, TAOON_TEXT_B, TAOON_TEXT_C"
+        default: "TAOON_TEXT"
 permissions:
   contents: read
 env:
@@ -33,8 +36,9 @@ jobs:
           python-version: "3.11"
       - id: count
         env:
-          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+          TAOON_TEXT: ${{ secrets[inputs.secret_name] }}
         run: |
+          if [ -z "${TAOON_TEXT:-}" ]; then echo "::error::${{ inputs.secret_name }} is empty"; exit 1; fi
           mkdir -p out
           printf '%s' "$TAOON_TEXT" > out/seg.txt
           python scripts/higgs_long.py prep --text-file out/seg.txt \
@@ -80,8 +84,9 @@ jobs:
           pip install fastapi uvicorn
       - name: the text, split the same way on every runner
         env:
-          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+          TAOON_TEXT: ${{ secrets[inputs.secret_name] }}
         run: |
+          if [ -z "${TAOON_TEXT:-}" ]; then echo "::error::${{ inputs.secret_name }} is empty"; exit 1; fi
           mkdir -p out
           printf '%s' "$TAOON_TEXT" > out/seg.txt
           python scripts/higgs_long.py prep --text-file out/seg.txt \
