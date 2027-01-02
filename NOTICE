@@ -26,3 +26,13 @@ Tools and libraries
 Audio assets
 - Ambience and effects: every sampled file is CC0; assets/manifest.json records the
   source page and licence for each file. The rest is synthesised with ffmpeg.
+
+Lexicon sources
+- lexicon/eg.tsv, lexicon/tashkeel-eg.tsv, lexicon/eg-pron.tsv: written for this repository from
+  the show's own scripts. No third-party text is stored in them; they hold words and their
+  pronunciation, nothing else.
+- arz.wikipedia.org (Egyptian Arabic Wikipedia) -- CC BY-SA 4.0. Read only to check which words
+  are ordinary Egyptian usage while the dictionary was being written. No Wikipedia text is
+  copied, stored or redistributed here, and no article was reproduced.
+- No song lyrics, video transcripts, subtitles or broadcast material are included. The dictionary
+  is a list of single words and their vowel marks, authored here.
