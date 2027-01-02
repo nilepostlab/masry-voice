@@ -1,0 +1,5 @@
+# Egyptian pronunciation lexicon — Cairene layer.
+#
+# The Cairene layer is lexicon/eg-pron.tsv; it is the base every other dialect file is stacked on.
+# This file is deliberately empty of entries so the loader and the tests can name a dialect layer
+# uniformly. Loading cairo.tsv on its own changes nothing.
