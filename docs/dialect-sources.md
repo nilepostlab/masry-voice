@@ -49,10 +49,26 @@ these varieties from `arz` (Egyptian at large):
 The single `aec`/`avl` entry is the Global Recordings Network Egypt archive: gospel and story
 recordings, licence unclear, and religious material rather than dialect evidence.
 
-A Hugging Face search surfaced `MrEzzat/saidi-dialect-speech` (5.06 h, "Saidi"). Its own
-`ATTRIBUTION.md` leaves the copyright holder, the year and the permission grant as empty
-placeholders, and the audio is lifted from broadcast television series. No licence, and broadcast
-material is exactly what this repository does not take. Not used.
+A Hugging Face search surfaced `MrEzzat/saidi-dialect-speech`. Its own `ATTRIBUTION.md` leaves the
+copyright holder, the year and the permission grant as empty placeholders, and the audio is lifted
+from broadcast television series. There is no licence to point at.
+
+### The decision on that dataset
+
+The repository owner looked at it and accepted the risk, with a scope that is narrower than any
+licence would have given: **training only**. The audio is used to fit a model and is never
+redistributed — not in this repository, not in a release, not as a sample, not as a demo. No clip,
+no transcript and no waveform derived from it is committed here. What may be committed is a
+manifest that names the file and the row it came from, and the trained weights if the owner decides
+to ship them.
+
+That decision is recorded here rather than in a comment somewhere, because it is the one place in
+this repository where the material is not openly licensed. Anyone reading this later should be able
+to see exactly what was taken and what was promised about it.
+
+Measured on download: 25 WAV files, **15.14 hours** (the dataset card says 5.06 h and 9 files; both
+are wrong), 16 kHz mono, no clipping worth the name. It ships **no transcripts and no speaker
+labels**, so it is raw material for an ASR-plus-diarisation pass, not training data yet.
 
 ## What would actually settle it
 
