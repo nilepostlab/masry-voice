@@ -69,9 +69,11 @@ that actually fails on this text is the Higgs Egyptian fine-tune; measuring it n
 ## Sources
 
 The word list is the show's own scripts — the text the episodes were written from, never a
-message anyone typed. The Egyptian forms are written by hand for this repository, and a single
+message anyone typed. The Egyptian forms are written for this repository -- part of them by hand, part drafted
+with a general-purpose language model's help and kept only when they passed the rules above -- and a single
 word carries no one's speech: no sentence, instruction or remark of the owner's is stored here,
 and nothing from him goes in without his explicit yes. `arz.wikipedia.org` (CC BY-SA 4.0) was read to cross-check which words are ordinary
-Egyptian rather than one script's habit; no Wikipedia text is stored or shipped, only the
+Egyptian rather than one script's habit, and to rank the missing words by how often they are
+actually written; no Wikipedia text is stored or shipped, only the
 observation that a word is common. Nothing here comes from a song lyric, a video transcript or
 anyone's personal data. See `NOTICE`.
