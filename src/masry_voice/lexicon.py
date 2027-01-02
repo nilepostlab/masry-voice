@@ -39,6 +39,18 @@ LETTERS = "\u0621-\u064A\u0671\u067E\u0686\u0698\u06A4\u06A5\u06AF\u06CC\u06D2"
 _BOUND_L = r"(?<![" + LETTERS + r"])"
 _BOUND_R = r"(?![" + LETTERS + r"])"
 
+# The marks sit between the letters of a word, so a bare key never lines up with a vocalised
+# word in the text. Every key letter is followed by an optional run of marks, and the match is
+# read back through `bare()` to find the entry it belongs to.
+MARKS = "\u064B-\u0652\u0653-\u0655\u0656-\u065F\u0670\u0640"
+_GAP = "[" + MARKS + "]*"
+_MARK_RE = re.compile("[" + MARKS + "]")
+
+
+def bare(text: str) -> str:
+    """A word with its marks and its tatweel removed: the form a key is written in."""
+    return _MARK_RE.sub("", text)
+
 
 class Table(dict):
     """A dict that remembers its compiled matcher.
@@ -95,8 +107,11 @@ def _matcher(table: dict[str, str]):
         return compiled
     if not table:
         return None
-    keys = sorted(table, key=len, reverse=True)   # «ميتة» before «ميت»
-    pattern = re.compile(_BOUND_L + "(" + "|".join(re.escape(k) for k in keys) + ")" + _BOUND_R)
+    keys = sorted({bare(k) for k in table}, key=len, reverse=True)   # «ميتة» before «ميت»
+    body = "|".join(_GAP.join(re.escape(ch) for ch in k) for k in keys)
+    # the marks that trail the last letter belong to the word: leaving them behind would put a
+    # stray vowel on the spoken spelling
+    pattern = re.compile(_BOUND_L + "(" + body + ")" + _GAP + _BOUND_R)
     if isinstance(table, Table):
         table._re = pattern
     return pattern
@@ -109,4 +124,9 @@ def apply(text: str, table: dict[str, str] | None = None) -> str:
     pattern = _matcher(table)
     if pattern is None:
         return text
-    return pattern.sub(lambda m: table[m.group(1)], text)
+    index = getattr(table, "_index", None)
+    if index is None:
+        index = {bare(k): v for k, v in table.items()}
+        if isinstance(table, Table):
+            table._index = index
+    return pattern.sub(lambda m: index.get(bare(m.group(1)), m.group(1)), text)
