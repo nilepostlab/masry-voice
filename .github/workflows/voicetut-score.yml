@@ -1,3 +1,5 @@
+# Kept for the record only. The owner rejected this engine on listening (2 Jan 2027,
+# see docs/voices.md). Do not wire it into an episode or a cast.
 name: voicetut-score
 
 # Score wavs that already exist in another run's artifact. No synthesis here: a 46-word sample took

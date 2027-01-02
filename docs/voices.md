@@ -20,6 +20,17 @@ voice.
 | Chatterbox | 1 + cloning | `default` (the checkpoint's own voice), or a path to a 6-10 s reference clip. MIT, `oddadmix/lahgtna-chatterbox-v1`. |
 | Gemini (`gemini-3.8-flash-tts`) | 30 studio voices | `Sadaltager` is the one the show was recorded with. Your own API key, your own quota, paid per audio token. |
 
+## Rejected after listening
+
+| engine | heard | verdict |
+|---|---|---|
+| VoiceTut-TTS | Mohammed and Yasmin, same 46-word episode text, 20.4 s and 15.4 s | **Rejected by the show's owner, 2 Jan 2027: «مش تمام فيهم عيوب».** Not to be used, and not to be re-proposed as the cast engine. |
+
+Both samples scored high against the script (91.1% and 88.9% word match under whisper-medium),
+and the owner still heard defects. That is the whole point of the listening rule above: a
+number from a scorer is not an ear. Keep the samples for reference; do not render episodes
+with this engine.
+
 ## Derived variants (labelled, not sold as a cast)
 
 You can interpolate tiny-voca's two embeddings along the male→female axis. The timbre moves;

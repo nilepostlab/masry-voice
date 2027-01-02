@@ -183,7 +183,7 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav \
 | engine | voices | where it runs |
 |---|---|---|
 | `tinyvoca` (default) | **2 trained speakers**: `arzcs_male`, `arzcs_female` | CPU, ~38x realtime on one core, Apache-2.0 |
-| `voicetut` | **15 built-in Egyptian voices** + cloning | GPU (or Hugging Face ZeroGPU, daily quota) |
+| `voicetut` | 15 built-in Egyptian voices + cloning | **rejected after listening, 2 Jan 2027** |
 | `edge` | `ar-EG-ShakirNeural`, `ar-EG-SalmaNeural` | network, no key, no GPU |
 
 Measured here rather than quoted: 282 s of narration rendered in 7.5 s on one core
@@ -196,14 +196,20 @@ and approved it. Candidates are samples first; nothing unapproved goes out. See
 
 **Honesty about the cast:** tiny-voca contains exactly two speaker embeddings. You can move
 between them, and the result is a different timbre, but listeners hear the same two people. It
-is not a cast of eight. For a real cast, `voicetut` is the engine: 15 voices, Apache-2.0.
+is not a cast of eight.
+
+**`voicetut` is out.** The owner heard two of its voices on a real episode line and rejected
+them («مش تمام فيهم عيوب»), so it is not the answer to the two-voice limit either. The route to a
+real cast is the trained model: `tinyvoca` keeps one embedding per speaker, and a new speaker
+or dialect is one more embedding, not a new engine. See [docs/voices.md](docs/voices.md).
 
 الصدق في موضوع الأصوات: موديل tiny-voca فيه اتنين أصوات متدربين بس. أي تنويع تاني هو نفس الشخص
-بصوت مختلف شوية. لو عايز طاقم حقيقي، استخدم محرك `voicetut` وفيه ١٩ صوت مصري.
+بصوت مختلف شوية. ومحرك `voicetut` اتجرّب واترفض بالسمع، فمش هو الحل. الطريق لطاقم حقيقي هو
+الموديل المتدرب: كل متحدث أو لهجة = embedding زيادة، مش محرك جديد.
 
 ```bash
 python -m masry_voice.cli voices            # what the default engine can say
-python -m masry_voice.cli render ep.txt -o out/ep.wav --engine voicetut --voice Ahmed
+python -m masry_voice.cli render ep.txt -o out/ep.wav
 ```
 
 ---
@@ -212,8 +218,9 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav --engine voicetut --voice 
 
 An honest list, so nobody plans a show around something that is not there.
 
-- **Two voices, not a cast.** The default engine has two trained speakers. A real cast means a
-  GPU and the VoiceTut engine.
+- **Two voices, not a cast.** The default engine has two trained speakers, and the off-the-shelf
+  engine that had 15 was rejected on listening. A real cast means training more speaker
+  embeddings into tiny-voca, which needs a GPU.
 - **Numbers are the only thing the front end really understands.** Diacritics are left to the
   model, punctuation does not shape prosody, and there is no SSML.
 - **The pronunciation lexicon is Egyptian words only.** English inside a sentence is whatever the

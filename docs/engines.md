@@ -10,7 +10,7 @@ which is half of what a free `ubuntu-latest` GitHub runner gives you (4 cores,
 |---|---|---|---|---|---|---|
 | **kemetone** | 82 M | Apache-2.0 | yes | Egyptian (Cairene) | CPU only | **0.55x realtime** on 2 cores |
 | **chatterbox** (`oddadmix/lahgtna-chatterbox-v1`) | 0.5 B | MIT | yes | Egyptian among Arabic dialects | GPU, or a slow CPU | not yet measured on CPU |
-| voicetut (already in the repo) | 612 M | Apache-2.0 | yes | Egyptian, 15 voices | GPU | not measured here |
+| voicetut (already in the repo) | 612 M | Apache-2.0 | yes | Egyptian, 15 voices | GPU | rejected by the owner on listening, see [voices.md](voices.md) |
 | tinyvoca (the repo default) | 5.7 M | Apache-2.0 | yes | Egyptian | CPU | ~38x realtime (repo README) |
 | edge (Microsoft ar-EG) | — | service terms, not weights | no | Egyptian (MSA-ish delivery) | network | instant |
 

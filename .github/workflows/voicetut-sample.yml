@@ -1,3 +1,5 @@
+# Kept for the record only. The owner rejected this engine on listening (2 Jan 2027,
+# see docs/voices.md). Do not wire it into an episode or a cast.
 name: voicetut-sample
 
 # One sample from VoiceTut-TTS on the same episode text Higgs renders, so the two can be heard
