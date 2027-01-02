@@ -1,41 +1,44 @@
 name: train-cpu
 
-# تدريب tiny-voca على معالج GitHub Actions (4 vCPU) — مجاني بلا حدود على ريبو عام،
-# وسقف الوظيفة 6 ساعات. الوظيفة بتبني الداتا مرة واحدة، بتكاش الفيتشرز، وبعدها تدرب
-# في حدود الميزانية اللي بتدخلها، وترفع الـcheckpoint كـartifact عشان اللي بعدها تكمّل منه.
+# tiny-voca training on a free 4-vCPU GitHub runner.
+# Free and unlimited on a public repo; a job is capped at 6 hours, so the run is split into jobs:
+# each job builds (or restores) features+annotations once, trains for a budget, and uploads the
+# checkpoint as an artifact so the next job resumes from it.
+#
+# First run is a probe: train_minutes=10 measures real seconds per step on CPU, which is the number
+# that decides how many jobs the full run needs.
 
 on:
   workflow_dispatch:
     inputs:
       train_minutes:
-        description: "ميزانية التدريب بالدقايق (الوظيفة كلها مسقوفة على 330)"
+        description: "training budget in minutes (whole job must stay under 330)"
         default: "10"
       total_steps:
-        description: "إجمالي الخطوات المستهدفة"
+        description: "target total steps"
         default: "1500"
       save_every:
-        description: "كل كام خطوة يتحفظ checkpoint"
+        description: "checkpoint interval in steps"
         default: "300"
 
 permissions:
   contents: read
   actions: read
 
+env:
+  PYTHONUNBUFFERED: "1"
+  TINY_VOCA_FRONTEND: arzcs
+  OMP_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+
 jobs:
   train:
     runs-on: ubuntu-latest
     timeout-minutes: 355
-    env:
-      PYTHONUNBUFFERED: "1"
-      TINY_VOCA_FRONTEND: arzcs
-      TV_SIZE: small
-      TV_REG: all
-      OMP_NUM_THREADS: "4"
-      MKL_NUM_THREADS: "4"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -47,7 +50,7 @@ jobs:
       - name: python deps
         run: |
           python -m pip install -q --upgrade pip
-          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
           pip install -q librosa soundfile soxr pyarrow datasets speechbrain scikit-learn transformers huggingface_hub
           python -c "import torch; print('torch', torch.__version__, 'threads', torch.get_num_threads())"
 
@@ -120,24 +123,20 @@ jobs:
           echo "ARZ_ESPEAK_ROOT=$GITHUB_WORKSPACE/esrc" >> "$GITHUB_ENV"
           echo "PYTHONPATH=$GITHUB_WORKSPACE/tv-train/src:$GITHUB_WORKSPACE/tv-arz/code" >> "$GITHUB_ENV"
 
-      - name: cache data and features
-        id: cache-data
-        uses: actions/cache@v4
+      - name: restore features
+        id: prep-cache
+        uses: actions/cache@v6
         with:
-          path: |
-            data_legal
-            work
-          key: tv-data-${{ hashFiles('scripts/legal_data.py', 'scripts/cluster_speakers.py', 'scripts/to_tinyvoca.py') }}
+          path: work
+          key: tv-prep-v2
 
-      - name: build data
+      - name: build data and features
+        if: steps.prep-cache.outputs.cache-hit != 'true'
         run: |
+          set -e
           mkdir -p data_legal work
-          if [ ! -f data_legal/manifest.csv ]; then
-            python scripts/legal_data.py --out data_legal --source omnilingual --source fleurs
-          fi
-          if [ ! -f data_legal/speakers.json ]; then
-            python scripts/cluster_speakers.py --manifest data_legal/manifest.csv --out data_legal
-          fi
+          python scripts/legal_data.py --out data_legal --source omnilingual --source fleurs
+          python scripts/cluster_speakers.py --manifest data_legal/manifest.csv --out data_legal
           python - <<'PY'
           import csv, pathlib
           data = pathlib.Path("data_legal")
@@ -147,38 +146,28 @@ jobs:
           hours = sum(float(r["seconds"]) for r in rows) / 3600
           print(f"voices={len(voices)} (fleurs={len(fleurs)}) clips={len(rows)} hours={hours:.2f}")
           assert len(fleurs) >= 5, "manifest not clustered"
+          fields = ["file", "text", "speaker", "seconds", "source", "licence", "split"]
           with open(data / "manifest_used.csv", "w", newline="", encoding="utf-8") as fh:
-              fields = ["file", "text", "speaker", "seconds", "source", "licence", "split"]
               w = csv.DictWriter(fh, fieldnames=fields, delimiter="|")
               w.writeheader()
               for r in rows:
                   w.writerow({k: r[k] for k in fields})
           print("manifest_used:", len(rows))
           PY
-          if [ ! -f work/tv_data/small/train.parquet ]; then
-            python scripts/to_tinyvoca.py --manifest data_legal/manifest_used.csv --out work/tv_data/small --size small
-          fi
-          ls -la work/tv_data/small
-
-      - name: features and annotations
-        run: |
+          python scripts/to_tinyvoca.py --manifest data_legal/manifest_used.csv --out work/tv_data/small --size small
           FEAT=work/features-small
           ANN=work/annotations-small
           CFG=work/tv_data/small/config.json
-          if [ ! -f "$FEAT/train.preparation.json" ]; then
-            python -m tiny_voca.prepare --inputs work/tv_data/small/train.parquet --split train --output "$FEAT" --config "$CFG"
-            python -m tiny_voca.prepare --inputs work/tv_data/small/validation.parquet --split validation --output "$FEAT" --config "$CFG"
-          fi
-          if [ ! -f "$ANN/train.jsonl" ]; then
-            python -c "from huggingface_hub import snapshot_download; snapshot_download('facebook/wav2vec2-lv-60-espeak-cv-ft')"
-            python -m tiny_voca.annotate --features "$FEAT" --output "$ANN"
-          fi
-          du -sh work/* data_legal || true
+          python -m tiny_voca.prepare --inputs work/tv_data/small/train.parquet --split train --output "$FEAT" --config "$CFG"
+          python -m tiny_voca.prepare --inputs work/tv_data/small/validation.parquet --split validation --output "$FEAT" --config "$CFG"
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('facebook/wav2vec2-lv-60-espeak-cv-ft')"
+          python -m tiny_voca.annotate --features "$FEAT" --output "$ANN"
+          du -sh work/* || true
 
       - name: train
         run: |
           SECS=$(( ${{ inputs.train_minutes }} * 60 ))
-          echo "training budget: ${SECS}s, steps: ${{ inputs.total_steps }}"
+          echo "budget ${SECS}s, target steps ${{ inputs.total_steps }}"
           START=$(date +%s)
           python -m tiny_voca.train \
             --train work/annotations-small/train.jsonl \
@@ -192,18 +181,25 @@ jobs:
             --gan-start 4000 --gan-ratio 0.7 --teacher-final 0 || echo "train exited $?"
           END=$(date +%s)
           echo "train wall seconds: $((END-START))"
-          tail -n 40 work/small/runs-base/train.log 2>/dev/null || true
+          tail -n 60 work/small/runs-base/train.log 2>/dev/null || true
+
+      - name: the numbers
+        if: always()
+        run: |
           python - <<'PY'
-          import glob, re, os
-          logs = glob.glob("work/small/runs-base/train.log")
-          if logs:
-              txt = open(logs[0], encoding="utf-8", errors="replace").read()
-              steps = re.findall(r"step[ =:]?(\d+)", txt)
-              print("last step markers:", steps[-5:] if steps else "none")
-              print(txt[-1500:])
+          import glob, json, os, re
+          log = "work/small/runs-base/train.log"
+          txt = open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else ""
+          steps = re.findall(r"step[ =:]?\s*(\d+)", txt, re.I)
+          print("last steps seen:", steps[-6:])
+          print(txt[-2000:])
+          ck = sorted(glob.glob("work/small/runs-base/**/*.pt", recursive=True))
+          print("checkpoints:", ck[-5:])
+          open("train-summary.json", "w").write(json.dumps({"steps": steps[-1] if steps else None, "checkpoints": ck[-5:]}, indent=1))
           PY
 
       - name: sample
+        if: always()
         run: |
           CK=$(ls -t work/small/runs-base/inference.pt work/small/runs-base/checkpoint_*.pt 2>/dev/null | head -1)
           echo "checkpoint: $CK"
@@ -212,13 +208,14 @@ jobs:
             ls -la sample.wav || true
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ckpt-${{ github.run_id }}
           path: |
             work/small/runs-base/**/*.pt
             work/small/runs-base/train.log
+            train-summary.json
             sample.wav
           if-no-files-found: warn
           retention-days: 30
