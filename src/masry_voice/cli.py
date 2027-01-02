@@ -99,6 +99,9 @@ def main(argv=None):
     r.add_argument("--assets", default="assets/audio")
     r.add_argument("--timeline", default="", help="write the timeline as JSON here")
     r.add_argument("--lexicon", default="", help="pronunciation lexicon TSV (default lexicon/eg.tsv)")
+    r.add_argument("--dialect", default="",
+                   help="stack one dialect layer over the dictionary: cairo, saidi, bahrawi, "
+                        "sinai, aswani, wahat (all drafts)")
     r.add_argument("--duck-db", type=float, default=None,
                    help="how far the bed drops under dialogue, in dB (default 25)")
 
@@ -114,6 +117,7 @@ def main(argv=None):
     sy.add_argument("--engine", default="tinyvoca", choices=["tinyvoca", "voicetut", "edge", "kemetone", "chatterbox", "gemini"])
     sy.add_argument("--voice", default="arzcs_male")
     sy.add_argument("--lexicon", default="")
+    sy.add_argument("--dialect", default="", help="stack a dialect layer over the dictionary")
     sy.add_argument("--speed", type=float, default=1.0,
                     help="pace: 1.0 as generated, 1.1 a touch quicker (default 1.0)")
 
@@ -145,7 +149,8 @@ def main(argv=None):
         if not text:
             raise SystemExit("say: empty text (pass --text or --text-file)")
         wave = say_fn(_engine(args.engine), text, args.voice,
-                      lexicon=lexicon.load(args.lexicon or None), speed=args.speed)
+                      lexicon=lexicon.load(args.lexicon or None, dialect=args.dialect or None),
+                      speed=args.speed)
         say_write(args.out, wave)
         print(f"wrote {args.out}  {len(wave)/24000:.2f}s  {args.voice}")
         return 0
@@ -177,7 +182,8 @@ def main(argv=None):
     engine = _engine(args.engine)
     check_voice_map(args.engine, getattr(engine, "voices", []), voices)
     _, timeline = episode.run(args.script, args.out, engine, voices, assets_dir=args.assets,
-                              lexicon_path=args.lexicon or None, duck_db=args.duck_db)
+                              lexicon_path=args.lexicon or None, duck_db=args.duck_db,
+                              dialect=args.dialect or None)
     if args.timeline:
         json.dump(timeline, open(args.timeline, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"timeline -> {args.timeline}")

@@ -22,7 +22,7 @@ def effect_budget(seconds: float) -> int:
 
 def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
           log=print, lexicon_path: str | None = None,
-          duck_db: float | None = None) -> tuple[np.ndarray, list[dict]]:
+          duck_db: float | None = None, dialect: str | None = None) -> tuple[np.ndarray, list[dict]]:
     """Render every line, place beds and effects, return (master, timeline).
 
     Mix rule (his ear, 31 Dec 2026): the voice wins. The bed sits well under dialogue —
@@ -31,7 +31,7 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
     """
     if not voices:
         raise ValueError("no voices: pass at least a narrator, e.g. {'narrator': 'arzcs_male'}")
-    table = lex.load(lexicon_path)
+    table = lex.load(lexicon_path, dialect=dialect)
     warned: set[str] = set()
     timeline, t = [], 0
     parts: list[np.ndarray] = []
@@ -125,7 +125,7 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
 
 def run(script_path: str, out_path: str, engine, voices: dict[str, str],
         assets_dir: str = "assets/audio", log=print, lexicon_path: str | None = None,
-        duck_db: float | None = None):
+        duck_db: float | None = None, dialect: str | None = None):
     text = open(script_path, encoding="utf-8").read()
     script = parse(text, title=os.path.basename(script_path))
     for warning in script.warnings:
@@ -138,7 +138,7 @@ def run(script_path: str, out_path: str, engine, voices: dict[str, str],
         f"{len([c for c in script.cues if c.kind=='amb'])} beds, "
         f"{len([c for c in script.cues if c.kind=='sfx'])} effects")
     master, timeline = build(script, engine, voices, assets_dir, log=log,
-                             lexicon_path=lexicon_path, duck_db=duck_db)
+                             lexicon_path=lexicon_path, duck_db=duck_db, dialect=dialect)
     mix.write(out_path, mix.to_stereo(master))
     log(f"wrote {out_path}  {len(master)/render.SR:.1f}s")
     return master, timeline

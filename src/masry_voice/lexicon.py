@@ -35,6 +35,7 @@ from . import paths
 LAYERS = ("eg.tsv", "tashkeel-eg.tsv", "eg-pron.tsv")
 UNVERIFIED = "eg-pron.unverified.tsv"
 PLAIN = "eg-pron.plain.tsv"
+DIALECTS = "dialects"
 DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "eg.tsv")
 _warned = False
 
@@ -91,11 +92,28 @@ def _read(path: str) -> dict[str, str]:
     return table
 
 
-def load(path: str | None = None, include_unverified: bool = False) -> dict[str, str]:
+def dialect_path(name: str) -> str:
+    """The file for one dialect layer, and a sentence naming the ones that exist."""
+    found = paths.find("lexicon", DIALECTS, f"{name}.tsv")
+    if found is None:
+        here = paths.find("lexicon", DIALECTS)
+        known = sorted(p.stem for p in here.glob("*.tsv")) if here else []
+        raise SystemExit(f"masry-voice: no dialect layer {name!r}. "
+                         f"The layers here are: {', '.join(known) or 'none'}")
+    return str(found)
+
+
+def load(path: str | None = None, include_unverified: bool = False,
+         dialect: str | None = None) -> dict[str, str]:
     """The merged lexicon, or one file when `path` names it.
 
     `include_unverified` adds lexicon/eg-pron.unverified.tsv, whose entries no reference has
     confirmed. It is off by default so a run never picks up an unchecked reading by accident.
+
+    `dialect` stacks `lexicon/dialects/<name>.tsv` on top of the merged layers. A dialect file
+    holds only the words whose reading differs from Cairene, so it has to win over the base, and
+    the run that asked for it asked for exactly that. `cairo` is the base and changes nothing.
+    Every dialect layer is a draft: read its own header before rendering an episode in it.
     """
     global _warned
     if path:
@@ -104,6 +122,8 @@ def load(path: str | None = None, include_unverified: bool = False) -> dict[str,
     table = Table()
     for name in reversed(LAYERS):            # lowest precedence first, so eg.tsv lands last
         table.update(_read(os.path.join(base, name)))
+    if dialect:
+        table.update(_read(dialect_path(dialect)))   # the requested dialect outranks the base
     if include_unverified:                   # lowest precedence of all: a confirmed line wins
         for key, value in _read(os.path.join(base, UNVERIFIED)).items():
             table.setdefault(key, value)
