@@ -1,0 +1,77 @@
+# The pronunciation lexicon
+
+Egyptian Arabic is written without its vowels, and a text-to-speech model handed a bare word
+guesses which vowels belong to it: «ميت» comes out "meet", «قبر» comes out with the wrong emphasis.
+The front end already writes numbers out as words for the same reason. The lexicon does it for
+words: one line per word, the spelling the engine should actually say.
+
+## The layers, and why there is more than one
+
+| file | what it is | how it was checked |
+| --- | --- | --- |
+| `lexicon/eg.tsv` | words the phonemiser was measured on, one line each with its reading in the comments | run through `arz_frontend` (tiny-voca) and written down |
+| `lexicon/tashkeel-eg.tsv` | the hand diacritics that fixed Higgs on the show's own text | rendered, then diffed against the transcript |
+| `lexicon/eg-pron.tsv` | the Egyptian dictionary: 1,477 entries | every line passes `tests/test_lexicon_layers.py` |
+
+`masry_voice.lexicon.load()` merges them in that order, first wins. A measured entry is never
+overruled by a broad list. `load(path)` reads one file and replaces the stack, which is what
+`--lexicon` does in the render and audit workflows.
+
+## What a line means
+
+    written<TAB>spoken<TAB>alternative
+
+`spoken` is the same word, not a translation. Strip its marks and the vowel carriers (ا و ي) and you
+get `written` back, up to what Egyptian writing already does: ة/ه, ى/ي, أ/إ/آ/ا, and a letter the
+dialect does not say (ذ → د, the ل in «علشان» → «عشان»). No Egyptian word is spelled as its Fusha
+equivalent or the reverse; a test enforces this on every line.
+
+`alternative` is a second accepted reading, when the word genuinely has one (بقى: بَقَى / بِقَى).
+
+## How much it covers
+
+Measured on the script text of four written episodes (42,106 words, 5,122 different words —
+the scripts as written, not anyone's messages), with `scripts/build_eg_lexicon.py`:
+
+| | before | after |
+| --- | --- | --- |
+| entries | 67 | 1,520 |
+| words of the episode text the dictionary reaches | 4.2% | 80.3% |
+| different words covered | 63 | 1,311 |
+
+A word the dictionary does not have is left exactly as it was: no marks, the model's own reading.
+That is why the coverage number is the one to grow, and why the script reports the uncovered words
+ranked by how often the episode says them.
+
+## Growing it
+
+    python3 scripts/build_eg_lexicon.py out/seg.txt --top 40 --out /tmp/next.tsv
+
+The episode text is passed in and never stored in this repository; the show's scripts are not
+public. Fill the middle column of the TSV it writes, append it, re-run the tests.
+
+## The audio check
+
+`examples/lexicon-sample.txt` is 68 words built from the failures the audits found (قعد، قلت، خبط،
+ضلمة، طين، emphatic ض ظ ط ق). Rendered twice on the Edge `ar-EG-ShakirNeural` voice — once with the
+lexicon, once without — and transcribed with the same ASR:
+
+| render | words heard as the Egyptian pronunciation |
+| --- | --- |
+| without the lexicon | 66/68 (97.1%) |
+| with the lexicon | 68/68 (100%) |
+
+Both misses were the same word: «قلت» said as the written form instead of «قُولْت». That is a real
+but small effect, because Edge is a large model that reads undiacritized Arabic well. The engine
+that actually fails on this text is the Higgs Egyptian fine-tune; measuring it needs a GPU run
+(`.github/workflows/higgs-tashkeel.yml` takes a lexicon path), not a CPU box.
+
+## Sources
+
+The word list is the show's own scripts — the text the episodes were written from, never a
+message anyone typed. The Egyptian forms are written by hand for this repository, and a single
+word carries no one's speech: no sentence, instruction or remark of the owner's is stored here,
+and nothing from him goes in without his explicit yes. `arz.wikipedia.org` (CC BY-SA 4.0) was read to cross-check which words are ordinary
+Egyptian rather than one script's habit; no Wikipedia text is stored or shipped, only the
+observation that a word is common. Nothing here comes from a song lyric, a video transcript or
+anyone's personal data. See `NOTICE`.
