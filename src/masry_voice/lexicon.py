@@ -34,12 +34,14 @@ from __future__ import annotations
 import os
 import re
 import sys
+import warnings
 
 from . import paths
 
 # highest precedence first
 LAYERS = ("eg.tsv", "tashkeel-eg.tsv", "eg-pron.tsv")
 OWNED = "owned"
+IMPORTED = "imported"
 UNVERIFIED = "eg-pron.unverified.tsv"
 PLAIN = "eg-pron.plain.tsv"
 DIALECTS = "dialects"
@@ -122,6 +124,22 @@ def dialect_path(name: str) -> str:
     return str(found)
 
 
+def missing_layers(base: str, include_unverified: bool = False) -> list[str]:
+    """The layers this loader reads that are not where it expects them.
+
+    A wheel that shipped the layers flat instead of in their own directories dropped
+    `imported/` and `owned/` without a word: the table came out 13,879 entries short and every
+    reading in those layers was silently off. Naming what is missing is the difference between
+    a quiet wrong answer and a message someone can act on.
+    """
+    wanted = [*LAYERS, ENGLISH_HAND, ENGLISH, ENGLISH_BRIDGE, PLAIN]
+    if include_unverified:
+        wanted.append(UNVERIFIED)
+    paths_to_check = [os.path.join(base, name) for name in wanted]
+    paths_to_check += [os.path.join(base, IMPORTED), os.path.join(base, OWNED)]
+    return [os.path.relpath(p, base) for p in paths_to_check if not os.path.exists(p)]
+
+
 def load(path: str | None = None, include_unverified: bool = False,
          dialect: str | None = None) -> dict[str, str]:
     """The merged lexicon, or one file when `path` names it.
@@ -138,10 +156,17 @@ def load(path: str | None = None, include_unverified: bool = False,
     if path:
         return _read(path)
     base = os.path.dirname(DEFAULT)          # a checkout and a wheel both keep the layers together
+    gone = missing_layers(base, include_unverified)
+    if gone:
+        warnings.warn(
+            f"masry-voice: the lexicon at {base} is missing {', '.join(gone)}; the words in "
+            f"those layers fall back to the engine's own reading. An install that drops a "
+            f"layer is broken, not a script without a lexicon.",
+            RuntimeWarning, stacklevel=2)
     table = Table()
     # Words that came from someone else's corpus live in lexicon/imported/, one file per source,
     # each under that source's licence. They are read first so a reading written here always wins.
-    imported = os.path.join(base, "imported")
+    imported = os.path.join(base, IMPORTED)
     if os.path.isdir(imported):
         for name in sorted(os.listdir(imported)):
             if name.endswith(".tsv"):

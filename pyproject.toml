@@ -48,9 +48,13 @@ where = ["src"]
 # The dialect layers ship too, because `load(dialect=...)` stacks them on the base.
 [tool.setuptools.data-files]
 "share/masry-voice" = ["lexicon/eg.tsv", "lexicon/tashkeel-eg.tsv", "lexicon/eg-pron.tsv",
-                       "lexicon/eg-pron.plain.tsv", "lexicon/eg-pron.unverified.tsv", "lexicon/imported/*.tsv",
-                       "lexicon/en-pron.tsv",
-                       "lexicon/dialects/aswani.tsv", "lexicon/dialects/bahrawi.tsv",
-                       "lexicon/dialects/cairo.tsv", "lexicon/dialects/saidi.tsv",
-                       "lexicon/dialects/sinai.tsv", "lexicon/dialects/wahat.tsv",
+                       "lexicon/eg-pron.plain.tsv", "lexicon/eg-pron.unverified.tsv",
+                       "lexicon/en-pron.tsv", "lexicon/en-extra.tsv", "lexicon/en-bridge.tsv",
                        "assets/manifest.json", "assets/sfx-build.sh"]
+# A layer that lives in a directory keeps that directory in the installed tree, because
+# `lexicon.load()` finds it by looking for a directory with that name. Flattened into
+# share/masry-voice they were dropped with no message at all: an installed wheel loaded 133,156
+# entries where a checkout loaded 147,035, and the count check in ci.yml is what caught it.
+"share/masry-voice/imported" = ["lexicon/imported/*.tsv"]
+"share/masry-voice/owned" = ["lexicon/owned/*.tsv"]
+"share/masry-voice/dialects" = ["lexicon/dialects/*.tsv"]

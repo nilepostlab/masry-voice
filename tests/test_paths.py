@@ -58,9 +58,11 @@ def test_a_missing_manifest_is_a_clear_error_not_a_traceback(tmp_path, monkeypat
 def test_a_missing_default_lexicon_says_so_once(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(lexicon, "DEFAULT", str(tmp_path / "nope.tsv"))
     monkeypatch.setattr(lexicon, "_warned", False)
-    assert lexicon.load() == {}
+    with pytest.warns(RuntimeWarning, match="missing"):
+        assert lexicon.load() == {}
     assert "no pronunciation lexicon" in capsys.readouterr().err
-    lexicon.load()
+    with pytest.warns(RuntimeWarning, match="missing"):
+        lexicon.load()
     assert capsys.readouterr().err == ""       # once, not on every line of a render
 
 

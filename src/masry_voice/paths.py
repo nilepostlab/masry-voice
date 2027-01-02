@@ -20,11 +20,21 @@ USER_SHARE = Path(site.USER_BASE) / "share" / "masry-voice" if site.USER_BASE el
 
 
 def candidates(*parts: str):
-    """Every place a data file may be, most specific first."""
+    """Every place a data file may be, most specific first.
+
+    The installed tree drops the top-level directory name: `lexicon/dialects/saidi.tsv` ships as
+    `share/masry-voice/dialects/saidi.tsv`, keeping the layer's own directory because that is how
+    the loader finds it. A wheel built before that kept every file flat in `share/masry-voice`, so
+    that shape is still tried.
+    """
     yield CHECKOUT.joinpath(*parts)                 # a source checkout
-    yield SHARE / Path(*parts).name                 # a wheel in an environment
+    if len(parts) > 1:
+        yield SHARE.joinpath(*parts[1:])            # a wheel, keeping the layer's directory
+        yield SHARE / Path(*parts).name             # a wheel that kept every file flat
     if USER_SHARE is not None:
-        yield USER_SHARE / Path(*parts).name        # pip install --user
+        if len(parts) > 1:                          # pip install --user, the same two shapes
+            yield USER_SHARE.joinpath(*parts[1:])
+        yield USER_SHARE / Path(*parts).name
     yield Path.cwd().joinpath(*parts)               # run from somewhere else
 
 
