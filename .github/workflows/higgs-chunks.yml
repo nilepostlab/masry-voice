@@ -5,22 +5,52 @@ name: higgs-chunks
 # that turns a 74-minute episode into under an hour of wall clock.
 on:
   workflow_dispatch:
-    inputs:
-      chunks:
-        default: "6"
 permissions:
   contents: read
 env:
   PYTHONUNBUFFERED: "1"
 jobs:
+  plan:
+    # The episode is not ten chunks. Count them from the text first and hand the list to the
+    # matrix: the list used to be [0..9] while the input that was supposed to set it was read by
+    # nobody, so a 74-minute episode rendered its first five minutes and reported success.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      indices: ${{ steps.count.outputs.indices }}
+      chunks: ${{ steps.count.outputs.chunks }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: the split needs numpy
+        run: pip install numpy
+      - id: count
+        env:
+          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+        run: |
+          if [ -z "${TAOON_TEXT:-}" ]; then echo "::error::TAOON_TEXT is empty"; exit 1; fi
+          mkdir -p out
+          printf '%s' "$TAOON_TEXT" > out/seg.txt
+          python scripts/higgs_long.py prep --text-file out/seg.txt \
+            --lexicon lexicon/tashkeel-eg.tsv --out out --chunk-chars 360
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          n = json.load(open("out/count.json"))["chunks"]
+          print(f"chunks={n}")
+          print(f"indices={json.dumps(list(range(n)))}")
+          PY
+
   chunk:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: 20
       matrix:
-        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        index: ${{ fromJson(needs.plan.outputs.indices) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -67,7 +97,7 @@ jobs:
           if-no-files-found: warn
 
   merge:
-    needs: chunk
+    needs: [plan, chunk]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -88,9 +118,14 @@ jobs:
           import json, glob, subprocess, pathlib
           wavs = sorted(glob.glob("artifacts/chunk-*/chunk-*.wav"), key=lambda p: int(p.rsplit("-", 1)[-1].split(".")[0]))
           wavs = [str(pathlib.Path(w).resolve()) for w in wavs]
-          print("chunks:", len(wavs))
+          expected = json.load(open("artifacts/chunk-0/count.json"))["chunks"]
+          print("chunks:", len(wavs), "of", expected)
           if not wavs:
               raise SystemExit("nothing rendered")
+          # A chunk that never rendered used to pass: the merge counted what it found and called
+          # the result an episode. A short episode is a failed render, not a smaller one.
+          if len(wavs) != expected:
+              raise SystemExit(f"rendered {len(wavs)} chunks of {expected}: refusing to publish a partial episode")
           listing = pathlib.Path("artifacts/list.txt")
           listing.write_text("".join(f"file '{w}'\n" for w in wavs))
           subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",str(listing),
