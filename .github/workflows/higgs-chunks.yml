@@ -61,7 +61,9 @@ jobs:
         with:
           retention-days: 1
           name: chunk-${{ matrix.index }}
-          path: out/
+          path: |
+            out/**
+            !out/**/*.txt
           if-no-files-found: warn
 
   merge:

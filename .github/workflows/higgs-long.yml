@@ -75,7 +75,9 @@ jobs:
         with:
           retention-days: 1
           name: higgs-long
-          path: out/
+          path: |
+            out/**
+            !out/**/*.txt
           if-no-files-found: warn
 
 # registration probe: a comment-only change, re-pushed so GitHub indexes this file

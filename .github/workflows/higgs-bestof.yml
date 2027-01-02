@@ -60,7 +60,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: plan
-          path: out/
+          path: |
+            out/**
+            !out/**/*.txt
           retention-days: 7
 
   chunk:
@@ -137,7 +139,9 @@ jobs:
         with:
           retention-days: 1
           name: chunk-${{ matrix.index }}
-          path: out/
+          path: |
+            out/**
+            !out/**/*.txt
           if-no-files-found: warn
 
   merge:
