@@ -150,3 +150,5 @@ jobs:
             out/timing.json
             out/script.txt
           retention-days: 14
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file
