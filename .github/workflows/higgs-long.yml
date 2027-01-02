@@ -1,11 +1,15 @@
 name: higgs-long
 
-# The Egyptian 4 B checkpoint on three real minutes of the show, at its own speed, measured.
+# The Egyptian 4 B checkpoint on the first few real minutes of the show, at its own speed,
+# measured. The text comes from the TAOON_TEXT secret: it is the show's own script, and that is
+# not in this repository.
 on:
   workflow_dispatch:
     inputs:
       minutes:
+        description: "how many minutes of the text to render"
         default: "3"
+        required: false
 permissions:
   contents: read
 env:
@@ -42,14 +46,30 @@ jobs:
           if [ -n "$TAOON_TEXT" ]; then
             printf '%s' "$TAOON_TEXT" > out/seg.txt
             echo "text from the secret: $(wc -c < out/seg.txt) bytes"
-            echo "TEXT_ARG=--text-file out/seg.txt" >> "$GITHUB_ENV"
           else
-            echo "TEXT_ARG=--rss https://anchor.fm/s/11c0f8b20/podcast/rss" >> "$GITHUB_ENV"
+            echo "::error::no TAOON_TEXT secret. This workflow renders the show's own text, and that text is not in the repository: set the secret, or run it from a fork with your own text."
+            exit 1
           fi
-      - name: three minutes, measured
+      - name: the first N minutes of it
+        run: |
+          python - "${{ inputs.minutes }}" <<'PY'
+          import pathlib, sys
+          # 11.3 characters a second, measured rather than guessed: the narration lines of
+          # examples/ep01_after_midnight.txt (250 characters) rendered to 22.13 s of audio with
+          # the default engine, which is 125 words a minute at the pace the show settled on.
+          want = int(float(sys.argv[1] or 3) * 60 * 11.3)
+          text = pathlib.Path("out/seg.txt").read_text(encoding="utf-8")
+          if len(text) > want:
+              cut = text[:want]
+              best = max(cut.rfind(sep) for sep in ("\n", ".", "؟", "!"))
+              text = cut[:best + 1] if best > want * 0.5 else cut
+          pathlib.Path("out/seg-cut.txt").write_text(text, encoding="utf-8")
+          print(f"{len(text)} characters, about {len(text) / 11.3 / 60:.1f} minutes")
+          PY
+      - name: the minutes, measured
         run: |
           export MASRI_DIR=$(cat masri.dir)
-          python scripts/higgs_long.py $TEXT_ARG --minutes "${{ inputs.minutes }}" --out out
+          python scripts/higgs_long.py run --text-file out/seg-cut.txt --out out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

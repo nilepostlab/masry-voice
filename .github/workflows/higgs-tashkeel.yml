@@ -43,7 +43,7 @@ jobs:
       - name: render with the lexicon
         run: |
           export MASRI_DIR=$(cat masri.dir)
-          python scripts/higgs_long.py --text-file out/seg.txt --lexicon lexicon/tashkeel-eg.tsv \
+          python scripts/higgs_long.py run --text-file out/seg.txt --lexicon lexicon/tashkeel-eg.tsv \
             --whisper "${{ inputs.whisper }}" --out out
       - uses: actions/upload-artifact@v4
         if: always()

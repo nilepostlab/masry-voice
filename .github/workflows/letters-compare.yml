@@ -3,6 +3,10 @@ name: letters-compare
 # One sentence, four ways: the emphatic letters ض ظ ق, judged by ear and by whisper large-v3.
 on:
   workflow_dispatch:
+    inputs:
+      ref_url:
+        description: "URL of the 12 s reference clip the models clone: audio we are allowed to use"
+        required: true
 permissions:
   contents: read
 env:
