@@ -51,7 +51,40 @@ Lexicon sources
   apart from eg-pron.tsv: lahga-arz.tsv is distributed under CC BY-SA 4.0 with attribution to
   Lahga, and carries its own licence header, while the other lexicon layers keep the repository's
   own licence. Anyone redistributing lahga-arz.tsv must keep CC BY-SA 4.0 and the attribution.
-- Egyptian vocabulary harvested from RanaGaber/Egy_AMIYA (Apache License 2.0, https://huggingface.co/datasets/RanaGaber/Egy_AMIYA), Tatoeba Egyptian Arabic sentences (CC BY 2.0, https://tatoeba.org), and fr3on/egyptian-dialogue (CC BY 4.0, https://huggingface.co/datasets/fr3on/egyptian-dialogue). Single words only; no sentences or transcripts are stored or redistributed.
+English layer (lexicon/en-pron.tsv)
+- Generated from CMUdict, the Carnegie Mellon Pronouncing Dictionary, by
+  scripts/build_en_lexicon.py: each English word's first pronunciation, with the ARPAbet phonemes
+  written as Arabic letters. Nothing of CMUdict is stored except a word and how it is said.
+  CMUdict keeps its own terms, and this notice travels with it:
+
+  Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without modification, are permitted
+  provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice, this list of
+     conditions and the following disclaimer. The contents of this file are deemed to be source
+     code.
+  2. Redistributions in binary form must reproduce the above copyright notice, this list of
+     conditions and the following disclaimer in the documentation and/or other materials provided
+     with the distribution.
+
+  This work was supported in part by funding from the Defense Advanced Research Projects Agency,
+  the Office of Naval Research and the National Science Foundation of the United States of
+  America, and by member companies of the Carnegie Mellon Sphinx Speech Consortium. We
+  acknowledge the contributions of many volunteers to the expansion and improvement of this
+  dictionary.
+
+  THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND ANY EXPRESSED OR IMPLIED
+  WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+  FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY NOR ITS
+  EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+  USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+  ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+- - Egyptian vocabulary harvested from RanaGaber/Egy_AMIYA (Apache License 2.0, https://huggingface.co/datasets/RanaGaber/Egy_AMIYA), Tatoeba Egyptian Arabic sentences (CC BY 2.0, https://tatoeba.org), and fr3on/egyptian-dialogue (CC BY 4.0, https://huggingface.co/datasets/fr3on/egyptian-dialogue). Single words only; no sentences or transcripts are stored or redistributed.
 - Proper-noun filtering of those word lists used a names gazetteer (Abdullah-afify/egyptian-names,
   MIT) and a curated list of public figures, clubs, places and brands; the gazetteer itself is not
   redistributed here.

@@ -49,6 +49,7 @@ where = ["src"]
 [tool.setuptools.data-files]
 "share/masry-voice" = ["lexicon/eg.tsv", "lexicon/tashkeel-eg.tsv", "lexicon/eg-pron.tsv",
                        "lexicon/eg-pron.plain.tsv", "lexicon/eg-pron.unverified.tsv",
+                       "lexicon/en-pron.tsv",
                        "lexicon/dialects/aswani.tsv", "lexicon/dialects/bahrawi.tsv",
                        "lexicon/dialects/cairo.tsv", "lexicon/dialects/saidi.tsv",
                        "lexicon/dialects/sinai.tsv", "lexicon/dialects/wahat.tsv",

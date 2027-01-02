@@ -13,6 +13,7 @@ words: one line per word, the spelling the engine should actually say.
 | `lexicon/tashkeel-eg.tsv` | the hand diacritics that fixed Higgs on the show's own text | rendered, then diffed against the transcript |
 | `lexicon/eg-pron.tsv` | the Egyptian dictionary: the words the episodes use, vocalised | every line passes `tests/test_lexicon_layers.py`; `scripts/build_eg_lexicon.py` prints the entry count |
 | `lexicon/eg-pron.plain.tsv` | words the dictionary knows but leaves to the engine, with no marks at all | a reference covers them, but its reading cannot be written without a mark we know is wrong |
+| `lexicon/en-pron.tsv` | English words the narrator may say inside a sentence, spelled the way an Arabic front end reads them | ARPAbet from CMUdict, mapped to Arabic letters by rule, not by ear |
 
 `masry_voice.lexicon.load()` merges them in that order, first wins. A measured entry is never
 overruled by a broad list. `load(path)` reads one file and replaces the stack, which is what
@@ -135,3 +136,24 @@ same form as its "spoken" value, because there is nothing to add. The loader rea
 lowest precedence of all, so a word with a verified reading always wins. In a render the engine
 then reads the word from plain text, the way it reads any word the lexicon does not carry. A
 wrong mark is read out loud; a plain word is not.
+
+## English inside an Egyptian sentence
+
+An English word in the middle of an Egyptian line is not a translation problem, it is a
+pronunciation problem: every engine here is an Arabic engine. Handed `test`, the Arabic front end
+either spells the word out letter by letter or asks for an English phonemiser that may not be
+installed; handed `تِست`, it says "test" with an Egyptian accent, which is what a narrator does
+with a foreign word anyway.
+
+`lexicon/en-pron.tsv` is that mapping, generated from CMUdict (BSD-2-Clause, see `NOTICE`) by
+`scripts/build_en_lexicon.py`: 125,923 words, each one's first pronunciation written as Arabic
+letters, with the vowel marks that force the reading. The letters were checked against the same
+forked espeak-ng the dialect layers were checked with (`-v ar -q --ipa`): ڤ and چ come out as
+nothing at all, so v is written ف and tʃ is written تش.
+
+It is merged at the lowest precedence, so a word written by hand in `eg.tsv` wins over it, and it
+is matched with a Latin word boundary of its own, so `test` is not found inside `testing`. A Latin
+word the file does not have is left exactly as it is and reaches the engine unchanged: the
+engine's own English phonemiser is the fallback, and `scripts/setup_tinyvoca.sh` installs the data
+it needs. Nobody has listened to the 125,923 lines. A word whose English pronunciation matters in
+an episode belongs in `eg.tsv`, written by hand.

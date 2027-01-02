@@ -36,6 +36,7 @@ LAYERS = ("eg.tsv", "tashkeel-eg.tsv", "eg-pron.tsv")
 UNVERIFIED = "eg-pron.unverified.tsv"
 PLAIN = "eg-pron.plain.tsv"
 DIALECTS = "dialects"
+ENGLISH = "en-pron.tsv"
 DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "eg.tsv")
 _warned = False
 
@@ -47,6 +48,15 @@ _warned = False
 LETTERS = "\u0621-\u064A\u0671\u067E\u0686\u0698\u06A4\u06A5\u06AF\u06CC\u06D2"
 _BOUND_L = r"(?<![" + LETTERS + r"])"
 _BOUND_R = r"(?![" + LETTERS + r"])"
+
+# The English layer is matched with a Latin boundary of its own, or «test» would be found inside
+# «testing» and inside «tests». A word written with both scripts (an Arabic suffix on an English
+# stem) is matched on its Latin part only when the Arabic letters around it are not Arabic keys
+# themselves, which the two passes settle without a rule.
+LATIN = "A-Za-z"
+_LATIN_RE = re.compile("[" + LATIN + "]")
+_BOUND_L_LATIN = r"(?<![" + LATIN + r"])"
+_BOUND_R_LATIN = r"(?![" + LATIN + r"])"
 
 # The marks sit between the letters of a word, so a bare key never lines up with a vocalised
 # word in the text. `apply` searches the bare form of the text and carries the hit back to the
@@ -124,6 +134,12 @@ def load(path: str | None = None, include_unverified: bool = False,
         table.update(_read(os.path.join(base, name)))
     if dialect:
         table.update(_read(dialect_path(dialect)))   # the requested dialect outranks the base
+    # English keys cannot collide with Arabic ones, so this only adds: a word the show says in
+    # English gets an Arabic spelling the engine can read. A file written by hand in eg.tsv still
+    # wins, because it was merged first and update() would overwrite it -- so this layer is read
+    # with setdefault, and a measured reading always keeps the word.
+    for key, value in _read(os.path.join(base, ENGLISH)).items():
+        table.setdefault(key, value)
     if include_unverified:                   # lowest precedence of all: a confirmed line wins
         for key, value in _read(os.path.join(base, UNVERIFIED)).items():
             table.setdefault(key, value)
@@ -137,7 +153,8 @@ def load(path: str | None = None, include_unverified: bool = False,
     return table
 
 
-def _matcher(table: dict[str, str]):
+def _matcher(table: dict[str, str], left: str = _BOUND_L, right: str = _BOUND_R,
+             fold: bool = False):
     """One compiled alternation for the table, longest key first, built once per table."""
     compiled = getattr(table, "_re", None)
     if compiled is not None:
@@ -147,7 +164,8 @@ def _matcher(table: dict[str, str]):
     keys = sorted({bare(k) for k in table if bare(k)}, key=len, reverse=True)  # «ميتة» before «ميت»
     if not keys:
         return None
-    pattern = re.compile(_BOUND_L + "(" + "|".join(re.escape(k) for k in keys) + ")" + _BOUND_R)
+    pattern = re.compile(left + "(" + "|".join(re.escape(k) for k in keys) + ")" + right,
+                         re.IGNORECASE if fold else 0)
     if isinstance(table, Table):
         table._re = pattern
     return pattern
@@ -161,6 +179,19 @@ def _index(table: dict[str, str]) -> dict[str, str]:
         if isinstance(table, Table):
             table._index = index
     return index
+
+
+def _split(table: dict[str, str]):
+    """The table cut in two: Arabic keys and Latin keys, each matched with its own boundary."""
+    parts = getattr(table, "_split", None)
+    if parts is None:
+        arabic, latin = Table(), Table()
+        for key, value in table.items():
+            (latin if _LATIN_RE.search(key) else arabic)[key] = value
+        parts = (arabic, latin)
+        if isinstance(table, Table):
+            table._split = parts
+    return parts
 
 
 def _bare_with_spans(text: str) -> tuple[str, list[int]]:
@@ -183,7 +214,22 @@ def apply(text: str, table: dict[str, str] | None = None) -> str:
     """
     if not text or not table:
         return text
-    pattern = _matcher(table)
+    arabic, latin = _split(table)
+    text = _apply_one(text, arabic, _BOUND_L, _BOUND_R)
+    if latin and _LATIN_RE.search(text):
+        text = _apply_one(text, latin, _BOUND_L_LATIN, _BOUND_R_LATIN, fold=True)
+    return text
+
+
+def _apply_one(text: str, table: dict[str, str], left: str, right: str,
+               fold: bool = False) -> str:
+    """One pass of the replacement over one half of the table.
+
+    `fold` is for the English half: a script writes «Higgs» as often as «higgs», and the layer is
+    keyed in lower case. The exact spelling is tried first, so a layer written by hand with a
+    capital in it still wins over the folded one.
+    """
+    pattern = _matcher(table, left, right, fold)
     if pattern is None:
         return text
     index = _index(table)
@@ -198,6 +244,8 @@ def apply(text: str, table: dict[str, str] | None = None) -> str:
         if start < last:                         # inside a replacement already made
             continue
         spoken = index.get(m.group(1))
+        if spoken is None and fold:
+            spoken = index.get(m.group(1).lower())
         if spoken is None:
             continue
         out.append(text[last:start])

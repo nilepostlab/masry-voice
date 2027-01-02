@@ -28,7 +28,7 @@ def data_files() -> set[str]:
 
 
 def test_every_layer_the_loader_reads_ships_in_the_wheel():
-    wanted = set(lexicon.LAYERS) | {lexicon.UNVERIFIED, lexicon.PLAIN}
+    wanted = set(lexicon.LAYERS) | {lexicon.UNVERIFIED, lexicon.PLAIN, lexicon.ENGLISH}
     missing = wanted - data_files()
     assert not missing, f"the wheel would not carry {sorted(missing)}"
 

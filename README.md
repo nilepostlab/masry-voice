@@ -223,8 +223,11 @@ An honest list, so nobody plans a show around something that is not there.
   embeddings into tiny-voca, which needs a GPU.
 - **Numbers are the only thing the front end really understands.** Diacritics are left to the
   model, punctuation does not shape prosody, and there is no SSML.
-- **The pronunciation lexicon is Egyptian words only.** English inside a sentence is whatever the
-  model does with it.
+- **English is spelled from a dictionary, not listened to.** `lexicon/en-pron.tsv` gives an
+  English word an Arabic spelling taken from CMUdict by rule, so it is said with an Egyptian
+  accent. Nobody has listened to those 125,923 lines, and a word whose pronunciation matters
+  belongs in `eg.tsv` by hand. A Latin word the file does not have reaches the engine as it is,
+  which is safe but is the engine's own reading, not ours.
 - **Effects are placed by hand.** The renderer will not find your events, and it will not choose a
   bed for a scene.
 - **No resume.** One failed line fails the render; there is no partial-episode cache.

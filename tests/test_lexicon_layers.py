@@ -44,8 +44,9 @@ def test_the_merged_table_is_the_union_of_the_layers():
     merged = lexicon.load()
     total = sum(len(list(entries(paths.find("lexicon", n)))) for n in lexicon.LAYERS)
     plain = len(list(entries(paths.find("lexicon", lexicon.PLAIN))))
+    english = len(list(entries(paths.find("lexicon", lexicon.ENGLISH))))
     assert len(merged) > max(len(list(entries(paths.find("lexicon", n)))) for n in lexicon.LAYERS)
-    assert len(merged) <= total + plain
+    assert len(merged) <= total + plain + english
 
 
 def test_a_plain_line_is_the_word_and_nothing_more():
