@@ -35,13 +35,17 @@ Lexicon sources
   check which words are ordinary Egyptian usage, and to rank the words the dictionary was missing
   by how often they are actually written. No Wikipedia text is copied, stored or redistributed
   here, and no article was reproduced; a frequency count leaves no text behind.
-- Four open Egyptian-Arabic text corpora were read only to find words the dictionary was
-  missing and to rank them by how often they are actually written: HeshamHaroon/ArzEn-MultiGenre
-  (CC BY 4.0), amgadhasan/arabic_tweets_dialects (MIT, Egyptian subset), fr3on/egyptian-dialogue
-  (CC BY 4.0) and ebubekr53/organic-egyptian-arabic-dialect-dataset (CC BY 4.0). Only single-word
-  forms and their vowel marks are stored; no sentence, tweet, subtitle line or dialogue is
-  reproduced here. Attribution for the word lists: the four datasets above, as published on
-  Hugging Face.
+- Six open Egyptian-Arabic text corpora were read only to find words the dictionary was missing
+  and to rank them by how often they are actually written: amgadhasan/arabic_tweets_dialects (MIT,
+  Egyptian subset), masterofaudio2077/egyptian-podcasts-tts (Apache-2.0, ASR transcripts of Egyptian
+  podcasts), ahmedez10/egyptian-arabic-tts-dataset (Apache-2.0, spoken Egyptian transcripts),
+  HeshamHaroon/ArzEn-MultiGenre (CC BY 4.0), fr3on/egyptian-dialogue (CC BY 4.0) and
+  ebubekr53/organic-egyptian-arabic-dialect-dataset (CC BY 4.0). Only single-word forms and their
+  vowel marks are stored; no sentence, tweet, subtitle line, transcript or dialogue is reproduced
+  here. Attribution for the word lists: the six datasets above, as published on Hugging Face.
+- Proper-noun filtering of those word lists used a names gazetteer (Abdullah-afify/egyptian-names,
+  MIT) and a curated list of public figures, clubs, places and brands; the gazetteer itself is not
+  redistributed here.
 - The vowel marks on part of the dictionary were drafted with the help of a general-purpose
   language model, then accepted only if they passed the repository's own rules (same letters, one
   vowel per letter, no numbers, handles or Latin script, no duplicated entry). The rules are in
