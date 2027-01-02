@@ -1,8 +1,17 @@
-"""A pronunciation lexicon for words the model gets wrong.
+"""The pronunciation lexicon: the words the engine would otherwise read its own way.
 
-The front end reads the marks on a word, so the cheapest fix is to change the spelling we
-hand it: «ميت» is read "meet", «مَيِّت» is read "mayyit"-ish. One line per problem word in
-lexicon/eg.tsv, no model change, no retraining.
+The front end reads the marks on a word, so the cheapest fix is to change the spelling we hand
+it: «ميت» is read "meet", «مَيِّت» is read "mayyit"-ish. One line per problem word, no model
+change, no retraining.
+
+Three layers, merged in a fixed order so a broad list never silently overrules a measured fix:
+
+    lexicon/eg.tsv          entries verified against the phonemiser, each with its reading
+    lexicon/tashkeel-eg.tsv the hand diacritics that fixed Higgs on the show's own text
+    lexicon/eg-pron.tsv     the Egyptian dictionary, built from the show's scripts
+
+The first layer wins. A file named with `load(path)` replaces the whole stack, which is what the
+render and audit workflows do when they pass `--lexicon` explicitly.
 """
 from __future__ import annotations
 import os
@@ -11,37 +20,77 @@ import sys
 
 from . import paths
 
+# highest precedence first
+LAYERS = ("eg.tsv", "tashkeel-eg.tsv", "eg-pron.tsv")
 DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "eg.tsv")
 _warned = False
 
+# a word is a run of Arabic letters; the marks are not part of the boundary, so a key still
+# matches a word that already carries some diacritics
+_BOUND_L = r"(?<![\u0621-\u064A])"
+_BOUND_R = r"(?![\u0621-\u064A])"
 
-def load(path: str | None = None) -> dict[str, str]:
-    global _warned
-    path = path or DEFAULT
+
+class Table(dict):
+    """A dict that remembers its compiled matcher.
+
+    A thousand entries run one regex per entry per line, and an episode is a few hundred lines of
+    several pieces each: that is a second or more of pure matching. One alternation, longest key
+    first, is a single pass.
+    """
+    _re = None
+
+
+def _read(path: str) -> dict[str, str]:
     table: dict[str, str] = {}
     if not path or not os.path.exists(path):
-        # a missing default file means every pronunciation fix is silently gone, which is worth
-        # one line on stderr: it is a broken install, not a script without a lexicon
-        if path == DEFAULT and not _warned:
-            _warned = True
-            print(f"masry-voice: no pronunciation lexicon at {DEFAULT}; "
-                  f"words in lexicon/eg.tsv will be read the model's way", file=sys.stderr)
         return table
-    for line in open(path, encoding="utf-8"):
-        line = line.rstrip("\n")
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        parts = line.split("\t")
-        if len(parts) >= 2 and parts[0].strip():
-            table[parts[0].strip()] = parts[1].strip()
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.rstrip("\n")
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            parts = line.split("\t")
+            if len(parts) >= 2 and parts[0].strip() and parts[1].strip():
+                table[parts[0].strip()] = parts[1].strip()
     return table
 
 
-def apply(text: str, table: dict[str, str] | None = None) -> str:
+def load(path: str | None = None) -> dict[str, str]:
+    """The merged lexicon, or one file when `path` names it."""
+    global _warned
+    if path:
+        return _read(path)
+    base = os.path.dirname(DEFAULT)          # a checkout and a wheel both keep the layers together
+    table = Table()
+    for name in reversed(LAYERS):            # lowest precedence first, so eg.tsv lands last
+        table.update(_read(os.path.join(base, name)))
+    if not table and not _warned:
+        # every pronunciation fix silently gone is a broken install, not a script without a lexicon
+        _warned = True
+        print(f"masry-voice: no pronunciation lexicon at {DEFAULT}; "
+              f"words in lexicon/eg.tsv will be read the model's way", file=sys.stderr)
+    return table
+
+
+def _matcher(table: dict[str, str]):
+    compiled = getattr(table, "_re", None)
+    if compiled is not None:
+        return compiled
     if not table:
+        return None
+    keys = sorted(table, key=len, reverse=True)   # «ميتة» before «ميت»
+    pattern = re.compile(_BOUND_L + "(" + "|".join(re.escape(k) for k in keys) + ")" + _BOUND_R)
+    if isinstance(table, Table):
+        table._re = pattern
+    return pattern
+
+
+def apply(text: str, table: dict[str, str] | None = None) -> str:
+    """Every whole-word key in `text` replaced by its spoken spelling."""
+    if not text or not table:
         return text
-    for written, spoken in table.items():
-        # whole word only: Arabic letters on both sides must not match
-        text = re.sub(r"(?<![\u0621-\u064A])" + re.escape(written) + r"(?![\u0621-\u064A])",
-                      spoken, text)
-    return text
+    pattern = _matcher(table)
+    if pattern is None:
+        return text
+    return pattern.sub(lambda m: table[m.group(1)], text)
