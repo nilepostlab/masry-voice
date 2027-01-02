@@ -1,0 +1,224 @@
+name: train-cpu
+
+# تدريب tiny-voca على معالج GitHub Actions (4 vCPU) — مجاني بلا حدود على ريبو عام،
+# وسقف الوظيفة 6 ساعات. الوظيفة بتبني الداتا مرة واحدة، بتكاش الفيتشرز، وبعدها تدرب
+# في حدود الميزانية اللي بتدخلها، وترفع الـcheckpoint كـartifact عشان اللي بعدها تكمّل منه.
+
+on:
+  workflow_dispatch:
+    inputs:
+      train_minutes:
+        description: "ميزانية التدريب بالدقايق (الوظيفة كلها مسقوفة على 330)"
+        default: "10"
+      total_steps:
+        description: "إجمالي الخطوات المستهدفة"
+        default: "1500"
+      save_every:
+        description: "كل كام خطوة يتحفظ checkpoint"
+        default: "300"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      PYTHONUNBUFFERED: "1"
+      TINY_VOCA_FRONTEND: arzcs
+      TV_SIZE: small
+      TV_REG: all
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake build-essential libsndfile1 ffmpeg
+
+      - name: python deps
+        run: |
+          python -m pip install -q --upgrade pip
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q librosa soundfile soxr pyarrow datasets speechbrain scikit-learn transformers huggingface_hub
+          python -c "import torch; print('torch', torch.__version__, 'threads', torch.get_num_threads())"
+
+      - name: clone code
+        run: |
+          git clone --depth 1 https://github.com/n4ze3m/tiny-voca.git tv-train
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://huggingface.co/oddadmix/tiny-voca-neural-egyptian-code-switching tv-arz
+
+      - name: patch frontend
+        run: |
+          python - <<'PY'
+          import shutil, pathlib
+          train = pathlib.Path("tv-train/src/tiny_voca")
+          arz = pathlib.Path("tv-arz/code")
+          for name in ("arz_frontend", "dizione"):
+              dst = train.parent / name
+              if dst.exists():
+                  shutil.rmtree(dst)
+              shutil.copytree(arz / name, dst)
+          for name in ("text.py", "config.py"):
+              shutil.copy2(arz / "tiny_voca" / name, train / name)
+          patch = '''
+          import os as _os
+
+          _qaf_original_phonemize = phonemize
+
+
+          def _masry_rewrite(symbols):
+              qaf = _os.environ.get("TINY_VOCA_QAF", "\\u0294")
+              keep_loans = _os.environ.get("TINY_VOCA_KEEP_LOAN", "0") == "1"
+              out = []
+              for s in symbols:
+                  if s == "q":
+                      out.append(qaf)
+                  elif s == "p" and not keep_loans:
+                      out.append("b")
+                  elif s == "v" and not keep_loans:
+                      out.append("f")
+                  else:
+                      out.append(s)
+              return tuple(out)
+
+
+          def phonemize(text, addressee=None):
+              result = _qaf_original_phonemize(text, addressee)
+              symbols = _masry_rewrite(result.symbols)
+              if symbols == tuple(result.symbols):
+                  return result
+              return Phonemized(symbols, tuple(SYMBOL_TO_ID[s] for s in symbols),
+                                result.stress, result.unknown, result.optional, result.diacritized)
+          '''
+          with open(train / "text.py", "a", encoding="utf-8") as fh:
+              fh.write(patch)
+          print("patched text.py")
+          PY
+
+      - name: espeak-ng-arz
+        run: |
+          curl -sL --retry 3 -o espeak-ng-arz.tar.gz \
+            "https://huggingface.co/oddadmix/tiny-voca-neural-egyptian-code-switching/resolve/main/espeak-ng-arz.tar.gz"
+          gzip -t espeak-ng-arz.tar.gz
+          rm -rf esrc && mkdir -p esrc
+          tar xzf espeak-ng-arz.tar.gz -C esrc
+          cd esrc && mkdir -p build && cd build
+          cmake .. -DCMAKE_BUILD_TYPE=Release > /tmp/es-cmake.log 2>&1
+          make -j"$(nproc)" >> /tmp/es-cmake.log 2>&1
+          cp src/espeak-ng ../src/espeak-ng && chmod +x ../src/espeak-ng
+          rm -rf ../espeak-ng-data && cp -r espeak-ng-data ../espeak-ng-data
+          ../src/espeak-ng --path=../espeak-ng-data --voices | grep -i arz
+          echo "ARZ_ESPEAK_ROOT=$GITHUB_WORKSPACE/esrc" >> "$GITHUB_ENV"
+          echo "PYTHONPATH=$GITHUB_WORKSPACE/tv-train/src:$GITHUB_WORKSPACE/tv-arz/code" >> "$GITHUB_ENV"
+
+      - name: cache data and features
+        id: cache-data
+        uses: actions/cache@v4
+        with:
+          path: |
+            data_legal
+            work
+          key: tv-data-${{ hashFiles('scripts/legal_data.py', 'scripts/cluster_speakers.py', 'scripts/to_tinyvoca.py') }}
+
+      - name: build data
+        run: |
+          mkdir -p data_legal work
+          if [ ! -f data_legal/manifest.csv ]; then
+            python scripts/legal_data.py --out data_legal --source omnilingual --source fleurs
+          fi
+          if [ ! -f data_legal/speakers.json ]; then
+            python scripts/cluster_speakers.py --manifest data_legal/manifest.csv --out data_legal
+          fi
+          python - <<'PY'
+          import csv, pathlib
+          data = pathlib.Path("data_legal")
+          rows = list(csv.DictReader(open(data / "manifest.csv", encoding="utf-8"), delimiter="|"))
+          voices = {r["speaker"] for r in rows}
+          fleurs = {r["speaker"] for r in rows if r["source"] == "fleurs"}
+          hours = sum(float(r["seconds"]) for r in rows) / 3600
+          print(f"voices={len(voices)} (fleurs={len(fleurs)}) clips={len(rows)} hours={hours:.2f}")
+          assert len(fleurs) >= 5, "manifest not clustered"
+          with open(data / "manifest_used.csv", "w", newline="", encoding="utf-8") as fh:
+              fields = ["file", "text", "speaker", "seconds", "source", "licence", "split"]
+              w = csv.DictWriter(fh, fieldnames=fields, delimiter="|")
+              w.writeheader()
+              for r in rows:
+                  w.writerow({k: r[k] for k in fields})
+          print("manifest_used:", len(rows))
+          PY
+          if [ ! -f work/tv_data/small/train.parquet ]; then
+            python scripts/to_tinyvoca.py --manifest data_legal/manifest_used.csv --out work/tv_data/small --size small
+          fi
+          ls -la work/tv_data/small
+
+      - name: features and annotations
+        run: |
+          FEAT=work/features-small
+          ANN=work/annotations-small
+          CFG=work/tv_data/small/config.json
+          if [ ! -f "$FEAT/train.preparation.json" ]; then
+            python -m tiny_voca.prepare --inputs work/tv_data/small/train.parquet --split train --output "$FEAT" --config "$CFG"
+            python -m tiny_voca.prepare --inputs work/tv_data/small/validation.parquet --split validation --output "$FEAT" --config "$CFG"
+          fi
+          if [ ! -f "$ANN/train.jsonl" ]; then
+            python -c "from huggingface_hub import snapshot_download; snapshot_download('facebook/wav2vec2-lv-60-espeak-cv-ft')"
+            python -m tiny_voca.annotate --features "$FEAT" --output "$ANN"
+          fi
+          du -sh work/* data_legal || true
+
+      - name: train
+        run: |
+          SECS=$(( ${{ inputs.train_minutes }} * 60 ))
+          echo "training budget: ${SECS}s, steps: ${{ inputs.total_steps }}"
+          START=$(date +%s)
+          python -m tiny_voca.train \
+            --train work/annotations-small/train.jsonl \
+            --validation work/annotations-small/validation.jsonl \
+            --output work/small/runs-base \
+            --device cpu \
+            --steps ${{ inputs.total_steps }} \
+            --batch-frames 9000 --max-batch 32 \
+            --save-every ${{ inputs.save_every }} --keep-every 10000 \
+            --max-seconds "$SECS" \
+            --gan-start 4000 --gan-ratio 0.7 --teacher-final 0 || echo "train exited $?"
+          END=$(date +%s)
+          echo "train wall seconds: $((END-START))"
+          tail -n 40 work/small/runs-base/train.log 2>/dev/null || true
+          python - <<'PY'
+          import glob, re, os
+          logs = glob.glob("work/small/runs-base/train.log")
+          if logs:
+              txt = open(logs[0], encoding="utf-8", errors="replace").read()
+              steps = re.findall(r"step[ =:]?(\d+)", txt)
+              print("last step markers:", steps[-5:] if steps else "none")
+              print(txt[-1500:])
+          PY
+
+      - name: sample
+        run: |
+          CK=$(ls -t work/small/runs-base/inference.pt work/small/runs-base/checkpoint_*.pt 2>/dev/null | head -1)
+          echo "checkpoint: $CK"
+          if [ -n "$CK" ]; then
+            python -m tiny_voca.infer --checkpoint "$CK" --text-file examples/voice-sample.txt --output sample.wav --device cpu || echo "sample failed"
+            ls -la sample.wav || true
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ckpt-${{ github.run_id }}
+          path: |
+            work/small/runs-base/**/*.pt
+            work/small/runs-base/train.log
+            sample.wav
+          if-no-files-found: warn
+          retention-days: 30
