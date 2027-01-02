@@ -27,8 +27,10 @@ jobs:
           python-version: "3.11"
       - name: install
         run: |
-          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
-          pip install voicetut-tts faster-whisper soundfile
+          # omnivoice is the base model voicetut-tts is fine-tuned from, and its own package does
+          # not declare it: without this line from_pretrained dies on ModuleNotFoundError
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0
+          pip install omnivoice voicetut-tts faster-whisper soundfile
       - name: synthesize
         run: |
           python - <<'PY'
