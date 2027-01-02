@@ -296,6 +296,9 @@ python3 scripts/build_eg_lexicon.py out/seg.txt --top 40 --out /tmp/next.tsv
 That prints the coverage, then the words the episode says most often that the dictionary is still
 missing, ready to fill in. `docs/lexicon.md` has the layers, the line format and the audio check.
 
+The dictionary is published to be read, not taken: see section 5 of `LICENSE`. Viewing and
+study are fine; any use, commercial or not, needs written permission.
+
 ## Ambience and effects · الخلفية والمؤثرات
 
 Nothing audio is stored in this repository. `assets/manifest.json` lists 25 files — 9 beds
@@ -376,6 +379,11 @@ The number tests are the important ones: `١٩٣١ → ألف وتسعمية و�
 ---
 
 ## Licence · الترخيص
+
+**Lexicon and models: viewing and study only.** The pronunciation dictionary in `lexicon/` and any
+trained weights or checkpoints are not covered by the permissions below. Any use, commercial or
+not, needs written permission from the copyright holder.
+**القاموس والموديل: الكلمات متاحة للعرض والدراسة. أي استخدام — تجاري أو غير تجاري — محتاج موافقة كتابية من صاحب الحقوق.**
 
 Code: the **masry-voice licence** in `LICENSE` — free to use, modify and share on one condition: credit «nilepostlab / masry-voice» with a link to this repo and pass the terms along; commercial use needs written permission; the licence ends if the terms are broken. Third-party components and their licences are listed in `NOTICE`. Models and audio are
 not bundled; each has its own licence and is fetched or rebuilt by the pipeline. Every sampled
