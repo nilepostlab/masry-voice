@@ -35,6 +35,19 @@ episode is out of compliance.
 - A Higgs fine-tune stays private until Boson answers.
 - Boson's contact for a commercial licence: contact@boson.ai.
 
+### What was removed on 2 Jan 2027, and why
+
+This file listed two things as out while the repository still ran them. Both are gone:
+
+- `scripts/finetune_prep.py` and `scripts/finetune_prep2.py` built a training set from the show's
+  own published episodes, and `finetune.yml`, `finetune2.yml` and `finetune2-sample.yml` were the
+  arms that used it. Those episodes are Gemini TTS output: Google's terms do not allow training on
+  it, and the audio carries SynthID. The table above calls this out; the code was still doing it.
+- The `habibi` arm of `clone-strong.yml` and `scripts/clone_strong.py` rendered with
+  `SWivid/Habibi-TTS`, whose weights declare CC-BY-NC-SA-4.0. The workflow called it Apache-2.0,
+  which is the card's prose, not its weights. The other arms in that suite stay: they are
+  evaluation renders, not training, and each carries its own line above.
+
 ## What we may train on
 
 | source | licence | verdict |

@@ -1,7 +1,8 @@
 name: clone-strong
 
 # The strongest open models that do zero-shot cloning, all fed the same 60 s reference of the
-# show's own published voice, all rendering the same test clip on a free CPU runner. Every job
+# show's own published voice, all rendering the same test clip on a free CPU runner. Habibi EGY is not in the list:
+# its weights declare CC-BY-NC-SA-4.0 (docs/licensing.md), so it is out. Every job
 # records what it actually measured. One failed model does not take the suite with it, and the
 # merge job puts whatever came back into a single mp3 with a spoken name before each test.
 on:
@@ -38,45 +39,6 @@ jobs:
         with:
           name: ref
           path: ref/
-          if-no-files-found: warn
-
-  habibi:
-    needs: ref
-    if: ${{ inputs.only == '' || contains(inputs.only, 'habibi') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
-          pip install f5-tts
-      - uses: actions/download-artifact@v4
-        with:
-          name: ref
-          path: ref
-      - name: Habibi EGY checkpoint
-        run: |
-          python - <<'PY'
-          from huggingface_hub import hf_hub_download
-          ck = hf_hub_download("SWivid/Habibi-TTS", "Specialized/EGY/model_100000.safetensors")
-          vc = hf_hub_download("SWivid/Habibi-TTS", "Specialized/EGY/vocab.txt")
-          open("habibi.paths", "w").write(ck + "\n" + vc + "\n")
-          print("ckpt", ck)
-          PY
-      - run: |
-          export HABIBI_CKPT=$(sed -n 1p habibi.paths)
-          export HABIBI_VOCAB=$(sed -n 2p habibi.paths)
-          python scripts/clone_strong.py render --model habibi --ref ref/ref12.wav \
-            --ref-json ref/ref.json --out out
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: out-habibi
-          path: out/
           if-no-files-found: warn
 
   voxcpm:
@@ -199,7 +161,7 @@ jobs:
           if-no-files-found: warn
 
   merge:
-    needs: [ref, habibi, voxcpm, masrihiggs, f5, xtts]
+    needs: [ref, voxcpm, masrihiggs, f5, xtts]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 40

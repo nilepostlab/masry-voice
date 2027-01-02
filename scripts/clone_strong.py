@@ -33,10 +33,6 @@ TEXT = (
 )
 
 MODELS = {
-    "habibi": dict(
-        label="حبيبي، إف فايف المصرية", licence="Apache-2.0", params="0.34B",
-        family="F5-TTS (Habibi EGY)",
-        note="F5-TTS مدرّبة على اللهجة المصرية؛ رخصة Apache للنسخة المصرية تحديدًا"),
     "voxcpm": dict(
         label="فوكس سي بي إم إتنين", licence="Apache-2.0", params="2B",
         family="VoxCPM2",
@@ -54,7 +50,7 @@ MODELS = {
         family="XTTS-v2",
         note="١٧ لغة منها العربي، كلون من ٦ ثواني"),
 }
-ORDER = ["habibi", "voxcpm", "masrihiggs", "f5", "xtts"]
+ORDER = ["voxcpm", "masrihiggs", "f5", "xtts"]
 
 
 def dbfs(x: float) -> float:
@@ -168,15 +164,6 @@ def _f5(ref: str, ref_text: str):
     return np.asarray(wav, dtype=np.float32).reshape(-1), int(sr)
 
 
-def _habibi(ref: str, ref_text: str):
-    from f5_tts.api import F5TTS
-    f5 = F5TTS(model="F5TTS_v1_Base", ckpt_file=os.environ["HABIBI_CKPT"],
-               vocab_file=os.environ["HABIBI_VOCAB"], device="cpu")
-    wav, sr, _ = f5.infer(ref_file=ref, ref_text=ref_text, gen_text=TEXT,
-                          nfe_step=16, cfg_strength=2.0, seed=42)
-    return np.asarray(wav, dtype=np.float32).reshape(-1), int(sr)
-
-
 def _masrihiggs(ref: str, ref_text: str):
     repo = os.environ["MASRI_DIR"]
     sys.path.insert(0, os.path.join(repo, "serving"))
@@ -195,7 +182,7 @@ def _xtts(ref: str, ref_text: str):
     return np.asarray(wav, dtype=np.float32).reshape(-1), 24000
 
 
-DISPATCH = dict(voxcpm=_voxcpm, f5=_f5, habibi=_habibi, masrihiggs=_masrihiggs, xtts=_xtts)
+DISPATCH = dict(voxcpm=_voxcpm, f5=_f5, masrihiggs=_masrihiggs, xtts=_xtts)
 
 
 def cmd_render(a) -> int:
