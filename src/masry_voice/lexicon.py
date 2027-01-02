@@ -40,11 +40,14 @@ _BOUND_L = r"(?<![" + LETTERS + r"])"
 _BOUND_R = r"(?![" + LETTERS + r"])"
 
 # The marks sit between the letters of a word, so a bare key never lines up with a vocalised
-# word in the text. Every key letter is followed by an optional run of marks, and the match is
-# read back through `bare()` to find the entry it belongs to.
+# word in the text. `apply` searches the bare form of the text and carries the hit back to the
+# spans it came from; these are the marks it has to step over.
 MARKS = "\u064B-\u0652\u0653-\u0655\u0656-\u065F\u0670\u0640"
-_GAP = "[" + MARKS + "]*"
 _MARK_RE = re.compile("[" + MARKS + "]")
+_MARKS = (frozenset(chr(c) for c in range(0x064B, 0x0656))
+          | frozenset(chr(c) for c in range(0x0656, 0x0660))
+          | {"\u0670", "\u0640"})
+_TRAILING = re.compile("[" + MARKS + "]+")
 
 
 def bare(text: str) -> str:
@@ -63,7 +66,10 @@ class Table(dict):
 
 
 def _read(path: str) -> dict[str, str]:
-    table: dict[str, str] = {}
+    # a Table, not a plain dict: the compiled matcher and the bare-key index hang off it, and
+    # `load(path)` (what --lexicon passes) used to hand back a plain dict, so both were rebuilt
+    # on every line of a render instead of once
+    table: dict[str, str] = Table()
     if not path or not os.path.exists(path):
         return table
     with open(path, encoding="utf-8") as fh:
@@ -102,31 +108,70 @@ def load(path: str | None = None, include_unverified: bool = False) -> dict[str,
 
 
 def _matcher(table: dict[str, str]):
+    """One compiled alternation for the table, longest key first, built once per table."""
     compiled = getattr(table, "_re", None)
     if compiled is not None:
         return compiled
     if not table:
         return None
-    keys = sorted({bare(k) for k in table}, key=len, reverse=True)   # «ميتة» before «ميت»
-    body = "|".join(_GAP.join(re.escape(ch) for ch in k) for k in keys)
-    # the marks that trail the last letter belong to the word: leaving them behind would put a
-    # stray vowel on the spoken spelling
-    pattern = re.compile(_BOUND_L + "(" + body + ")" + _GAP + _BOUND_R)
+    keys = sorted({bare(k) for k in table if bare(k)}, key=len, reverse=True)  # «ميتة» before «ميت»
+    if not keys:
+        return None
+    pattern = re.compile(_BOUND_L + "(" + "|".join(re.escape(k) for k in keys) + ")" + _BOUND_R)
     if isinstance(table, Table):
         table._re = pattern
     return pattern
 
 
+def _index(table: dict[str, str]) -> dict[str, str]:
+    """The table keyed by its bare form: the form a match comes back in."""
+    index = getattr(table, "_index", None)
+    if index is None:
+        index = {bare(k): v for k, v in table.items() if bare(k)}
+        if isinstance(table, Table):
+            table._index = index
+    return index
+
+
+def _bare_with_spans(text: str) -> tuple[str, list[int]]:
+    """The text with its marks removed, and where each remaining character came from."""
+    chars, spans = [], []
+    for i, ch in enumerate(text):
+        if ch not in _MARKS:
+            chars.append(ch)
+            spans.append(i)
+    return "".join(chars), spans
+
+
 def apply(text: str, table: dict[str, str] | None = None) -> str:
-    """Every whole-word key in `text` replaced by its spoken spelling."""
+    """Every whole-word key in `text` replaced by its spoken spelling.
+
+    The marks sit between the letters of a word, so a key is matched against the bare form of the
+    text and the hit is carried back to the spans it came from. Putting the marks into the pattern
+    itself (`letter[marks]*letter…`) matched the same words but cost 1.7 s of regex compile per
+    process, and a one-line `say` paid it in full.
+    """
     if not text or not table:
         return text
     pattern = _matcher(table)
     if pattern is None:
         return text
-    index = getattr(table, "_index", None)
-    if index is None:
-        index = {bare(k): v for k, v in table.items()}
-        if isinstance(table, Table):
-            table._index = index
-    return pattern.sub(lambda m: index.get(bare(m.group(1)), m.group(1)), text)
+    index = _index(table)
+    bared, spans = _bare_with_spans(text)
+    out: list[str] = []
+    last = 0
+    for m in pattern.finditer(bared):
+        start, end = spans[m.start()], spans[m.end() - 1] + 1
+        trail = _TRAILING.match(text, end)       # the marks after the last letter are the word's
+        if trail:
+            end = trail.end()
+        if start < last:                         # inside a replacement already made
+            continue
+        spoken = index.get(m.group(1))
+        if spoken is None:
+            continue
+        out.append(text[last:start])
+        out.append(spoken)
+        last = end
+    out.append(text[last:])
+    return "".join(out)

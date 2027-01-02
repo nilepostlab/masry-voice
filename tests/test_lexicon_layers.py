@@ -162,3 +162,48 @@ def test_a_word_that_already_carries_marks_still_finds_its_entry():
     marked = "".join(ch + "\u064E" for ch in word)      # a mark after every letter
     assert lexicon.apply(marked, table) == spoken
     assert lexicon.apply(word[0] + "\u0650" + word[1:], table) == spoken
+
+
+# --- the marks between the letters, and what the matcher costs to build ---------------------
+
+def test_a_mark_before_a_word_does_not_make_it_that_word():
+    # «وَميت» is the word «وميت», not «و» plus «ميت»: the boundary is a letter test, and a mark
+    # in front of it is not a boundary
+    table = {"ميت": "مَيِّت"}
+    assert lexicon.apply("وَميت", table) == "وَميت"
+    assert lexicon.apply("و ميت", table) == "و مَيِّت"
+
+
+def test_a_key_with_a_space_still_matches():
+    table = lexicon.load()
+    assert lexicon.apply("صباح الخير", table) == table["صباح الخير"]
+    assert lexicon.apply("صَبَاح الخير", table) == table["صباح الخير"]
+
+
+def test_the_matcher_agrees_with_one_regex_per_word():
+    """The single pass has to give the same answer as one regex per key, marks included."""
+    import re
+    table = {"ميت": "مَيِّت", "ميتة": "مَيِّتة", "حاجه": "حَاجَة", "الصورة": "الصُّورَة",
+             "صباح الخير": "صَبَاح الخِير", "لي": "لِيَّ", "اللي": "اللِّي"}
+    text = ("ميت وميتة، حاجه وحَاجَه، الصورة والصُّورَة، صباح الخير وصَبَاح الخير، "
+            "اللي ولي وواللي، ميتو وحاجه.")
+    tash = "[%s]*" % lexicon.MARKS
+    expected = text
+    for key in sorted(table, key=len, reverse=True):
+        body = tash.join(re.escape(ch) for ch in key)
+        expected = re.sub(lexicon._BOUND_L + "(" + body + ")" + tash + lexicon._BOUND_R,
+                          lambda m, v=table[key]: v, expected)
+    assert lexicon.apply(text, table) == expected
+
+
+def test_building_the_matcher_is_cheap():
+    """It used to put the marks into the pattern, which cost 1.7 s of regex compile per process.
+
+    A one-line `say` paid that in full. The bound is loose on purpose: the point is that the
+    dictionary is nowhere near it, not that a particular machine is fast.
+    """
+    import time
+    table = lexicon.load()
+    start = time.perf_counter()
+    lexicon.apply("في أول الليل، قعدنا على السطوح", table)
+    assert time.perf_counter() - start < 0.6
