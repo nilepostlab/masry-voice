@@ -6,6 +6,11 @@ LICENSE). One licence covers the code, the workflows, the documentation and the 
 dictionary together. It uses or fetches the following third-party components, each under its own
 licence:
 
+Every source whose material is stored in this repository is set out in THIRD-PARTY-LICENSES.md,
+with the licence itself reproduced in full — CMUdict (BSD-2-Clause), RanaGaber/Egy_AMIYA
+(Apache-2.0), fr3on/egyptian-dialogue (CC BY 4.0), Tatoeba (CC BY 2.0) and Lahga (CC BY-SA 4.0).
+This file names each one and what it contributed; that file carries the terms.
+
 Models (not stored in this repository; downloaded or fetched by the pipeline)
 - bosonai/higgs-tts-3-4b and the Egyptian fine-tune ehabnegm/masri-higgs-v3-egyptian-tts
   -- Boson Higgs TTS 3 Research and Non-Commercial License (source-available, not open

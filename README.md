@@ -9,7 +9,8 @@ chosen voice, numbers spoken correctly, ambience and effects underneath, one mix
 **Published, not open source.** The code is here to be read, studied and run for yourself, and
 that is all the licence gives: commercial use, redistribution, and training or evaluating a model
 on this material need written permission. [LICENSE](LICENSE) has the terms in full; NOTICE and
-[docs/licensing.md](docs/licensing.md) have the third-party ones, and the models this pipeline can
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) have the third-party ones, with the full text of
+every licence reproduced, and [docs/licensing.md](docs/licensing.md) has the models this pipeline can
 drive carry licences of their own. If you are looking for something to build a product on, this is
 not it.
 
@@ -423,7 +424,9 @@ written permission from the copyright holder. Credit does not replace permission
 الشخصي غير التجاري مسموح، والاستخدام التجاري أو إعادة التوزيع أو تدريب أي موديل على المادة محتاج
 موافقة كتابية.
 
-Third-party components and their licences are listed in `NOTICE`. Models and audio are
+Third-party components and their licences are listed in `NOTICE`, and every source whose material
+is stored here is set out in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md), with each licence
+reproduced in full. Models and audio are
 not bundled; each has its own licence and is fetched or rebuilt by the pipeline. `lahga-arz.tsv`
 stays CC BY-SA 4.0 and the sampled ambience stays CC0: the licence says so in section 0, and it
 does not change their terms.
