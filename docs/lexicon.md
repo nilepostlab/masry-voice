@@ -20,6 +20,22 @@ words: one line per word, the spelling the engine should actually say.
 | `lexicon/imported/*.tsv` | the words that came from open corpora, one file per source, each under that source's licence | the split is derived by `scripts/split_imported_lexicon.py`; `tests/test_imported_words_keep_their_licence.py` keeps the base file free of them |
 | `lexicon/saidi-arz.tsv` | a pointer kept so an old link does not break; it holds no entries | says where the Saidi layer moved to, in `lexicon/dialects/saidi.tsv` |
 
+### One reading per word, and who wins
+
+When two layers carry a different reading for the same word, the order above decides, and the
+layer that loses no longer keeps its line: `scripts/unify_layer_conflicts.py` removes it, so the
+data says what the renderer does. The order is, highest first:
+
+1. `eg.tsv` — measured on the show's own text, against the front end the pipeline speaks with.
+2. `tashkeel-eg.tsv` — the marks that fixed real renders on the show's own audio.
+3. `eg-pron.tsv` — the dictionary.
+4. `lexicon/imported/*.tsv` — words that came from someone else's corpus.
+
+The reference for a reading is the tiny-voca phonemizer: it is what the dictionary was built
+against and what `eg.tsv` was measured on. `lexicon/lahga-arz.tsv` is not edited — it is a
+third-party file under CC BY-SA 4.0 and is kept exactly as received; it is not in the load stack,
+so it never decides a reading and always loses a conflict.
+
 `masry_voice.lexicon.load()` merges them in that order, first wins. A measured entry is never
 overruled by a broad list. `load(path)` reads one file and replaces the stack, which is what
 `--lexicon` does in the render and audit workflows.
