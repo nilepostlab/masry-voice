@@ -16,6 +16,13 @@ render and audit workflows do when they pass `--lexicon` explicitly.
 One more file sits outside the stack: `lexicon/eg-pron.unverified.tsv` holds candidate readings
 that no reference has confirmed. It is never merged silently. Pass `include_unverified=True` to
 `load()` when a run should use the candidates too.
+
+A fourth file is always read, at the lowest precedence of all: `lexicon/eg-pron.plain.tsv`. Its
+lines are the word and nothing else — no marks — because the reference's reading of that word
+cannot be written without a mark the written form does not support (a final ا that stands for a
+short vowel, for example). Those words are recorded, not vocalised: the engine reads them from
+plain text the way it reads any other word, which is closer than a mark we know is wrong. A
+diacritised line always wins over a plain one.
 """
 from __future__ import annotations
 import os
@@ -27,6 +34,7 @@ from . import paths
 # highest precedence first
 LAYERS = ("eg.tsv", "tashkeel-eg.tsv", "eg-pron.tsv")
 UNVERIFIED = "eg-pron.unverified.tsv"
+PLAIN = "eg-pron.plain.tsv"
 DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "eg.tsv")
 _warned = False
 
@@ -99,6 +107,8 @@ def load(path: str | None = None, include_unverified: bool = False) -> dict[str,
     if include_unverified:                   # lowest precedence of all: a confirmed line wins
         for key, value in _read(os.path.join(base, UNVERIFIED)).items():
             table.setdefault(key, value)
+    for key, value in _read(os.path.join(base, PLAIN)).items():
+        table.setdefault(key, value)         # a word left to the engine; never overrules a reading
     if not table and not _warned:
         # every pronunciation fix silently gone is a broken install, not a script without a lexicon
         _warned = True
