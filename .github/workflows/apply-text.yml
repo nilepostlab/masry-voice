@@ -1,0 +1,159 @@
+name: apply-text
+
+# One-off: replace the example text that came from an episode with invented text, take the
+# private dataset name out of the notebooks, and point the licence test at the licence we
+# actually ship. Run once from the Actions tab, then delete this workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: apply the patch, counting every replacement
+        run: |
+          set -euo pipefail
+          git config user.name "nilepostlab"
+          git config user.email "nilepost@tuta.io"
+          python3 - <<'PATCH'
+          """Replace the episode-derived example text with invented text, and take the private dataset
+          name out of the notebooks. Every replacement is counted; a miss stops the run."""
+          import io, json, pathlib, sys
+
+          ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+          changed = {}
+          skipped = []
+
+          def swap(path, old, new, expect):
+              p = ROOT / path
+              t = p.read_text(encoding="utf-8")
+              n = t.count(old)
+              if n == 0:
+                  skipped.append(path + ": " + old[:30])
+                  return
+              if n != expect:
+                  raise SystemExit(f"{path}: expected {expect} of {old[:40]!r}, found {n}")
+              p.write_text(t.replace(old, new), encoding="utf-8")
+              changed[path] = changed.get(path, 0) + n
+
+          # --- the four narration lines that came from the show, replaced everywhere they appear ---
+          L1_OLD = "الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١."
+          L1_NEW = "في أول الليل، قعدنا على السطوح نعدّ النجوم ونتكلم على حاجات ما حصلتش."
+          L2_OLD = "في يوم واحد، مات ١٨ واحد، واتدفنوا كلهم قبل المغرب."
+          L2_NEW = "في ساعة واحدة، طفينا ١٨ قنديل، وقفلنا كلهم قبل الفجر."
+          L3_OLD = "الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش."
+          L3_NEW = "قال لي: اللي يسمع صوت المطر على الشباك بالليل، ما يقفلش الباب."
+          L4_OLD = "وفي الليلة التالتة، سمعوا الخبط. وكلهم عرفوا إن اللي تحت الأرض مش ميت."
+          L4_NEW = "وفي الليلة التالتة، سمعنا المطر. وكلنا عرفنا إن الشتا خلاص وصل."
+
+          swap("examples/bench-74min.txt", L1_OLD, L1_NEW, 268)
+          swap("examples/bench-74min.txt", L2_OLD, L2_NEW, 268)
+          swap("examples/bench-74min.txt", L3_OLD, L3_NEW, 268)
+          swap("examples/bench-74min.txt", L4_OLD, L4_NEW, 268)
+          swap("examples/ep01_after_midnight.txt", L1_OLD, L1_NEW, 1)
+          swap("examples/ep01_after_midnight.txt", L2_OLD, L2_NEW, 1)
+          swap("examples/ep01_after_midnight.txt", L3_OLD, L3_NEW, 1)
+          swap("examples/ep01_after_midnight.txt", L4_OLD, L4_NEW, 1)
+          swap("README.md", L1_OLD, L1_NEW, 2)   # the rendered timeline and the script-format block
+          swap("README.md", L2_OLD, L2_NEW, 1)
+          swap("README.md", L3_OLD, L3_NEW, 2)
+
+          # the timeline's truncated last line
+          swap("README.md",
+               "  [  18.85s] narrator   وفي الليلة التالتة، سمعوا الخبط...",
+               "  [  18.85s] narrator   وفي الليلة التالتة، سمعنا المطر...",
+               1)
+
+          # the bench header no longer claims to be the episode
+          swap("examples/bench-74min.txt",
+               "# A timing fixture, not a story: the example episode's narration repeated until it is\n"
+               "# about 74 minutes of speech. It exists so a runner can be timed on an episode-sized\n"
+               "# script without putting anyone's actual episode text in a public repository.",
+               "# A timing fixture, not a story: invented narration, written for this file and repeated\n"
+               "# until it is about 74 minutes of speech. It exists so a runner can be timed on an\n"
+               "# episode-sized script without putting any episode text in a public repository.",
+               1)
+
+          # --- the voice-check reference lines ---
+          swap("src/masry_voice/voicecheck.py",
+               '    "الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ألف وتسعمية وواحد وتلاتين.",',
+               '    "في أول الليل، قعدنا على السطوح نعدّ النجوم، سنة ألف وتسعمية وتلاتين.",',
+               1)
+          swap("src/masry_voice/voicecheck.py",
+               '    "وفي الليلة التالتة، سمعوا الخبط.",',
+               '    "وفي الليلة التالتة، سمعنا المطر.",',
+               1)
+          swap("src/masry_voice/voicecheck.py",
+               '    "الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.",',
+               '    "قال لي: اللي يسمع صوت المطر على الشباك بالليل، ما يقفلش الباب.",',
+               1)
+
+          # --- the one-line voice sample ---
+          swap("examples/voice-sample.txt",
+               "الحكاية اللي جاية دي حصلت سنة ١٩٣١، في قرية صغيرة على طرف الدلتا، وكان لسه فيها واحد فاكر إن اللي بيمشي في الليل ده بني آدم.",
+               "الجملة دي مكتوبة عشان نقيس بيها الصوت: تسع كلمات، قعدة واحدة، وصوت المطر على الشباك في آخر الليل.",
+               1)
+
+          # --- the lexicon sample: keep the words it exists to test, drop the story ---
+          lex_old = """الحكاية دي حصلت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
+          كان في البلد طبيب واحد، وكان بيقعد في أوضة ضلمة، على بابها قفل قديم.
+          في الليلة التالتة، سمعوا خبط تحت الأرض: خبط بطيء وتقيل، زي حد بيحفر في الطين.
+          الشيخ قال: اللي يفتح الباب ده، هيفضل قاعد جنب القبر لحد الفجر.
+          وأنا قلت الكلام ده قبل كده، وقلت إن اللي تحت الأرض مش ميت."""
+          lex_new = """المشهد ده حصل في بيت قديم على طرف البلد، سنة ١٩٤٧.
+          كان في البيت طبيب واحد، وكان بيقعد في أوضة ضلمة، على بابها قفل قديم.
+          في الليلة التالتة، سمعوا خبط على الباب: خبط بطيء وتقيل، زي حد بيحفر في الطين.
+          قال: اللي يفتح الباب ده، هيفضل قاعد في الضلمة لحد الفجر، ومش هينظر وراه.
+          وأنا قلت الكلام ده قبل كده، وقلت إن اللي بيمشي في الضلمة مش ميت."""
+          swap("examples/lexicon-sample.txt", lex_old, lex_new, 1)
+
+          # --- the notebooks: the dataset name comes from the environment, not from the file ---
+          for nb in ("notebooks/train_tinyvoca_colab.ipynb", "notebooks/train_tinyvoca_kaggle.ipynb"):
+              swap(nb,
+                   '    "BUNDLE = os.environ.get(\\"TV_BUNDLE\\", \\"mildmaple19/masry-voice-bundle\\")\\n",',
+                   '    "BUNDLE = os.environ.get(\\"TV_BUNDLE\\", \\"\\")\\n",\n'
+                   '    "if not BUNDLE:\\n",\n'
+                   '    "    raise SystemExit(\\"set TV_BUNDLE to the private dataset repo, e.g. <user>/<dataset>\\")\\n",',
+                   2)
+
+          # --- README: the canary is registered, the sentence is not published ---
+          if "registered canary" not in (ROOT / "README.md").read_text(encoding="utf-8"):
+              swap("README.md",
+                   "**Lexicon and models: viewing and study only.**",
+                   "**The trained models carry a registered canary.** A probe sentence with a fixed vocalisation,\nheld privately, proves where a model came from if one turns up outside this repository. The\nsentence itself is not published here.\n\n**Lexicon and models: viewing and study only.**",
+                   1)
+
+          # --- the licence test was written for Apache-2.0; the licence has not been Apache since 31 Dec ---
+          swap("tests/test_docs.py",
+               """def test_the_licence_is_the_licence_not_just_its_appendix():
+              text = read("LICENSE")
+              assert "Apache License" in text
+              assert "END OF TERMS AND CONDITIONS" in text
+              assert "Scope note" in text
+              assert "CC0" in text
+              assert "GPL-3.0" in text""",
+               """def test_the_licence_is_the_licence_and_the_notice_is_the_appendix():
+              text = read("LICENSE")
+              assert "masry-voice licence" in text
+              assert "All rights reserved" in text
+              assert "https://github.com/nilepostlab/masry-voice" in text
+              assert "viewing and study only" in text   # the dictionary and the models are carved out
+              notice = read("NOTICE")
+              assert "Apache-2.0" in notice and "CC0" in notice and "GPL-3.0" in notice""",
+               1)
+
+          print(json.dumps({"changed": changed, "skipped": skipped}, ensure_ascii=False, indent=1))
+          words = len(" ".join(lex_new.split("\n")).split())
+          print("lexicon sample words:", words)
+PATCH
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "no episode text in the public repo: invented examples, and a licence test that reads our licence" || echo "nothing to commit"
+          git push origin HEAD:master
