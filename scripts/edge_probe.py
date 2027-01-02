@@ -34,12 +34,12 @@ WINDOW_S = 0.010
 ATTEMPTS = 3                # one dropped call is a flaky network; three is a refusal
 RETRY_WAIT_S = 2.0
 
-# About 26 seconds of narration at this pace, taken from the example episode in this repository.
+# About 26 seconds of narration at this pace, written for the example in this repository.
 CLIP = (
-    "الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ألف وتسعمية وواحد وتلاتين. "
-    "في يوم واحد، مات تمنتاشر واحد، واتدفنوا كلهم قبل المغرب. "
-    "الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش. "
-    "وفي الليلة التالتة، سمعوا الخبط. "
+    "في أول الليل، قعدنا على السطوح نعدّ النجوم ونتكلم على حاجات ما حصلتش. "
+    "في ساعة واحدة، طفينا تمنتاشر قنديل، وقفلنا كلهم قبل الفجر. "
+    "قال لي: اللي يسمع صوت المطر على الشباك بالليل، ما يقفلش الباب. "
+    "وفي الليلة التالتة، سمعنا المطر. "
     "والحكاية دي مش حكاية سمعها من حد، دي حكاية واحد كان واقف في النص."
 )
 

@@ -48,7 +48,7 @@ def test_no_key_means_no_change():
 
 def test_applying_twice_changes_nothing_more():
     table = lexicon.load()
-    once = lexicon.apply("اللي تحت الأرض مش ميت", table)
+    once = lexicon.apply("اللي في الضلمة مش ميت", table)
     assert lexicon.apply(once, table) == once
 
 

@@ -26,10 +26,10 @@ REPO = "oddadmix/lahgtna-chatterbox-v1"
 
 # The comparison clip: the probe's narration plus the two words edge-tts mispronounced.
 CLIP = (
-    "الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ألف وتسعمية وواحد وتلاتين. "
+    "في أول الليل، قعدنا على السطوح نعدّ النجوم ونتكلم على حاجات ما حصلتش. "
     "اتولدت في القاهرة، وما شفتش الدلتا في حياتي غير من شباك القطر. "
-    "الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش. "
-    "وفي الليلة التالتة، سمعوا الخبط."
+    "قال لي: اللي يسمع صوت المطر على الشباك بالليل، ما يقفلش الباب. "
+    "وفي الليلة التالتة، سمعنا المطر."
 )
 EXAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples",
                        "ep01_after_midnight.txt")

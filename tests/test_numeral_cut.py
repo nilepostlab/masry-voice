@@ -82,14 +82,14 @@ def test_what_the_engine_is_asked_to_say_has_no_digits():
 
 def test_each_numeral_is_said_once():
     eng = StubEngine()
-    render_line(eng, "مات ١٨ واحد في سنة ١٩٣١", "stub_male")
+    render_line(eng, "طفينا ١٨ قنديل في سنة ١٩٣١", "stub_male")
     joined = " ".join(eng.texts)
     assert joined.count("تمنتاشر") == 1
     assert joined.count("ألف وتسعمية وواحد وتلاتين") == 1
 
 
 def test_the_lexicon_runs_before_synthesis():
-    texts = texts_for("اللي تحت الأرض مش ميت", lexicon={"ميت": "مَيِّت"})
+    texts = texts_for("اللي في الضلمة مش ميت", lexicon={"ميت": "مَيِّت"})
     assert any("مَيِّت" in t for t in texts), texts
 
 

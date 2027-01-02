@@ -14,7 +14,7 @@ import json
 import os
 from pathlib import Path
 
-DEFAULT_TEXT = "الحكاية اللي جاية دي حصلت سنة ١٩٣١، في قرية صغيرة على طرف الدلتا."
+DEFAULT_TEXT = "الجملة دي مكتوبة عشان نسمع منها أول ما يطلع checkpoint جديد، مش من حلقة."
 
 
 def newest_checkpoint(run_dir: str) -> str:
