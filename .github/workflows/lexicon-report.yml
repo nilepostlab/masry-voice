@@ -1,0 +1,44 @@
+name: lexicon-report
+
+# The dictionary grows with each episode. This runs the coverage report on the episode text that
+# lives in the secret, and uploads the words the dictionary is still missing, ranked by how often
+# the episode says them. Whoever picks the artifact up fills the middle column and commits it.
+#
+#   gh workflow run lexicon-report.yml
+#
+# Weekly as well, so a new episode shows up in the list without anyone remembering to ask.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: the episode text, from the secret
+        env:
+          TAOON_TEXT: ${{ secrets.TAOON_TEXT }}
+        run: |
+          mkdir -p work
+          printf '%s' "$TAOON_TEXT" > work/seg.txt
+          test -s work/seg.txt || { echo "::error::no episode text in the secret"; exit 1; }
+      - name: what the dictionary covers, and what it is missing
+        run: |
+          python3 scripts/build_eg_lexicon.py work/seg.txt --top 200 \
+            --out work/next-words.tsv --json > work/report.json
+          cat work/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lexicon-report
+          path: |
+            work/report.json
+            work/next-words.tsv
