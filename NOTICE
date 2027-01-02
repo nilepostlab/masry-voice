@@ -31,8 +31,10 @@ Audio assets
 
 Lexicon sources
 - lexicon/eg.tsv, lexicon/tashkeel-eg.tsv, lexicon/eg-pron.tsv: written for this repository from
-  the show's own scripts. No third-party text is stored in them; they hold words and their
-  pronunciation, nothing else.
+  the show's own scripts, plus single words harvested from the open corpora listed below. What is
+  not stored is running text: no sentence, tweet, subtitle line, transcript, dialogue or article
+  from any of those sources is reproduced here. The files hold a word and its pronunciation, and
+  nothing else.
 - arz.wikipedia.org (Egyptian Arabic Wikipedia) -- CC BY-SA 4.0. Read only, for two things: to
   check which words are ordinary Egyptian usage, and to rank the words the dictionary was missing
   by how often they are actually written. No Wikipedia text is copied, stored or redistributed
