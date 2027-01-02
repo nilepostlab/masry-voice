@@ -36,6 +36,10 @@ Lexicon sources
   this repository's licence does not narrow them. A word found in more than one source sits in the
   narrowest of them: CC BY 4.0 before CC BY 2.0 before Apache-2.0. What is written here is the
   reading, not the word.
+- lexicon/owned/ holds the words that came out of the show's own episode scripts. They were written
+  for «بعد نص الليل» and taken from no corpus anyone else licensed, so the repository's own licence
+  covers them and no second licence applies. The scripts themselves are not stored: a word and its
+  reading, nothing else.
 - lexicon/eg.tsv, lexicon/tashkeel-eg.tsv, lexicon/eg-pron.tsv: written for this repository from
   the show's own scripts, plus single words harvested from the open corpora listed below. What is
   not stored is running text: no sentence, tweet, subtitle line, transcript, dialogue or article

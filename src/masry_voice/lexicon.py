@@ -13,6 +13,12 @@ Three layers, merged in a fixed order so a broad list never silently overrules a
 The first layer wins. A file named with `load(path)` replaces the whole stack, which is what the
 render and audit workflows do when they pass `--lexicon` explicitly.
 
+The show's own words sit above all of them: `lexicon/owned/*.tsv` holds the words that came out of
+Youssef's episode scripts and out of nothing else, so no other licence reaches them. That layer is
+read after the stack above, which makes it win over the base dictionary and over
+`lexicon/imported/`; a dialect layer asked for on the command line still wins over it, because a run
+that asked for a dialect asked for exactly that.
+
 One more file sits outside the stack: `lexicon/eg-pron.unverified.tsv` holds candidate readings
 that no reference has confirmed. It is never merged silently. Pass `include_unverified=True` to
 `load()` when a run should use the candidates too.
@@ -33,6 +39,7 @@ from . import paths
 
 # highest precedence first
 LAYERS = ("eg.tsv", "tashkeel-eg.tsv", "eg-pron.tsv")
+OWNED = "owned"
 UNVERIFIED = "eg-pron.unverified.tsv"
 PLAIN = "eg-pron.plain.tsv"
 DIALECTS = "dialects"
@@ -139,6 +146,12 @@ def load(path: str | None = None, include_unverified: bool = False,
                 table.update(_read(os.path.join(imported, name)))
     for name in reversed(LAYERS):            # lowest precedence first, so eg.tsv lands last
         table.update(_read(os.path.join(base, name)))
+    # the words that came out of the show's own scripts: ours, and above everything borrowed
+    owned = os.path.join(base, OWNED)
+    if os.path.isdir(owned):
+        for name in sorted(os.listdir(owned)):
+            if name.endswith(".tsv"):
+                table.update(_read(os.path.join(owned, name)))
     if dialect:
         table.update(_read(dialect_path(dialect)))   # the requested dialect outranks the base
     # English keys cannot collide with Arabic ones, so this only adds: a word the show says in

@@ -51,15 +51,67 @@ def imported_entries():
     return out
 
 
+def owned_entries():
+    """The words that came from the show's own scripts, one file per source of text."""
+    here = paths.find("lexicon", lexicon.LAYERS[0]).parent / lexicon.OWNED
+    out = []
+    for path in sorted(here.glob("*.tsv")):
+        out.extend(entries(path))
+    return out
+
+
 def test_the_merged_table_is_the_union_of_the_layers():
     merged = lexicon.load()
     total = sum(len(list(entries(paths.find("lexicon", n)))) for n in lexicon.LAYERS)
     plain = len(list(entries(paths.find("lexicon", lexicon.PLAIN))))
     english = len(list(entries(paths.find("lexicon", lexicon.ENGLISH))))
     imported = len(imported_entries())
+    owned = len(owned_entries())
     assert imported > 0, "lexicon/imported/ is where the harvested words live; it is empty"
+    assert owned > 0, "lexicon/owned/ is where the show's own words live; it is empty"
     assert len(merged) > max(len(list(entries(paths.find("lexicon", n)))) for n in lexicon.LAYERS)
-    assert len(merged) <= total + plain + english + imported
+    assert len(merged) <= total + plain + english + imported + owned
+
+
+def test_the_owned_layer_is_the_show_s_own_words_and_reads_as_one():
+    """Every line is a word and its spoken spelling, written the way the other layers are."""
+    lines = owned_entries()
+    assert lines, "lexicon/owned/ should hold the words the episodes use"
+    for written, spoken, alt in lines:
+        assert written and spoken, written
+        assert not (set(written) & DIACRITICS), f"the key carries marks: {written}"
+        assert set(spoken) & DIACRITICS, f"the value carries none: {written} {spoken}"
+        assert not alt, f"the owned layer keeps one reading: {written}"
+
+
+def test_the_owned_layer_repeats_no_word_from_another_layer():
+    """A word another layer already reads is not copied in: the build skips what is known."""
+    owned = {w for w, _, _ in owned_entries()}
+    elsewhere = set()
+    for name in lexicon.LAYERS:
+        elsewhere |= {w for w, _, _ in entries(paths.find("lexicon", name))}
+    for name in (lexicon.PLAIN, lexicon.ENGLISH, lexicon.UNVERIFIED):
+        found = paths.find("lexicon", name)
+        if found:
+            elsewhere |= {w for w, _, _ in entries(found)}
+    elsewhere |= {w for w, _, _ in imported_entries()}
+    both = owned & elsewhere
+    assert not both, f"{len(both)} owned words are carried twice, e.g. {sorted(both)[:5]}"
+
+
+def test_the_owned_layer_reaches_the_table():
+    table = lexicon.load()
+    for word, spoken, _ in owned_entries()[:200]:
+        assert table[word] == spoken, word
+
+
+def test_the_owned_layer_says_whose_words_they_are():
+    """The header is the licence claim: these words came from the show's scripts, not a corpus."""
+    here = paths.find("lexicon", lexicon.LAYERS[0]).parent / lexicon.OWNED
+    header = (here / "episode-scripts.tsv").read_text(encoding="utf-8")[:1500]
+    assert "episode scripts" in header
+    assert "repository's own licence" in header
+    assert "no corpus anyone else licensed" in header
 
 
 def test_a_plain_line_is_the_word_and_nothing_more():

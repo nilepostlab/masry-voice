@@ -24,6 +24,8 @@ def entries(path):
 def layers():
     for name in STACK:
         yield LEXICON / name
+    for path in sorted((LEXICON / "owned").glob("*.tsv")):
+        yield path
     for path in sorted((LEXICON / "imported").glob("*.tsv")):
         yield path
 
