@@ -159,9 +159,27 @@ def test_the_script_format_documents_every_cue_the_parser_accepts():
         assert cue in text, cue
 
 
+def toml_module():
+    """`tomllib` on 3.11+, `tomli` on 3.10 — the interpreter requirements-lock.txt is built with.
+
+    This used to be `pytest.importorskip("tomllib")`, which skipped the test on 3.10 and only ran
+    it on CI's 3.11. tomli is already pinned in requirements-lock.txt for exactly this, so the
+    test can run wherever the suite runs.
+    """
+    try:
+        import tomllib
+        return tomllib
+    except ModuleNotFoundError:
+        try:
+            import tomli as tomllib
+            return tomllib
+        except ModuleNotFoundError as exc:      # pragma: no cover - a broken environment
+            raise RuntimeError(
+                "this test needs tomllib (3.11+) or tomli; install requirements-lock.txt") from exc
+
+
 def test_pyproject_is_valid_and_says_what_the_package_is():
-    tomllib = pytest.importorskip("tomllib")     # 3.11+; CI runs 3.11
-    project = tomllib.loads(read("pyproject.toml"))["project"]
+    project = toml_module().loads(read("pyproject.toml"))["project"]
     assert project["name"] == "masry-voice"
     assert project["readme"] == "README.md"
     # the package ships the repository's own licence, not an OSI one. This assertion used to
