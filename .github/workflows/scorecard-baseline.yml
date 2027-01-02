@@ -1,0 +1,72 @@
+name: scorecard-baseline
+
+# The number the whole comparison hangs on, produced without a GPU: our own tiny-voca says the
+# twenty scorecard sentences, and the same ASR that will judge every other voice judges it.
+# tiny-voca runs ~38x realtime on one core, so twenty short sentences are seconds of synthesis.
+
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        default: "arzcs_male"
+      asr:
+        default: "tiny"
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: system packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg cmake build-essential
+      - name: build the Egyptian front end and fetch the checkpoint
+        run: bash scripts/setup_tinyvoca.sh
+      - name: install the package
+        run: |
+          python -m pip install -q -e . --no-deps
+          python -m pip install -q faster-whisper librosa soundfile
+      - name: say the twenty sentences
+        run: |
+          mkdir -p out/tinyvoca
+          python - <<'PY'
+          import subprocess, sys, time
+          rows = [l.rstrip("\n").split("\t", 1) for l in open("examples/scorecard-sentences.tsv", encoding="utf-8") if l.strip()]
+          voice = "${{ inputs.voice }}"
+          for rid, text in rows:
+              out = f"out/tinyvoca/{rid}.wav"
+              t0 = time.time()
+              r = subprocess.run([sys.executable, "-m", "masry_voice.cli", "say",
+                                  "--text", text, "--out", out, "--engine", "tinyvoca",
+                                  "--voice", voice, "--lexicon", "lexicon/eg.tsv"],
+                                 capture_output=True, text=True)
+              print(rid, f"{time.time()-t0:.1f}s", (r.stdout or r.stderr).strip()[-120:], flush=True)
+              if r.returncode:
+                  print("FAILED", rid, r.returncode, file=sys.stderr)
+          PY
+      - name: score it with the same harness
+        run: |
+          python scripts/scorecard.py \
+            --manifest examples/scorecard-sentences.tsv \
+            --ours out/tinyvoca \
+            --label-ours "tiny-voca ${{ inputs.voice }}" \
+            --asr "${{ inputs.asr }}" \
+            --out out/scorecard-tinyvoca.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scorecard-baseline
+          path: |
+            out/tinyvoca/*.wav
+            out/scorecard-tinyvoca.json
+            out/listening-sheet.txt
+          if-no-files-found: warn
