@@ -48,6 +48,47 @@ def _kemetone_key(k: str) -> str:
     return k.replace(".norm.", ".")
 
 
+def _match_keys(module, sub: dict) -> tuple[dict, list[str]]:
+    """The tensors of one sub-state this module can take, and the parameters left over.
+
+    The key shapes differ (see _kemetone_key), so each wanted key is looked for as itself and then
+    under its remapped name. What comes back is what the module can load, and what it still needs:
+    a parameter in `missing` is a weight that would keep its random initialisation.
+    """
+    by_key = {}
+    for k, v in sub.items():
+        by_key.setdefault(_kemetone_key(k), v)
+    loaded = {}
+    for want in module.state_dict():
+        if want in sub:
+            loaded[want] = sub[want]
+        elif _kemetone_key(want) in by_key:
+            loaded[want] = by_key[_kemetone_key(want)]
+    missing = [k for k, _ in module.named_parameters() if k not in loaded]
+    return loaded, missing
+
+
+def _load_verified(module, name: str, sub: dict) -> int:
+    """Load one sub-state, and refuse a partial load. Returns how many parameters were wanted.
+
+    Kokoro's own loader passes `strict=False`, so a checkpoint whose key shape moved loads a model
+    whose unmatched parameters keep their random initialisation, and the only symptom is audio that
+    sounds like noise. A missing parameter is an error here, not a warning.
+    """
+    loaded, missing = _match_keys(module, sub)
+    wanted = len(list(module.named_parameters()))
+    if missing:
+        raise SystemExit(
+            f"kemetone: {name} would load {wanted - len(missing)} of {wanted} parameter tensors and "
+            f"keep {len(missing)} at random initialisation: {', '.join(missing[:6])}"
+            + (" …" if len(missing) > 6 else "")
+            + "\n  The checkpoint's key shape has moved again. _kemetone_key() is where the two\n"
+              "  shapes are reconciled; refusing to speak with a half-loaded model.")
+    # buffers and any other non-parameter key may still be absent, which is why this stays strict=False
+    module.load_state_dict(loaded, strict=False)
+    return wanted
+
+
 class KemeTone:
     """Egyptian (Cairene) voice, CPU, Apache-2.0. One speaker: `kemetone`."""
 
@@ -73,20 +114,10 @@ class KemeTone:
         state = torch.load(os.path.join(self.dir, "kemetone.pth"),
                            map_location="cpu", weights_only=True)
         for name, sub in state.items():
-            module = getattr(self.model, name)
-            by_key = {}
-            for k, v in sub.items():
-                by_key.setdefault(_kemetone_key(k), v)
-            loaded = {}
-            for want in module.state_dict():
-                if want in sub:
-                    loaded[want] = sub[want]
-                elif _kemetone_key(want) in by_key:
-                    loaded[want] = by_key[_kemetone_key(want)]
-            module.load_state_dict(loaded, strict=False)
+            _load_verified(getattr(self.model, name), name, sub)
         self.model.eval()
         self.voice = torch.load(os.path.join(self.dir, "voices", "kemetone.pt"),
-                                map_location="cpu")
+                                map_location="cpu", weights_only=True)
         self.g2p = EgyptianG2P()
 
     @property
