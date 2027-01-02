@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """Rewrite the hard words of a text with hand diacritics.
 
-    python scripts/apply_lexicon.py lexicon/tashkeel-eg.tsv in.txt out.txt
+    python scripts/apply_lexicon.py lexicon/tashkeel-eg.tsv in.txt out.txt [--numbers]
 
 Whole words only, punctuation kept, and the same word is replaced wherever it appears. A line
 that does not change the text is a line that was never needed.
+
+`--numbers` writes the digits out as words first, with the same front end the renderer uses
+(`masry_voice.text.normalize`). It used to call a second copy of the number speller in
+`scripts/ar_numbers.py`, which had drifted from the renderer's: 289 of the first 1,007 numbers
+came out spelled differently, and any number of a million or more raised KeyError. An audit that
+builds its expected text with a different speller from the renderer's reports errors that are its
+own.
 """
 from __future__ import annotations
 
@@ -44,12 +51,14 @@ def apply(text: str, table: dict) -> str:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 4:
+        raise SystemExit("usage: apply_lexicon.py <lexicon.tsv> <in.txt> <out.txt> [--numbers]")
     table = load(sys.argv[1])
     text = Path(sys.argv[2]).read_text(encoding="utf-8")
     if "--numbers" in sys.argv:                      # same digit-to-words pass the renderer does
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from ar_numbers import replace_digits
-        text = replace_digits(text)
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+        from masry_voice.text import normalize
+        text = normalize(text)
     result = apply(text, table)
     Path(sys.argv[3]).write_text(result, encoding="utf-8")
     print(result[:300])
