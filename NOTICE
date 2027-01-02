@@ -76,6 +76,9 @@ Dialect data (training only, never redistributed)
   without a test going red.
 
 English layer (lexicon/en-pron.tsv)
+- lexicon/en-extra.tsv is written by hand for this repository, not generated from anyone's data:
+  23 American-English words CMUdict does not carry (TikTok, ChatGPT, GPUs). This repository's
+  licence covers them, and nothing of another source is stored in them.
 - Generated from CMUdict, the Carnegie Mellon Pronouncing Dictionary, by
   scripts/build_en_lexicon.py: each English word's first pronunciation, with the ARPAbet phonemes
   written as Arabic letters. Nothing of CMUdict is stored except a word and how it is said.

@@ -18,7 +18,13 @@
 #   python3 scripts/build_en_lexicon.py cmudict.dict --out lexicon/en-pron.tsv
 #
 # Source: CMUdict (Carnegie Mellon Pronouncing Dictionary), BSD-2-Clause. See NOTICE.
-# Generated: 125923 words.
+#
+# American English (en-US). CMUdict is an American dictionary and every reading here is
+# the American one: `schedule` is سكِجُل, not شيدول; `tomato` is تَمِيتُو, not تَمَاتُو.
+# The British spellings CMUdict also carries (colour, centre, realise, aluminium, tyre ...)
+# are not in this file: a narrator who writes one of those still says the American word.
+# Spellings both countries use -- grey, towards, learnt, dialogue, catalogue -- stay.
+# Generated: 125844 words.
 a	أَ
 a's	إِيز
 aaa	ترِپَلِي
@@ -3048,7 +3054,6 @@ alumax	أَلُومَكس
 alumbaugh	أَلَمبُو
 alumina	أَلُومَنَ
 aluminio	أَلُومِينِيُو
-aluminium	أَلُومِنَم
 aluminize	أَلُومَنَايز
 aluminized	أَلُومَنَايزد
 aluminosilicate	أَلُومَنُوسِلَكِيت
@@ -3470,7 +3475,6 @@ amoebic	أَمِيبِك
 amok	أَمَك
 amon	امُون
 among	أَمَن
-amongst	أَمَنست
 amoolya	أَمُوليَ
 amor	أَمَر
 amoral	إِيمُورَل
@@ -3637,7 +3641,6 @@ analogous	أَنَلَگَس
 analogue	أَنَلُوگ
 analogy	أَنَلَجِي
 analysand	أَنَلِزَند
-analyses	أَنَلَسِيز
 analysis	أَنَلَسَس
 analyst	أَنَلِست
 analyst's	أَنَلِستس
@@ -4533,10 +4536,6 @@ apollonian	أَپَلُونِيَن
 apologetic	أَپالَجِتِك
 apologetically	أَپالَجِتِكلِي
 apologies	أَپالَجِيز
-apologise	أَپالَجَايز
-apologised	أَپالَجَايزد
-apologises	أَپالَجَايزِز
-apologising	أَپالَجَايزِن
 apologist	أَپالَجَست
 apologists	أَپالَجَستس
 apologize	أَپالَجَايز
@@ -5269,7 +5268,6 @@ armor	ارمَر
 armored	ارمَرد
 armories	ارمَرِيز
 armory	ارمَرِي
-armour	ارمَر
 armpit	ارمپِت
 armpits	ارمپِتس
 armrest	ارمرِست
@@ -9272,8 +9270,6 @@ behaviorally	بِيهِيفيَرَلِي
 behaviorist	بِهِيفيَرِست
 behaviorists	بِهِيفيَرِستس
 behaviors	بِهِيفيَرز
-behaviour	بِهِيفيَر
-behaviours	بِهِيفيَرز
 behead	بِهِد
 beheaded	بِهِدِد
 beheading	بِهِدِن
@@ -16830,8 +16826,6 @@ canceled	كَنسَلد
 canceling	كَنسَلِن
 cancellation	كَنسَلِيشَن
 cancellations	كَنسَلِيشَنز
-cancelled	كَنسَلد
-cancelling	كَنسَلِن
 cancels	كَنسَلز
 cancer	كَنسَر
 cancer's	كَنسَرز
@@ -18645,9 +18639,7 @@ centralized	سِنترَلَايزد
 centralizing	سِنترَلَايزِن
 centrally	سِنترَلِي
 centram	سِنترَم
-centre	سِنتَر
 centrella	سِنترِلَ
-centres	سِنتَرز
 centrex	سِنترَكس
 centrifugal	سِنترِفيُوگَل
 centrifuge	سِنترَفيُوج
@@ -19460,8 +19452,6 @@ chenoweth	تشِنَوِث
 chenowitz	تشِنَوِتس
 chenxiang	تشِنشيان
 cheong	تشِيُون
-cheque	تشِك
-cheques	تشِكس
 cher	شِر
 cheramie	تشِرَمِي
 cherbourg	شِربُورگ
@@ -20554,7 +20544,6 @@ clammy	كلَمِي
 clamor	كلَمَر
 clamored	كلَمَرد
 clamoring	كلَمَرِن
-clamour	كلَمَر
 clamp	كلَمپ
 clampdown	كلَمپدَاون
 clamped	كلَمپت
@@ -21905,10 +21894,6 @@ colossal	كَلاسَل
 colossally	كَلاسَلِي
 colosseum	كالَسِيَم
 colossus	كَلاسَس
-colour	كَلَر
-coloured	كَلَرد
-colouring	كَلَررِن
-colours	كَلَرز
 colpepper	كَلپِپَر
 colpitts	كُولپِتس
 colquitt	كُولكوِت
@@ -27755,7 +27740,6 @@ defects	دِيفِكتس
 defee	دِفِي
 defelice	دِفِلِس
 defenbaugh	دِفِنبَاو
-defence	دِفِنس
 defend	دِفِند
 defendant	دِفِندَنت
 defendant's	دِفِندَنتس
@@ -29738,7 +29722,6 @@ diaries	دَايَرِيز
 diario	دَايِرِيُو
 diarrhea	دَايَرِيَ
 diarrheas	دَايَرِيَز
-diarrhoea	دَايَرِيَ
 diary	دَايَرِي
 dias	دَايَز
 diasa	دِياسَ
@@ -32289,8 +32272,6 @@ drastic	درَستِك
 drastically	درَستِكلِي
 draughn	درُون
 draughon	درُوَن
-draught	درَفت
-draughts	درَفتس
 draus	درُوز
 dravecky	درَفِكِي
 draves	درِيفز
@@ -35300,7 +35281,6 @@ endeavor's	إِندِفَرز
 endeavored	إِندِفَرد
 endeavoring	إِندِفَرِن
 endeavors	إِندِفَرز
-endeavour	إِندِفَر
 endeavour's	إِندِفَرز
 ended	إِندَد
 endelman	إِندَلمَن
@@ -38391,9 +38371,6 @@ favorite	فِيفَرِت
 favorites	فِيفَرِتس
 favoritism	فِيفَرِتِزَم
 favors	فِيفَرز
-favour	فِيفَر
-favourite	فِيفَرِت
-favours	فِيفَرز
 favre	فِيفَر
 favreau	فَفرُو
 favro	فَفرُو
@@ -39118,9 +39095,7 @@ fiberoptic	فَايبَراپتِك
 fibers	فَايبَرز
 fiberweb	فَايبَروِب
 fibonacci	فِبَناتشِي
-fibre	فَايبَر
 fibreboard	فَايبَربُورد
-fibres	فَايبَرز
 fibrile	فَايبرِل
 fibriles	فَايبرِلز
 fibrillation	فِبرِلِيشَن
@@ -48935,7 +48910,6 @@ harboring	هاربَرِن
 harbors	هاربَرز
 harborside	هاربَرسَايد
 harbory	هاربَرِي
-harbour	هاربَر
 harbuck	هاربَك
 harbury	هاربَرِي
 harc	هارك
@@ -52500,12 +52474,9 @@ honoria	انَرِيَ
 honorific	انَرِفِك
 honoring	انَرِن
 honors	انَرز
-honour	انَر
 honour's	انَرز
-honourable	انَرَبَل
 honourably	انَرَبلِي
 honourary	انَرِرِي
-honoured	انَرد
 hons	هانز
 honsberger	هانسبَرگَر
 honse	هانس
@@ -53502,7 +53473,6 @@ humorists	هيُومَرِستس
 humorless	هيُومَرلَس
 humorous	هيُومَرَس
 humorously	هيُومَرَسلِي
-humour	هيُومَر
 hump	هَمپ
 humpal	هَمپَل
 humpback	هَمپبَك
@@ -58331,9 +58301,7 @@ judeo	جُودِيُو
 judge	جَج
 judge's	جَجِز
 judged	جَجد
-judgement	جَجمَنت
 judgemental	جَجمِنتَل
-judgements	جَجمَنتس
 judges	جَجِز
 judges'	جَجِز
 judgeship	جَجشِپ
@@ -59778,7 +59746,6 @@ keranen	كِرَنَن
 keratin	كِرَتَن
 keratoconus	كِرَتَكُونَس
 keratotomy	كِرَتُوتَمِي
-kerb	كَرب
 kerbel	كَربَل
 kerber	كَربَر
 kerbow	كَربُو
@@ -62691,7 +62658,6 @@ labors	لِيبَرز
 labossiere	لَبَسِيِر
 labouisse	لابُوس
 labounty	لَبَاونتِي
-labour	لِيبَر
 labov	لَبَف
 labove	لَبَف
 labow	لَبُو
@@ -65422,8 +65388,6 @@ licavoli	لِيكافُولِي
 licciardi	لِيتشاردِي
 lice	لَايس
 licea	لِسِيَ
-licence	لَايسَنس
-licences	لَايسَنسِز
 license	لَايسَنس
 licensed	لَايسَنست
 licensee	لَايسَنسِي
@@ -67723,7 +67687,6 @@ lustful	لَستفَل
 lustgarten	لَستگاردَن
 lustig	لَستِگ
 lusting	لَستِن
-lustre	لَستَر
 lustrous	لَسترَس
 lusty	لَستِي
 lute	لُوت
@@ -73088,8 +73051,6 @@ metoyer	مِتُويَر
 metpath	مِتپَث
 metra	مِترَ
 metrahealth	مِترَهِلث
-metre	مِيتَر
-metres	مِيتَرز
 metric	مِترِك
 metrical	مِترِكَل
 metrically	مِترِكَلِي
@@ -74779,7 +74740,6 @@ model's	مادَلز
 modeled	مادَلد
 modeling	مادَلِن
 modell	مُودِيل
-modelling	مادَلِن
 modelo	مُودِلُو
 models	مادَلز
 models'	مادَلز
@@ -77776,14 +77736,11 @@ neighboring	نِيبَرِن
 neighborly	نِيبَرلِي
 neighbors	نِيبَرز
 neighbors'	نِيبَرز
-neighbour	نِيبَر
 neighbour's	نِيبَرز
-neighbourhood	نِيبَرهُد
 neighbourhood's	نِيبَرهُدز
 neighbourhoods	نِيبَرهُدز
 neighbouring	نِيبَرِن
 neighbourly	نِيبَرلِي
-neighbours	نِيبَرز
 neighbours'	نِيبَرز
 neighmond	نِيمَند
 neighmond's	نِيمَندز
@@ -80551,8 +80508,6 @@ odorant	أُودَرَنت
 odorless	أُودَرلَس
 odorous	أُودَرَس
 odors	أُودَرز
-odour	أُودَر
-odours	أُودَرس
 odowd	أُودَاود
 odp	أُودِيپِي
 odriscoll	أُودرِسكال
@@ -81549,8 +81504,6 @@ organelles	أُورگَنِلز
 organic	أُورگَنِك
 organically	أُورگَنِكلِي
 organics	أُورگَنِكس
-organisation	أُورگَنِزِيشَن
-organisations	أُورگَنِزِيشَنز
 organism	أُورگَنِزَم
 organism's	أُورگَنِزَمز
 organismic	أُورگَنِزمِك
@@ -87192,9 +87145,7 @@ plotts	پلاتس
 plotz	پلاتس
 plouff	پلُوف
 plouffe	پلُوف
-plough	پلَاو
 ploughed	پلَاود
-ploughs	پلَاوز
 ploughshare	پلَاوشِير
 ploughshares	پلَاوشِيرز
 plourde	پلُورد
@@ -88430,8 +88381,6 @@ practice	پرَكتَس
 practiced	پرَكتَست
 practices	پرَكتَسَز
 practicing	پرَكتَسِن
-practise	پرَكتِس
-practised	پرَكتِست
 practises	پرَكتِسِز
 practitioner	پرَكتِشَنَر
 practitioners	پرَكتِشَنَرز
@@ -89489,7 +89438,6 @@ program's	پرُوگرَمز
 programing	پرُوگرَمِن
 programmable	پرُوگرَمَبَل
 programmatic	پراگرَمَتِك
-programme	پرُوگرَم
 programmed	پرُوگرَمد
 programmer	پرُوگرَمَر
 programmers	پرُوگرَمَرز
@@ -92189,9 +92137,6 @@ realignments	رِيَلَاينمَنتس
 realisable	رِيَلَايزَبَل
 realisation	رِيلَزِيشَن
 realisations	رِيلَزِيشَنز
-realise	رِيَلَايز
-realised	رِيَلَايزد
-realises	رِيَلَايزِز
 realism	رِيَلِزَم
 realist	رِيَلِست
 realistic	رِيَلِستِك
@@ -92545,10 +92490,6 @@ reclining	رِكلَاينِن
 recluse	رِكلُوس
 reclusive	رِكلُوسِف
 reco	رِكُو
-recognise	رِكَگنَايز
-recognised	رِكَگنَايزد
-recognises	رِكَگنَايزِز
-recognising	رِكَگنَايزِن
 recognition	رِكَگنِشَن
 recognition's	رِكِگنِشَنز
 recognizable	رِكَگنَايزَبَل
@@ -97345,8 +97286,6 @@ rumor	رُومَر
 rumore	رُومُور
 rumored	رُومَرد
 rumors	رُومَرز
-rumour	رُومَر
-rumours	رُومَرز
 rump	رَمپ
 rumpel	رَمپَل
 rumpf	رَمپف
@@ -99255,7 +99194,6 @@ scenic	سِينِك
 scent	سِنت
 scented	سِنتِد
 scents	سِنتس
-sceptic	سكِپتِك
 sceptics	سكِپتِكس
 sceptre	سِپتَر
 scerbo	سكِربُو
@@ -106306,7 +106244,6 @@ spectral	سپِكترَل
 spectramed	سپِكترَمد
 spectran	سپِكترَن
 spectravision	سپِكترَفِجَن
-spectre	سپِكتَر
 spectrograph	سپِكترَگرَف
 spectrometer	سپِكترامَتَر
 spectrometry	سپِكترامَترِي
@@ -108643,7 +108580,6 @@ storer's	ستُورَرز
 storeroom	ستُوررُوم
 stores	ستُورز
 stores'	ستُورز
-storey	ستُورِي
 storfer	ستُورفَر
 storie	ستُورِي
 storied	ستُورِيد
@@ -112870,9 +112806,7 @@ theater's	ثِيَتَرز
 theatergoer	ثِيتَرگُوَر
 theatergoers	ثِيتَرگُوَرز
 theaters	ثِيَتَرز
-theatre	ثِيَتَر
 theatre's	ثِيَتَرز
-theatres	ثِيَتَرز
 theatric	ثِيترِك
 theatrical	ثِيَترِكَل
 theatricality	ثِيَترَكَلَتِي
@@ -115120,10 +115054,6 @@ travelers	ترَفَلَرز
 travelers'	ترَفَلَرز
 travelgate	ترَفَلگِيت
 traveling	ترَفَلِن
-travelled	ترَفَلد
-traveller	ترَفَلَر
-travellers	ترَفَلَرز
-travelling	ترَفَلِن
 travelocity	ترَفَلاسَتِي
 travelodge	ترَفَلاج
 travelogue	ترَفَلُوگ
@@ -116459,10 +116389,8 @@ tyrannosaurus	تِرَنَسُورَس
 tyranny	تِرَنِي
 tyrant	تَايرَنت
 tyrants	تَايرَنتس
-tyre	تَاير
 tyree	تَايرِي
 tyrell	تَايرَل
-tyres	تَايَرز
 tyrone	تَايرُون
 tyrrell	تَايرِل
 tyrrhenian	تَرِينِيَن
@@ -122309,7 +122237,6 @@ whigs	وِگز
 whilden	وَايلدَن
 while	وَايل
 whiles	وَايلز
-whilst	وَايلست
 whim	وِم
 whimper	وِمپَر
 whimpering	وِمپَرِن

@@ -44,6 +44,7 @@ UNVERIFIED = "eg-pron.unverified.tsv"
 PLAIN = "eg-pron.plain.tsv"
 DIALECTS = "dialects"
 ENGLISH = "en-pron.tsv"
+ENGLISH_HAND = "en-extra.tsv"
 DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "eg.tsv")
 _warned = False
 
@@ -158,8 +159,10 @@ def load(path: str | None = None, include_unverified: bool = False,
     # English gets an Arabic spelling the engine can read. A file written by hand in eg.tsv still
     # wins, because it was merged first and update() would overwrite it -- so this layer is read
     # with setdefault, and a measured reading always keeps the word.
-    for key, value in _read(os.path.join(base, ENGLISH)).items():
-        table.setdefault(key, value)
+    # the hand-written English words first, so the generated file cannot overrule one
+    for name in (ENGLISH_HAND, ENGLISH):
+        for key, value in _read(os.path.join(base, name)).items():
+            table.setdefault(key, value)
     if include_unverified:                   # lowest precedence of all: a confirmed line wins
         for key, value in _read(os.path.join(base, UNVERIFIED)).items():
             table.setdefault(key, value)

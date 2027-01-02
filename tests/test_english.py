@@ -94,3 +94,51 @@ def test_the_layer_is_only_read_for_latin_text():
     lexicon.apply("كلام عربي فقط", table)          # builds the Arabic matcher
     latin = lexicon._split(table)[1]
     assert not getattr(latin, "_re", None), "the Latin matcher was built for an Arabic-only line"
+
+
+# --- American English, and the words CMUdict does not have -----------------------------------
+
+def test_the_layer_is_american_english():
+    """en-US, not en-GB: the voice is American and CMUdict is an American dictionary."""
+    table = lexicon.load()
+    assert lexicon.apply("schedule", table) == table["schedule"]
+    assert "ش" not in table["schedule"]           # شيدول is the British one
+    assert table["tomato"].startswith("تَمِيت")    # not تَمَاتُو
+    assert table["privacy"].startswith("پرَايف")   # not پرِيفَسِي
+
+
+def test_british_spellings_are_not_in_the_layer():
+    """A British spelling CMUdict also carries is dropped, not read: the layer is one dialect."""
+    table = lexicon.load()
+    for british in ("colour", "centre", "realise", "aluminium", "tyre", "programme"):
+        assert british not in table, british
+
+
+def test_spellings_both_countries_use_stay():
+    table = lexicon.load()
+    for word in ("grey", "towards", "learnt", "dialogue", "catalogue"):
+        assert word in table, word
+
+
+def test_the_hand_written_layer_reads_what_cmudict_lacks():
+    table = lexicon.load()
+    assert lexicon.apply("tiktok", table) == "تِكْتُوك"
+    assert lexicon.apply("chatgpt", table) == "تْشَاتْجِيبِيتِي"
+    assert lexicon.apply("gpus", table) == "جِيبِيُوز"
+
+
+def test_a_hand_written_english_word_is_not_repeated_in_the_generated_layer():
+    def keys(name):
+        path = os.path.join(ROOT, "lexicon", name)
+        return {l.split("\t")[0] for l in open(path, encoding="utf-8")
+                if l.strip() and not l.startswith("#")}
+    both = keys("en-extra.tsv") & keys("en-pron.tsv")
+    assert not both, sorted(both)[:5]
+
+
+def test_the_english_layers_do_not_touch_an_arabic_word():
+    table = lexicon.load()
+    arabic = "الحكاية دي على podcast"
+    out = lexicon.apply(arabic, table)
+    assert "الحَكَايَة" in out or "الحكاية" not in out
+    assert "podcast" not in out

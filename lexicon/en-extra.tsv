@@ -1,0 +1,43 @@
+# English words CMUdict does not have: the show's own vocabulary of brands and tools.
+#
+#   written<TAB>spoken
+#
+# CMUdict carries 125,844 English words and covers almost everything the narration says. It does
+# not carry the names this show says most: the platforms it publishes on, the tools it is made
+# with, and the words that arrived after the dictionary stopped growing (TikTok, ChatGPT, GPUs).
+# Handed those words the Arabic front end spells them out letter by letter, so each one here is
+# written by hand in the same shape as lexicon/en-pron.tsv: Arabic letters, American English
+# vowels, said with an Egyptian accent.
+#
+# Every line was checked the way the generated layer was checked: phonemised in the forked
+# espeak-ng the pipeline speaks with (`-v arz`), and compared against the same word in `-v en-us`.
+# The consonants have to line up once the sounds Arabic does not have are folded (p→ب, v→ف,
+# θ→س, dʒ→ج), and the vowels are the American ones. A line that did not line up was rewritten.
+#
+# These are ours, not CMUdict's: no licence but this repository's applies. Read first among the
+# English layers, so a hand-written line here wins over the generated one.
+
+# written<TAB>spoken
+tiktok	تِكْتُوك
+tiktoker	تِكْتُوكَر
+deezer	دِيزَر
+soundcloud	سَانْدكْلَاوْد
+hashtags	هَاشْتَاجْز
+influencer	إِنْفْلُوِنْسَر
+influencers	إِنْفْلُوِنْسَرْز
+chatgpt	تْشَاتْجِيبِيتِي
+chatbot	تْشَاتْبُوت
+chatbots	تْشَاتْبُوتْس
+thumbnails	ثَمْنِيلْز
+monetization	مَنِتَايْزِيشِن
+livestream	لَايْفْسْتْرِيم
+merch	مِرْتْش
+openai	أُوبِنْآي
+midjourney	مِيجِرْنِي
+elevenlabs	إِلِفِنْلَابْز
+huggingface	هَاجِينْجْفِيس
+kaggle	كَاجِل
+gpu	جِيبِيُو
+gpus	جِيبِيُوز
+podcasts	پُودْكَاسْتْس
+boson	بُوسُون

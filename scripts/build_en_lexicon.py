@@ -53,6 +53,20 @@ VOWELS = {
 
 WORD = re.compile(r"^[a-z][a-z'\-]*$")
 
+# The layer is American English, because the voice is: CMUdict is an American dictionary and the
+# engines read `tomato` the American way. A handful of British spellings sit in it too (colour,
+# centre, realise, aluminium, tyre …), and a narrator who writes one of those still says the
+# American word. They are dropped here rather than read, so the layer says what it is: en-US.
+# Spellings both countries use -- grey, towards, learnt, dialogue, catalogue, monologue -- stay.
+BRITISH = frozenset(""" + repr(BRITISH).replace("'", '"') + """.split())
+
+# The layer is American English, because the voice is: CMUdict is an American dictionary and the
+# engines read `tomato` the American way. A handful of British spellings sit in it too (colour,
+# centre, realise, aluminium, tyre …), and a narrator who writes one of those still says the
+# American word. They are dropped here rather than read, so the layer says what it is: en-US.
+# Spellings both countries use -- grey, towards, learnt, dialogue, catalogue -- stay.
+BRITISH = frozenset(""" + repr(BRITISH).replace("'", '"') + """.split())
+
 
 def pronounce(phones: list[str]) -> str:
     """One CMUdict pronunciation as an Arabic spelling. Stress digits are dropped."""
@@ -87,7 +101,7 @@ def entries(path: Path):
         if "(" in word:                      # an alternate pronunciation: the first one stands
             continue
         word = word.lower()
-        if not WORD.match(word) or word in seen:
+        if not WORD.match(word) or word in seen or word in BRITISH:
             continue
         spoken = pronounce(parts[1:])
         if not spoken:
@@ -117,6 +131,12 @@ HEADER = """\
 #   python3 scripts/build_en_lexicon.py cmudict.dict --out lexicon/en-pron.tsv
 #
 # Source: CMUdict (Carnegie Mellon Pronouncing Dictionary), BSD-2-Clause. See NOTICE.
+#
+# American English (en-US). CMUdict is an American dictionary and every reading here is the
+# American one: `schedule` is سكِجُل, not شيدول; `tomato` is تَمِيتُو, not تَمَاتُو. The British
+# spellings CMUdict also carries (colour, centre, realise, aluminium, tyre ...) are not in this
+# file: a narrator who writes one of those still says the American word. Spellings both countries
+# use -- grey, towards, learnt, dialogue, catalogue -- stay.
 # Generated: {count} words.
 """
 
