@@ -41,7 +41,7 @@ jobs:
           text = open("examples/ep01-spoken.txt", encoding="utf-8").read().strip()
           print("text:", text[:80], "...", len(text.split()), "words", flush=True)
           t0 = time.time()
-          tts = VoiceTutTTS.from_pretrained("mohammedaly22/VoiceTut-TTS")
+          tts = VoiceTutTTS.from_pretrained("mohammedaly22/VoiceTut-TTS", revision="b36bdf4416864d84f47ca77ce3decf34f6ab16cc")
           print("model loaded in", round(time.time() - t0, 1), "s", flush=True)
           for spk in "${{ inputs.speakers }}".split(","):
               spk = spk.strip()
