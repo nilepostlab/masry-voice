@@ -312,7 +312,8 @@ files are merged in a fixed order (measured entries first), so the render reads 
 without being told to. Words whose reference reading cannot be written without a mark the spelling
 does not support sit in `lexicon/eg-pron.plain.tsv` with no marks at all, at the lowest precedence:
 the engine reads them itself, which beats a mark we know is wrong. On the text of four written episodes it reached 83.5% of the
-words when the dictionary held 1,703 entries, against 4.2% for `eg.tsv` alone; the dictionary has
+words on the measured run of 2 Jan 2027 (the table in `docs/lexicon.md` records its dictionary
+size), against 4.2% for `eg.tsv` alone; the dictionary has
 grown about four times since, and the coverage has not been measured again:
 
 ```
