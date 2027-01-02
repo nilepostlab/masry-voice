@@ -53,6 +53,18 @@ Lexicon sources
   apart from eg-pron.tsv: lahga-arz.tsv is distributed under CC BY-SA 4.0 with attribution to
   Lahga, and carries its own licence header, while the other lexicon layers keep the repository's
   own licence. Anyone redistributing lahga-arz.tsv must keep CC BY-SA 4.0 and the attribution.
+Dialect data (training only, never redistributed)
+- MrEzzat/saidi-dialect-speech on Hugging Face: 25 WAV files, 15.14 hours of Saidi speech lifted
+  from broadcast television series. Its own ATTRIBUTION.md leaves the copyright holder, the year
+  and the permission grant blank, so there is no licence to point at. The repository owner
+  accepted that risk with a scope narrower than any licence would have given: the audio is used to
+  fit a model and is never redistributed — not in this repository, not in a release, not as a
+  sample, not as a demo. No clip, no transcript and no waveform derived from it is committed here.
+  The reasoning and the measurement are in docs/dialect-sources.md.
+- The guard: tests/test_no_saidi_weights.py fails if a Saidi checkpoint, clip or transcript ever
+  appears in the tree or in an artifact path, so the promise cannot be broken by a later commit
+  without a test going red.
+
 English layer (lexicon/en-pron.tsv)
 - Generated from CMUdict, the Carnegie Mellon Pronouncing Dictionary, by
   scripts/build_en_lexicon.py: each English word's first pronunciation, with the ARPAbet phonemes
