@@ -8,10 +8,14 @@ Three layers, merged in a fixed order so a broad list never silently overrules a
 
     lexicon/eg.tsv          entries verified against the phonemiser, each with its reading
     lexicon/tashkeel-eg.tsv the hand diacritics that fixed Higgs on the show's own text
-    lexicon/eg-pron.tsv     the Egyptian dictionary, built from the show's scripts
+    lexicon/eg-pron.tsv     the Egyptian dictionary, verified against the front end's phonemes
 
 The first layer wins. A file named with `load(path)` replaces the whole stack, which is what the
 render and audit workflows do when they pass `--lexicon` explicitly.
+
+One more file sits outside the stack: `lexicon/eg-pron.unverified.tsv` holds candidate readings
+that no reference has confirmed. It is never merged silently. Pass `include_unverified=True` to
+`load()` when a run should use the candidates too.
 """
 from __future__ import annotations
 import os
@@ -22,6 +26,7 @@ from . import paths
 
 # highest precedence first
 LAYERS = ("eg.tsv", "tashkeel-eg.tsv", "eg-pron.tsv")
+UNVERIFIED = "eg-pron.unverified.tsv"
 DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "eg.tsv")
 _warned = False
 
@@ -60,8 +65,12 @@ def _read(path: str) -> dict[str, str]:
     return table
 
 
-def load(path: str | None = None) -> dict[str, str]:
-    """The merged lexicon, or one file when `path` names it."""
+def load(path: str | None = None, include_unverified: bool = False) -> dict[str, str]:
+    """The merged lexicon, or one file when `path` names it.
+
+    `include_unverified` adds lexicon/eg-pron.unverified.tsv, whose entries no reference has
+    confirmed. It is off by default so a run never picks up an unchecked reading by accident.
+    """
     global _warned
     if path:
         return _read(path)
@@ -69,6 +78,9 @@ def load(path: str | None = None) -> dict[str, str]:
     table = Table()
     for name in reversed(LAYERS):            # lowest precedence first, so eg.tsv lands last
         table.update(_read(os.path.join(base, name)))
+    if include_unverified:                   # lowest precedence of all: a confirmed line wins
+        for key, value in _read(os.path.join(base, UNVERIFIED)).items():
+            table.setdefault(key, value)
     if not table and not _warned:
         # every pronunciation fix silently gone is a broken install, not a script without a lexicon
         _warned = True
