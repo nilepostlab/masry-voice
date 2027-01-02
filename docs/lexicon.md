@@ -77,3 +77,30 @@ Egyptian rather than one script's habit, and to rank the missing words by how of
 actually written; no Wikipedia text is stored or shipped, only the
 observation that a word is common. Nothing here comes from a song lyric, a video transcript or
 anyone's personal data. See `NOTICE`.
+
+## Verified and candidate: two files, two promises
+
+`lexicon/eg-pron.tsv` holds readings that a reference confirmed. The reference is the Egyptian
+front end's own output: `arz_rules` maps every letter, and its shipped lexicon plus its 100k
+phonemised sentences give a reading for 84,654 words. An entry is *verified* when the vowels we
+write produce the same vowel sequence as that reference. Where they disagreed, the reference won:
+688 lines were rewritten from it.
+
+`lexicon/eg-pron.unverified.tsv` holds the other kind. A word that no reference covers still gets
+a reading — from a language model or from a person — but nothing has confirmed it. Keeping it in
+the same file would have made "checked" and "plausible" look alike, so it lives apart and is
+never merged on its own:
+
+```python
+lexicon.load()                        # verified only
+lexicon.load(include_unverified=True) # verified first, candidates fill the gaps
+```
+
+A candidate line never overrides a confirmed one. When a bigger reference confirms a candidate,
+the line moves into `eg-pron.tsv` and leaves the candidate file.
+
+Two things this does not claim. A verified line is verified against *one* reference, not against
+a speaker: the reference itself is a model's reading of Egyptian, and 1,698 entries still differ
+from it in ways no rule could settle, so they are held rather than rewritten. And nothing here
+was judged by ear: the earlier attempt to check readings by synthesising them and listening back
+measured the voice, not the dictionary.
