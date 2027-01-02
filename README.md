@@ -283,6 +283,19 @@ plain two-column file — written word, spelling to hand the phonemiser — appl
 Add a line whenever a word comes out wrong. No model change, no retraining, and the file is
 readable by anyone who speaks the dialect. `--lexicon path.tsv` points at another file.
 
+`lexicon/eg-pron.tsv` is the Egyptian dictionary proper: 1,477 words the episodes actually use,
+vocalised the way they are said in the dialect, with a second reading where a word has one. The
+three files are merged in a fixed order (measured entries first), so the render reads the
+dictionary without being told to. On the text of four written episodes it reaches 80.3% of the
+words, against 4.2% for `eg.tsv` alone:
+
+```
+python3 scripts/build_eg_lexicon.py out/seg.txt --top 40 --out /tmp/next.tsv
+```
+
+That prints the coverage, then the words the episode says most often that the dictionary is still
+missing, ready to fill in. `docs/lexicon.md` has the layers, the line format and the audio check.
+
 ## Ambience and effects · الخلفية والمؤثرات
 
 Nothing audio is stored in this repository. `assets/manifest.json` lists 25 files — 9 beds
