@@ -47,12 +47,21 @@ class TinyVoca:
 
     def __init__(self, checkpoint: str | None = None, espeak_root: str | None = None):
         self.espeak_root = espeak_root or os.environ.get("ARZ_ESPEAK_ROOT", "build/espeak-arz")
-        os.environ.setdefault("DIZIONE_DATA", "phonemizer")
         os.environ["ARZ_ESPEAK_ROOT"] = self.espeak_root
         import sys
         from huggingface_hub import snapshot_download
         repo = "oddadmix/tiny-voca-neural-egyptian-code-switching"
         path = snapshot_download(repo) if checkpoint is None else os.path.dirname(checkpoint)
+        # The model reads a Latin run (an English word, a URL) through dizione, which resolves
+        # DIZIONE_DATA as a *path*. The old default was the bare word "phonemizer", so it only
+        # worked when the process happened to run inside the checkpoint's own directory; from
+        # anywhere else the first English word ended the render with "no phonemizer data in
+        # phonemizer". The checkpoint ships the built data next to its weights: point at that,
+        # and leave a value the user set alone.
+        self.english_data = os.path.join(path, "phonemizer")
+        if not os.environ.get("DIZIONE_DATA"):
+            os.environ["DIZIONE_DATA"] = (self.english_data if os.path.isdir(self.english_data)
+                                          else "phonemizer")
         sys.path.insert(0, path)
         sys.path.insert(0, os.path.join(path, "code"))
         import tiny_voca_neural as tvn  # noqa: E402
@@ -72,8 +81,20 @@ class TinyVoca:
             parts = [text]
         # only pass a pace when it is not the default, so the call is unchanged at 1.0
         kw = {"seed": seed} if speed == 1.0 else {"seed": seed, "speed": speed}
-        chunks = [np.asarray(self._tvn.speak(self.model, p, voice, **kw), dtype=np.float32)
-                  for p in parts]
+        try:
+            chunks = [np.asarray(self._tvn.speak(self.model, p, voice, **kw), dtype=np.float32)
+                      for p in parts]
+        except FileNotFoundError as exc:
+            if "phonemizer data" not in str(exc):
+                raise
+            latin = sorted({w for w in re.findall(r"[A-Za-z][A-Za-z'\-]*", text)})
+            raise SystemExit(
+                "tiny-voca has no English phonemiser data, and this line carries Latin text: "
+                + (", ".join(latin[:8]) or "?")
+                + f".\n  looked in {self.english_data}\n"
+                "  scripts/setup_tinyvoca.sh fetches the checkpoint that ships it. If the weights\n"
+                "  came from somewhere else, point DIZIONE_DATA at the checkpoint's `phonemizer`\n"
+                "  directory, or take the Latin words out of the line.") from None
         if len(chunks) == 1:
             return chunks[0]
         from .render import join   # the same 30 ms equal-power join the numeral cut uses

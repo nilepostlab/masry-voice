@@ -66,6 +66,25 @@ def _read_text_file(path: str) -> str:
         raise SystemExit(f"masry-voice: cannot read {path}: {e.strerror or e}")
 
 
+def narrated_text(raw: str, source: str = "the file") -> str:
+    """The lines a narrator would read, out of a file that may be a whole script.
+
+    `say --text-file` used to hand the file to the engine as it stood, so the cue lines of a
+    script (`[amb: bed_village_night 0.28]`, `#speaker: elder`) went to the model as text. The
+    default engine reads a Latin run through an English phonemiser, and with no phonemiser data
+    installed the first cue line ended the render in a FileNotFoundError about a directory
+    nobody asked for. The parser is the thing that already knows what a cue is.
+    """
+    from .script import parse
+    script = parse(raw)
+    for warning in script.warnings:
+        print(f"masry-voice: {warning}", file=sys.stderr)
+    lines = [c.text for c in script.cues if c.kind == "line"]
+    if raw.strip() and not lines:
+        raise SystemExit(f"say: {source} has no narration lines to speak, only cue lines")
+    return " ".join(lines)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser("masry-voice", description="Egyptian Arabic episode renderer")
     p.add_argument("--version", action="version", version=f"masry-voice {__version__}")
@@ -117,7 +136,12 @@ def main(argv=None):
     if args.cmd == "say":
         from .say import say as say_fn, write as say_write
         from . import lexicon
-        text = args.text or (_read_text_file(args.text_file) if args.text_file else "")
+        if args.text:
+            text = args.text
+        elif args.text_file:
+            text = narrated_text(_read_text_file(args.text_file), args.text_file)
+        else:
+            text = ""
         if not text:
             raise SystemExit("say: empty text (pass --text or --text-file)")
         wave = say_fn(_engine(args.engine), text, args.voice,

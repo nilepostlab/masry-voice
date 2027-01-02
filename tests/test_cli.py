@@ -160,3 +160,39 @@ def test_the_default_voice_of_one_engine_is_not_silently_used_on_another():
     out = run("render", os.path.join(ROOT, "examples", "ep01_after_midnight.txt"), "--engine", "edge")
     assert out.returncode != 0
     assert "has no voice 'arzcs_male'" in out.stderr
+
+
+def test_a_script_file_given_to_say_reads_only_the_narration():
+    """`say --text-file` handed the whole file to the engine, cue lines included, and the default
+    engine ended the render on the first Latin run inside `[amb: bed_village_night 0.28]`."""
+    from masry_voice.cli import narrated_text
+    raw = ("# a comment\n"
+           "[amb: bed_village_night 0.28]\n"
+           "#speaker: narrator\n"
+           "في أول الليل، قعدنا على السطوح.\n"
+           "[sfx: fx_door_creak]\n"
+           "#speaker: elder\n"
+           "قال لي: ما تقفلش الباب.\n")
+    text = narrated_text(raw)
+    assert "bed_village_night" not in text and "amb:" not in text
+    assert "speaker" not in text and "fx_door_creak" not in text
+    assert text.startswith("في أول الليل")
+    assert text.endswith("ما تقفلش الباب.")
+
+
+def test_the_repository_example_survives_say(tmp_path):
+    """The first thing a new user does with `say --text-file` is point it at examples/."""
+    from masry_voice.cli import narrated_text
+    raw = open(os.path.join(ROOT, "examples", "ep01_after_midnight.txt"), encoding="utf-8").read()
+    text = narrated_text(raw, "examples/ep01_after_midnight.txt")
+    assert len(text.split()) > 20
+    assert not any(ch.isascii() and ch.isalpha() for ch in text), "a Latin letter reached the engine"
+
+
+def test_a_file_of_cues_only_says_so():
+    import pytest as _pytest
+    from masry_voice.cli import narrated_text
+    with _pytest.raises(SystemExit) as caught:
+        narrated_text("[amb: bed_village_night 0.28]\n[sfx: fx_door_creak]\n", "cues.txt")
+    assert "no narration lines" in str(caught.value)
+    assert "cues.txt" in str(caught.value)

@@ -109,3 +109,61 @@ def test_the_gemini_engine_refuses_a_pace_it_cannot_keep():
     with _pytest.raises(SystemExit) as caught:
         engine.speak("سطر", "Sadaltager", speed=1.1)
     assert "one pace" in str(caught.value)
+
+
+def _fake_tiny_voca(monkeypatch, tmp_path, with_phonemizer: bool, speak=None):
+    """A checkpoint directory shaped like the real one, and a stand-in for the model module."""
+    import sys
+    import types
+    from masry_voice import engines
+
+    ckpt = tmp_path / "model.pt"
+    ckpt.write_bytes(b"")
+    if with_phonemizer:
+        (tmp_path / "phonemizer").mkdir()
+        (tmp_path / "phonemizer" / "lexicon.tsv").write_text("a\tə\n", encoding="utf-8")
+
+    fake = types.ModuleType("tiny_voca_neural")
+
+    class _Model:
+        class config:
+            speakers = ["arzcs_male", "arzcs_female"]
+
+    fake.load = lambda path: _Model()
+    fake.speak = speak or (lambda *a, **k: [0.0, 0.1, 0.0])
+    monkeypatch.setitem(sys.modules, "tiny_voca_neural", fake)
+    return engines.TinyVoca(checkpoint=str(ckpt))
+
+
+def test_the_english_phonemiser_is_found_next_to_the_weights(monkeypatch, tmp_path):
+    """DIZIONE_DATA was the bare word "phonemizer", a path read from the current directory, so the
+    first English word only worked when the process ran inside the checkpoint's own folder."""
+    import os
+    monkeypatch.delenv("DIZIONE_DATA", raising=False)
+    _fake_tiny_voca(monkeypatch, tmp_path, with_phonemizer=True)
+    assert os.environ["DIZIONE_DATA"] == str(tmp_path / "phonemizer")
+
+
+def test_a_user_set_phonemiser_directory_is_left_alone(monkeypatch, tmp_path):
+    import os
+    monkeypatch.setenv("DIZIONE_DATA", "/somewhere/else")
+    _fake_tiny_voca(monkeypatch, tmp_path, with_phonemizer=True)
+    assert os.environ["DIZIONE_DATA"] == "/somewhere/else"
+
+
+def test_missing_english_data_names_the_latin_words(monkeypatch, tmp_path):
+    """The old failure was a FileNotFoundError from inside the model, pointing at a build script
+    that is not in this repository. The message has to name the words and the real fix."""
+    import pytest as _pytest
+
+    def no_data(*a, **k):
+        raise FileNotFoundError("no phonemizer data in phonemizer: build it with scripts/build.sh")
+
+    monkeypatch.delenv("DIZIONE_DATA", raising=False)
+    engine = _fake_tiny_voca(monkeypatch, tmp_path, with_phonemizer=False, speak=no_data)
+    with _pytest.raises(SystemExit) as caught:
+        engine.speak("ده test بسيط", "arzcs_male")
+    message = str(caught.value)
+    assert "test" in message
+    assert "phonemizer" in message
+    assert "setup_tinyvoca.sh" in message
