@@ -12,6 +12,7 @@ words: one line per word, the spelling the engine should actually say.
 | `lexicon/eg.tsv` | words the phonemiser was measured on, one line each with its reading in the comments | run through `arz_frontend` (tiny-voca) and written down |
 | `lexicon/tashkeel-eg.tsv` | the hand diacritics that fixed Higgs on the show's own text | rendered, then diffed against the transcript |
 | `lexicon/eg-pron.tsv` | the Egyptian dictionary: the words the episodes use, vocalised | every line passes `tests/test_lexicon_layers.py`; `scripts/build_eg_lexicon.py` prints the entry count |
+| `lexicon/eg-pron.plain.tsv` | words the dictionary knows but leaves to the engine, with no marks at all | a reference covers them, but its reading cannot be written without a mark we know is wrong |
 
 `masry_voice.lexicon.load()` merges them in that order, first wins. A measured entry is never
 overruled by a broad list. `load(path)` reads one file and replaces the stack, which is what
@@ -121,3 +122,16 @@ a speaker: the reference itself is a model's reading of Egyptian, and 1,698 entr
 from it in ways no rule could settle, so they are held rather than rewritten. And nothing here
 was judged by ear: the earlier attempt to check readings by synthesising them and listening back
 measured the voice, not the dictionary.
+
+## Left to the engine: the plain layer
+
+Some words cannot be vocalised honestly in this format. The written form carries a vowel letter
+(ا و ي ى) where the reference says the vowel is short: `دا` is "da", `نفسي` is "nafsi", `حاجات`
+has a short a where the writing shows a long one. Stripping the marks leaves the same letters, so
+the only way to write those words truthfully is to write no marks at all.
+
+`lexicon/eg-pron.plain.tsv` is that layer. Each line is the word twice: the written form, then the
+same form as its "spoken" value, because there is nothing to add. The loader reads it at the
+lowest precedence of all, so a word with a verified reading always wins. In a render the engine
+then reads the word from plain text, the way it reads any word the lexicon does not carry. A
+wrong mark is read out loud; a plain word is not.
