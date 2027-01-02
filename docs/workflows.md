@@ -32,6 +32,7 @@ files themselves by `scripts/build_index.py`.
 | `render.yml` | A whole episode, or a measured slice of one, on a free public-repo runner: 4 CPU cores, 16 GB RAM, no GPU, no quota, no key. | workflow_dispatch | HF_TOKEN |
 | `scorecard-baseline.yml` | The number the whole comparison hangs on, produced without a GPU: our own tiny-voca says the twenty scorecard sentences, and the same ASR that will judge every other voice judges i | workflow_dispatch | — |
 | `silma-bench.yml` | The other Apache-2.0 candidate on the same six words. SILMA is 150M parameters and clones from a short reference; its page promises MSA fluency, which is the open question for an E | workflow_dispatch | — |
+| `train-cpu.yml` | tiny-voca training on a free 4-vCPU GitHub runner. Free and unlimited on a public repo; a job is capped at 6 hours, so the run is split into jobs: | workflow_dispatch | — |
 | `train-probe.yml` | How long one training step actually takes on a free CPU runner, measured rather than guessed. A fine-tune is one training step repeated, so the step is the number that decides feas | workflow_dispatch, push | — |
 | `vits-cpu.yml` | The VITS baseline, started on a free CPU runner in parallel with the GPU work. What it answers: seconds per training step on real audio with our exact model shape, which is the | workflow_dispatch | — |
 | `vits-probe.yml` | How long one VITS training step really takes on a free CPU runner, measured on the model we would actually train (Coqui VITS, character input, 24 kHz, small-ish) rather than guesse | workflow_dispatch | — |
