@@ -91,10 +91,10 @@ That is the whole thing: **one command renders an episode.**
 
 ```
 script: 4 lines, 1 beds, 2 effects
-  [   0.00s] narrator   الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
-  [   7.10s] narrator   في يوم واحد، مات ١٨ واحد، واتدفنوا كلهم قبل المغرب.
-  [  13.56s] elder      الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.
-  [  18.85s] narrator   وفي الليلة التالتة، سمعوا الخبط...
+  [   0.00s] narrator   في أول الليل، قعدنا على السطوح نعدّ النجوم ونتكلم على حاجات ما حصلتش.
+  [   7.10s] narrator   في ساعة واحدة، طفينا ١٨ قنديل، وقفلنا كلهم قبل الفجر.
+  [  13.56s] elder      قال لي: اللي يسمع صوت المطر على الشباك بالليل، ما يقفلش الباب.
+  [  18.85s] narrator   وفي الليلة التالتة، سمعنا المطر...
 wrote out/ep01.wav  24.9s
 ```
 
@@ -135,14 +135,14 @@ lexicon applied, peak limited to 0.95. `--text-file` reads the line from a file 
 [amb: bed_village_night 0.28]      # a bed, level 0..1, starts here and runs to the end
 
 #speaker: narrator                 # switch voice for the lines below
-الحكاية بدأت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
+في أول الليل، قعدنا على السطوح نعدّ النجوم ونتكلم على حاجات ما حصلتش.
 
 [sfx: fx_door_creak]               # a one-shot effect at this point in the timeline
 
 [pause: 1.5]                       # hold a beat, in seconds; a bare [pause] holds the scene pause
 
 #speaker: elder
-الشيخ قال للناس: اللي يسمع خبط تحت الأرض بالليل، ما يفتحش.
+قال لي: اللي يسمع صوت المطر على الشباك بالليل، ما يقفلش الباب.
 ```
 
 ### What the front end does with a number · الأرقام
@@ -379,6 +379,10 @@ The number tests are the important ones: `١٩٣١ → ألف وتسعمية و�
 ---
 
 ## Licence · الترخيص
+
+**The trained models carry a registered canary.** A probe sentence with a fixed vocalisation,
+held privately, proves where a model came from if one turns up outside this repository. The
+sentence itself is not published here.
 
 **Lexicon and models: viewing and study only.** The pronunciation dictionary in `lexicon/` and any
 trained weights or checkpoints are not covered by the permissions below. Any use, commercial or
