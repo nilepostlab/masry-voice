@@ -43,6 +43,12 @@ Lexicon sources
   ebubekr53/organic-egyptian-arabic-dialect-dataset (CC BY 4.0). Only single-word forms and their
   vowel marks are stored; no sentence, tweet, subtitle line, transcript or dialogue is reproduced
   here. Attribution for the word lists: the six datasets above, as published on Hugging Face.
+- Lahga, an open Egyptian dialect lexicon published under CC BY-SA 4.0, is the source of
+  lexicon/lahga-arz.tsv. Only the single words and their vowel marks are stored there; no
+  definition, example sentence or other Lahga text is reproduced. That file is deliberately kept
+  apart from eg-pron.tsv: lahga-arz.tsv is distributed under CC BY-SA 4.0 with attribution to
+  Lahga, and carries its own licence header, while the other lexicon layers keep the repository's
+  own licence. Anyone redistributing lahga-arz.tsv must keep CC BY-SA 4.0 and the attribution.
 - Proper-noun filtering of those word lists used a names gazetteer (Abdullah-afify/egyptian-names,
   MIT) and a curated list of public figures, clubs, places and brands; the gazetteer itself is not
   redistributed here.
