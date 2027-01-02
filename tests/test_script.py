@@ -55,8 +55,8 @@ def test_the_order_of_cues_is_kept():
 
 
 def test_text_keeps_its_punctuation_and_is_trimmed():
-    s = parse("   الشيخ قال: «ما تفتحش!»   \n")
-    assert s.cues[0].text == "الشيخ قال: «ما تفتحش!»"
+    s = parse("   الست قالت: «استنى شوية!»   \n")
+    assert s.cues[0].text == "الست قالت: «استنى شوية!»"
 
 
 def test_an_unknown_directive_is_reported_and_not_read_aloud():
