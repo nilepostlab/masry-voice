@@ -130,3 +130,23 @@ def test_the_merged_table_is_applied_by_default():
     engine = Echo()
     render_line(engine, "الراجل قال", "narrator", lexicon=lexicon.load())
     assert "الرَّاجِل" in engine.said[0]
+
+
+def test_unverified_candidates_stay_out_of_the_default_lexicon():
+    """A reading no reference confirmed must never arrive in a run by accident."""
+    default = lexicon.load()
+    with_candidates = lexicon.load(include_unverified=True)
+    candidates = lexicon._read(str(paths.find("lexicon", lexicon.UNVERIFIED)))
+    assert candidates, "the candidate file should carry the readings that have no reference"
+    assert not set(candidates) & set(default), "a candidate leaked into the default stack"
+    assert set(candidates) <= set(with_candidates), "asking for candidates should add them all"
+
+
+def test_a_confirmed_line_beats_a_candidate_for_the_same_word():
+    """Where both files have a word, the verified reading wins."""
+    confirmed = lexicon._read(str(paths.find("lexicon", "eg-pron.tsv")))
+    candidates = lexicon._read(str(paths.find("lexicon", lexicon.UNVERIFIED)))
+    shared = set(confirmed) & set(candidates)
+    table = lexicon.load(include_unverified=True)
+    for word in shared:
+        assert table[word] == confirmed[word]
