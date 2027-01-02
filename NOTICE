@@ -1,8 +1,10 @@
 NOTICE
 ======
 
-masry-voice is licensed under the masry-voice licence (see LICENSE). It uses or fetches
-the following third-party components, each under its own licence:
+masry-voice is licensed under the masry-voice and idea-to-publish licence, version 2.0 (see
+LICENSE). One licence covers the code, the workflows, the documentation and the pronunciation
+dictionary together. It uses or fetches the following third-party components, each under its own
+licence:
 
 Models (not stored in this repository; downloaded or fetched by the pipeline)
 - bosonai/higgs-tts-3-4b and the Egyptian fine-tune ehabnegm/masri-higgs-v3-egyptian-tts
@@ -60,10 +62,12 @@ Lexicon sources
   is a list of single words and their vowel marks, authored here.
 
 What this repository's licence covers
-- Code, workflows and documentation: the masry-voice licence (see LICENSE). Free to use, modify and
-  share with credit; commercial use needs written permission.
-- The pronunciation dictionary in `lexicon/` (eg-pron.tsv, eg.tsv, tashkeel-eg.tsv): section 5 of
-  the same licence. Viewing and study only. Any use, commercial or not, needs written permission
-  from the copyright holder, and credit does not replace permission.
-- Model weights, checkpoints and the show's audio: not covered by the permissions in the licence
-  and not stored here. They are proprietary and held privately.
+- One licence for all of it: the code, the scripts, the workflows, the documentation and the
+  pronunciation dictionary in `lexicon/` are under the same terms (see LICENSE, sections 0 to 8).
+  Reading and study are free; a personal, non-commercial run is allowed; commercial use,
+  redistribution, and training or evaluating any model on the material need written permission.
+- Third-party material keeps its own terms and is not covered by that licence: `lahga-arz.tsv`
+  is CC BY-SA 4.0, the sampled ambience and effects are CC0, and the models listed above carry
+  their own licences. Section 0 of LICENSE says so, and this file records each one.
+- Model weights, checkpoints and the show's audio: not stored here, and not covered by the
+  licence. They are proprietary and held privately.

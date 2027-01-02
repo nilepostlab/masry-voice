@@ -1,52 +1,79 @@
-masry-voice licence
-===================
+masry-voice and idea-to-publish licence
+Version 2.0, 2 January 2027
 
 Copyright (c) 2027 nilepostlab (بعد نص الليل). All rights reserved.
 
-This licence covers the code, scripts, workflows and documentation in this repository.
-The pronunciation dictionary in `lexicon/`, any trained model weights or checkpoints, and the
-show's audio are covered by section 5 instead: they may be read here, but not used.
-Third-party components keep their own licences (see NOTICE).
+0. WHAT THIS LICENCE COVERS
 
-1. The code: what you may do
+This licence covers every file in this repository that its authors wrote: the code, the
+scripts, the workflows, the documentation and the pronunciation dictionary in `lexicon/`.
+It covers them together, on the same terms.
 
-   You may use, copy, modify and distribute the code, in source or built form, provided that:
+It does not cover, and does not change the terms of:
+  - third-party material listed in NOTICE, which keeps its own licence — in particular
+    `lexicon/lahga-arz.tsv` (CC BY-SA 4.0) and the sampled audio assets (CC0);
+  - any model weights or checkpoints, which are not in this repository;
+  - the audio of any published episode.
 
-   a. you credit the source: the name "nilepostlab / masry-voice" and a link to
-      https://github.com/nilepostlab/masry-voice, in the product, documentation or distribution;
-   b. you include a copy of this licence with any copy or redistribution of the code or of a work
-      built from it.
+1. WHAT YOU MAY DO
 
-2. The code: commercial use
+  a. read, view and study the material;
+  b. clone the repository and run the code, for your own personal, non-commercial use;
+  c. modify a private copy for that same personal, non-commercial use, as long as the
+     modified copy is not published or distributed;
+  d. quote a short passage in writing, with credit and a link.
 
-   Commercial use (any use primarily intended for commercial advantage or monetary compensation,
-   including selling the software, or offering it as a hosted or paid service) requires prior
-   written permission from the copyright holder.
+2. WHAT YOU MAY NOT DO
 
-3. The code: termination
+You may not, in whole or in part:
 
-   This licence for the code ends automatically if you break any of its terms. On termination you
-   must stop using and distributing the code.
+  a. use the material, or anything built from it, for any commercial purpose — including
+     selling it, offering it as a paid or hosted service, using it to produce content that
+     earns money, or inside a paid product, service, course or work;
+  b. redistribute, publish, sublicense or otherwise make the material available outside
+     this repository, in original or modified form;
+  c. train, fine-tune, distil, evaluate or benchmark any machine-learning model on the
+     material, or use it as training data or as a reference for a voice clone;
+  d. use the pronunciation dictionary, or a copy of it, in or with any other model, tool
+     or project;
+  e. build a product, template or service on top of the material;
+  f. remove or alter this licence, the copyright notice, the attribution, or the notices
+     in NOTICE.
 
-4. The code: no warranty
+Commercial use, redistribution, or anything in this section needs prior written permission
+from the copyright holder. Permission is granted only in writing, only for what it names,
+and only for the person or organisation it names. Credit does not replace permission.
 
-   The code is provided "as is", without warranty of any kind. The copyright holder is not liable
-   for any claim or damage arising from its use.
+3. ATTRIBUTION
 
-5. The dictionary, the models and the audio: viewing and study only
+Where this licence lets you refer to the work, name the project — "nilepostlab /
+masry-voice" — and link to https://github.com/nilepostlab/masry-voice.
 
-   The following are NOT covered by the permissions in sections 1 and 2:
+4. YOUR OWN OUTPUT
 
-   - `lexicon/eg-pron.tsv`, `lexicon/eg.tsv`, `lexicon/tashkeel-eg.tsv` — the pronunciation
-     dictionary;
-   - any trained model weights or checkpoints, including anything built from this pipeline;
-   - the show's audio.
+Audio you generate with this code, from your own script and your own voice, is yours: this
+licence makes no claim on it. It gives you no right in the dictionary, the voices, or any
+audio published with this project.
 
-   For these:
+5. FORKS ON GITHUB
 
-   a. you may read, view and study them here, in this repository, as published;
-   b. any use beyond that, commercial or not, needs prior written permission from the copyright
-      holder. That includes copying them into another project, repository or product; using them
-      in or with another model; training, fine-tuning, evaluating, distilling or benchmarking any
-      model with them; and redistributing them, in whole or in part, alone or bundled;
-   c. credit does not replace permission.
+GitHub's terms let anyone view and fork a public repository, and this licence neither can
+nor tries to take that away. A fork is a copy under this licence: sections 1 to 4 apply to
+it, and nothing here permits a fork to be used for anything section 2 forbids. Deleting
+this repository does not delete a fork.
+
+6. NO WARRANTY
+
+The material is provided "as is", without warranty of any kind, express or implied. The
+copyright holder is not liable for any claim or damage arising from its use.
+
+7. TERMINATION
+
+If you break any term of this licence, your permission ends automatically, with no notice,
+and you must stop using the material and delete any copies you made. Sections 1, 2, 6 and
+8 stay in force after termination.
+
+8. THIRD-PARTY MATERIAL
+
+Third-party tools, models, corpora and assets mentioned or used here are not part of this
+licence and keep their own terms. See NOTICE.

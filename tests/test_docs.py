@@ -95,6 +95,37 @@ def test_every_manifest_entry_has_a_recipe():
         assert f'"{name}"' in source, f"no synthesise() recipe for {name}"
 
 
+LICENCE_SHA256 = "13615342036fc327b66e78f93d9f12348a041bc7fcab771ffd6fe6e41b32934f"
+
+
+def test_the_licence_is_the_one_unified_text():
+    """One licence covers the code, the dictionary and the docs, and it says what it means."""
+    import hashlib
+    text = read("LICENSE")
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest() == LICENCE_SHA256, (
+        "LICENSE is not the unified text. If the change is deliberate, update LICENCE_SHA256 here "
+        "and carry the same file to idea-to-publish.")
+    assert text.startswith("masry-voice and idea-to-publish licence")
+    assert "Version 2.0" in text
+    # the clauses the show depends on, so a rewrite cannot quietly drop one
+    assert "for any commercial purpose" in text
+    assert "train, fine-tune, distil, evaluate or benchmark any machine-learning model" in text
+    assert "redistribute, publish, sublicense" in text
+    assert "FORKS ON GITHUB" in text
+    assert "CC BY-SA 4.0" in text and "CC0" in text
+
+
+def test_no_second_licence_hides_in_the_metadata():
+    # the package said Apache-2.0 once while LICENSE said the opposite; this keeps it at one
+    metadata = read("pyproject.toml")
+    assert "Apache" not in metadata
+    assert 'license = { file = "LICENSE" }' in metadata
+
+
+def test_the_notice_names_the_same_licence():
+    assert "masry-voice and idea-to-publish licence, version 2.0" in read("NOTICE")
+
+
 def test_the_license_file_names_the_rights_holder():
     license_path = os.path.join(ROOT, "LICENSE")
     assert os.path.isfile(license_path), "LICENSE file is missing"

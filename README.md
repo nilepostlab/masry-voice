@@ -290,7 +290,7 @@ plain two-column file — written word, spelling to hand the phonemiser — appl
 Add a line whenever a word comes out wrong. No model change, no retraining, and the file is
 readable by anyone who speaks the dialect. `--lexicon path.tsv` points at another file.
 
-`lexicon/eg-pron.tsv` is the Egyptian dictionary proper: 6,962 words the episodes actually use,
+`lexicon/eg-pron.tsv` is the Egyptian dictionary proper: 19,048 words the episodes actually use,
 vocalised the way they are said in the dialect, with a second reading where a word has one. The
 three files are merged in a fixed order (measured entries first), so the render reads the
 dictionary without being told to. On the text of four written episodes it reached 83.5% of the
@@ -304,8 +304,9 @@ python3 scripts/build_eg_lexicon.py out/seg.txt --top 40 --out /tmp/next.tsv
 That prints the coverage, then the words the episode says most often that the dictionary is still
 missing, ready to fill in. `docs/lexicon.md` has the layers, the line format and the audio check.
 
-The dictionary is published to be read, not taken: see section 5 of `LICENSE`. Viewing and
-study are fine; any use, commercial or not, needs written permission.
+The dictionary is published to be read, not taken: section 2 of `LICENSE` covers it together with
+the code. Viewing and study are free; a personal non-commercial run is allowed; anything else,
+commercial or not, needs written permission.
 
 ## Ambience and effects · الخلفية والمؤثرات
 
@@ -392,13 +393,22 @@ The number tests are the important ones: `١٩٣١ → ألف وتسعمية و�
 held privately, proves where a model came from if one turns up outside this repository. The
 sentence itself is not published here.
 
-**Lexicon and models: viewing and study only.** The pronunciation dictionary in `lexicon/` and any
-trained weights or checkpoints are not covered by the permissions below. Any use, commercial or
-not, needs written permission from the copyright holder.
-**القاموس والموديل: الكلمات متاحة للعرض والدراسة. أي استخدام — تجاري أو غير تجاري — محتاج موافقة كتابية من صاحب الحقوق.**
+**One licence for all of it.** The **masry-voice and idea-to-publish licence, version 2.0** in
+`LICENSE` covers the code, the workflows, the documentation and the pronunciation dictionary
+together, on the same terms: reading and study are free, a personal non-commercial run is allowed,
+and commercial use, redistribution, or training or evaluating any model on the material need
+written permission from the copyright holder. Credit does not replace permission.
+**ترخيص واحد للكل.** الكود والتوثيق والقاموس تحت نفس الشروط: القراءة والدراسة مجانًا، والتشغيل
+الشخصي غير التجاري مسموح، والاستخدام التجاري أو إعادة التوزيع أو تدريب أي موديل على المادة محتاج
+موافقة كتابية.
 
-Code: the **masry-voice licence** in `LICENSE` — free to use, modify and share on one condition: credit «nilepostlab / masry-voice» with a link to this repo and pass the terms along; commercial use needs written permission; the licence ends if the terms are broken. Third-party components and their licences are listed in `NOTICE`. Models and audio are
-not bundled; each has its own licence and is fetched or rebuilt by the pipeline. Every sampled
+Third-party components and their licences are listed in `NOTICE`. Models and audio are
+not bundled; each has its own licence and is fetched or rebuilt by the pipeline. `lahga-arz.tsv`
+stays CC BY-SA 4.0 and the sampled ambience stays CC0: the licence says so in section 0, and it
+does not change their terms.
+
+The show's own process — eight roles from idea to publish — is documented in
+[idea-to-publish](https://github.com/nilepostlab/idea-to-publish), under the same licence. Every sampled
 ambience file is CC0, verified on its Freesound page, and `assets/manifest.json` records the page
 and licence for each one.
 
