@@ -30,8 +30,21 @@ Same notebook, one environment variable:
 ```python
 import os
 os.environ["TV_SPEAKERS"] = "spk05"
-os.environ["TV_STEPS"] = "25000"
+os.environ["TV_STEPS"] = "12000"
+os.environ["TV_GAN_START"] = "4000"
 ```
+
+Steps are not the same currency here as in the 60-voice run. 0.95 h is about 214,650 frames and a
+batch is 9,000 frames, so one pass over the data is ~24 steps:
+
+| steps | passes over the data | note |
+|---|---|---|
+| 6,000 | ~250 | where the first listenable sample usually is |
+| 12,000 | ~500 | the run to start with |
+| 25,000 | ~1,050 | the 60-voice default; on one hour this is overfitting |
+
+`TV_GAN_START` has to move with it: the default 8,000 would land after the last step, and a run
+that never turns the adversarial half on comes out blurred.
 
 Everything keys off the suffix, so the run cannot overwrite the 60-voice run:
 
