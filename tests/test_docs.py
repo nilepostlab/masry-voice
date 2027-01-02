@@ -54,6 +54,18 @@ def test_the_asset_count_in_the_docs_matches_the_manifest():
         assert "23 files" not in text, f"{path} still says 23"
 
 
+def dictionary_entries():
+    with open(os.path.join(ROOT, "lexicon", "eg-pron.tsv"), encoding="utf-8") as fh:
+        return sum(1 for line in fh if line.strip() and not line.lstrip().startswith("#"))
+
+
+def test_the_dictionary_count_in_the_docs_matches_the_file():
+    # it said 1,703 while the file held 6,962: nothing read the number out of the file it describes
+    count = f"{dictionary_entries():,}"
+    assert count in read("README.md"), count
+    assert count in read("docs", "lexicon.md"), count
+
+
 def test_the_manifest_is_well_formed():
     m = manifest()
     assets = m["assets"]

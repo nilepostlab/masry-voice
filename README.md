@@ -290,11 +290,12 @@ plain two-column file — written word, spelling to hand the phonemiser — appl
 Add a line whenever a word comes out wrong. No model change, no retraining, and the file is
 readable by anyone who speaks the dialect. `--lexicon path.tsv` points at another file.
 
-`lexicon/eg-pron.tsv` is the Egyptian dictionary proper: 1,703 words the episodes actually use,
+`lexicon/eg-pron.tsv` is the Egyptian dictionary proper: 6,962 words the episodes actually use,
 vocalised the way they are said in the dialect, with a second reading where a word has one. The
 three files are merged in a fixed order (measured entries first), so the render reads the
-dictionary without being told to. On the text of four written episodes it reaches 83.5% of the
-words, against 4.2% for `eg.tsv` alone:
+dictionary without being told to. On the text of four written episodes it reached 83.5% of the
+words when the dictionary held 1,703 entries, against 4.2% for `eg.tsv` alone; the dictionary has
+grown about four times since, and the coverage has not been measured again:
 
 ```
 python3 scripts/build_eg_lexicon.py out/seg.txt --top 40 --out /tmp/next.tsv
