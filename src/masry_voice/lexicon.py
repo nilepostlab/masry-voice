@@ -45,6 +45,7 @@ PLAIN = "eg-pron.plain.tsv"
 DIALECTS = "dialects"
 ENGLISH = "en-pron.tsv"
 ENGLISH_HAND = "en-extra.tsv"
+ENGLISH_BRIDGE = "en-bridge.tsv"
 DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "eg.tsv")
 _warned = False
 
@@ -160,7 +161,7 @@ def load(path: str | None = None, include_unverified: bool = False,
     # wins, because it was merged first and update() would overwrite it -- so this layer is read
     # with setdefault, and a measured reading always keeps the word.
     # the hand-written English words first, so the generated file cannot overrule one
-    for name in (ENGLISH_HAND, ENGLISH):
+    for name in (ENGLISH_HAND, ENGLISH, ENGLISH_BRIDGE):
         for key, value in _read(os.path.join(base, name)).items():
             table.setdefault(key, value)
     if include_unverified:                   # lowest precedence of all: a confirmed line wins

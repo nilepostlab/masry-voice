@@ -107,11 +107,19 @@ def test_the_layer_is_american_english():
     assert table["privacy"].startswith("پرَايف")   # not پرِيفَسِي
 
 
-def test_british_spellings_are_not_in_the_layer():
-    """A British spelling CMUdict also carries is dropped, not read: the layer is one dialect."""
-    table = lexicon.load()
+def test_british_spellings_are_not_in_the_generated_layer():
+    """A British spelling CMUdict also carries is dropped from en-pron.tsv: one dialect per layer.
+
+    It may still reach the table through en-bridge.tsv, and then only with the American reading.
+    """
+    path = os.path.join(ROOT, "lexicon", "en-pron.tsv")
+    generated = {l.split("\t")[0] for l in open(path, encoding="utf-8")
+                 if l.strip() and not l.startswith("#")}
     for british in ("colour", "centre", "realise", "aluminium", "tyre", "programme"):
-        assert british not in table, british
+        assert british not in generated, british
+    table = lexicon.load()
+    for british, american in (("colour", "color"), ("centre", "center"), ("realise", "realize")):
+        assert table.get(british) in (None, table[american]), british
 
 
 def test_spellings_both_countries_use_stay():
@@ -142,3 +150,39 @@ def test_the_english_layers_do_not_touch_an_arabic_word():
     out = lexicon.apply(arabic, table)
     assert "الحَكَايَة" in out or "الحكاية" not in out
     assert "podcast" not in out
+
+
+# --- the bridge: a British spelling, an American reading --------------------------------------
+
+def test_a_british_spelling_is_read_the_american_way():
+    """Dropping the British spellings left a gap; the bridge fills it instead of leaving Latin."""
+    table = lexicon.load()
+    assert lexicon.apply("colour", table) == table["color"]
+    assert lexicon.apply("centre", table) == table["center"]
+    assert lexicon.apply("realise", table) == table["realize"]
+    assert lexicon.apply("aluminium", table) == table["aluminum"]
+    assert lexicon.apply("tyre", table) == table["tire"]
+
+
+def test_the_bridge_is_the_lowest_layer_of_all():
+    """Nothing it carries may overrule a layer above it."""
+    table = lexicon.load()
+    bridge = {l.split("\t")[0] for l in open(os.path.join(ROOT, "lexicon", "en-bridge.tsv"),
+                                             encoding="utf-8")
+              if l.strip() and not l.startswith("#")}
+    for name in ("en-pron.tsv", "en-extra.tsv", "eg-pron.tsv"):
+        path = os.path.join(ROOT, "lexicon", name)
+        other = {l.split("\t")[0] for l in open(path, encoding="utf-8")
+                 if l.strip() and not l.startswith("#")}
+        assert not (bridge & other), (name, sorted(bridge & other)[:5])
+    assert "colour" not in table or table["colour"] == table["color"]
+
+
+def test_the_bridge_says_which_american_word_it_stands_for():
+    path = os.path.join(ROOT, "lexicon", "en-bridge.tsv")
+    rows = [l.rstrip("\n").split("\t") for l in open(path, encoding="utf-8")
+            if l.strip() and not l.startswith("#")]
+    assert rows
+    for row in rows:
+        assert len(row) == 3 and row[2], row
+    assert any(r[0] == "colour" and r[2] == "color" for r in rows)

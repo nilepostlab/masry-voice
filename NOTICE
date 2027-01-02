@@ -76,6 +76,9 @@ Dialect data (training only, never redistributed)
   without a test going red.
 
 English layer (lexicon/en-pron.tsv)
+- lexicon/en-bridge.tsv holds no reading of its own: each line takes the reading of the American
+  word the British spelling stands for, out of lexicon/en-pron.tsv, so CMUdict's BSD-2-Clause terms
+  reach it exactly as they reach that file.
 - lexicon/en-extra.tsv is written by hand for this repository, not generated from anyone's data:
   23 American-English words CMUdict does not carry (TikTok, ChatGPT, GPUs). This repository's
   licence covers them, and nothing of another source is stored in them.

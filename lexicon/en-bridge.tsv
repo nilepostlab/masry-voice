@@ -1,0 +1,181 @@
+# English words written the British way, read the American way.
+#
+#   written<TAB>spoken
+#
+# lexicon/en-pron.tsv is American English, so it does not carry the British spellings CMUdict also
+# lists: colour, centre, realise, aluminium, tyre. Dropping them left a gap -- a script that writes
+# «colour» had no reading at all, and the word reached the engine as Latin letters, which is the
+# one thing this layer exists to prevent.
+#
+# So this file bridges the spelling, not the dialect: each line takes the reading of the American
+# word it stands for (colour -> color, centre -> center, realise -> realize) out of
+# lexicon/en-pron.tsv, and says the same thing. It is the lowest layer of all -- read after every
+# other, and it never overrules one -- so an Arabic key, a hand-written English word in
+# lexicon/en-extra.tsv, or a generated line in lexicon/en-pron.tsv all win over it.
+#
+# The readings are CMUdict's, through the same rule as the generated layer, so the same licence
+# applies (BSD-2-Clause, see NOTICE). Nothing new was taken from anywhere.
+#
+# written<TAB>spoken<TAB>american spelling
+ageing	إِيجِن	aging
+aluminium	أَلُومَنَم	aluminum
+amongst	أَمَنْجْسْت	among
+anaemia	أَنِيمِيَ	anemia
+analyse	أَنَلَايز	analyze
+analysed	أَنَلَايزد	analyzed
+analyses	أَنَلَايزِز	analyzes
+analysing	أَنَلَايزِن	analyzing
+apologise	أَپالَجَايز	apologize
+apologised	أَپالَجَايزد	apologized
+apologises	أَپالَجَايزِز	apologizes
+apologising	أَپالَجَايزِن	apologizing
+armour	ارمَر	armor
+authorise	أُوثَرَايز	authorize
+authorised	أُوثَرَايزد	authorized
+authorises	أُوثَرَايزِز	authorizes
+authorising	أُوثَرَايزِن	authorizing
+behaviour	بِهِيفيَر	behavior
+behavioural	بِهِيفيَرَل	behavioral
+behaviours	بِهِيفيَرز	behaviors
+calibre	كَلَبَر	caliber
+cancelled	كَنسَلد	canceled
+cancelling	كَنسَلِن	canceling
+centre	سِنتَر	center
+centred	سِنتَرد	centered
+centres	سِنتَرز	centers
+cheque	تشِك	check
+cheques	تشِكس	checks
+clamour	كلَمَر	clamor
+colour	كَلَر	color
+coloured	كَلَرد	colored
+colourful	كَلَرفَل	colorful
+colouring	كَلَرِن	coloring
+colours	كَلَرز	colors
+criticise	كرِتِسَايز	criticize
+criticised	كرِتَسَايزد	criticized
+criticises	كرِتِسَايزِز	criticizes
+criticising	كرِتِسَايزِن	criticizing
+defence	دِفِنس	defense
+diarrhoea	دَايَرِيَ	diarrhea
+draught	درَفت	draft
+draughts	درَفتس	drafts
+emphasise	إِمفَسَايز	emphasize
+emphasised	إِمفَسَايزد	emphasized
+emphasises	إِمفَسَايزَز	emphasizes
+emphasising	إِمفَسَايزِن	emphasizing
+endeavour	إِندِفَر	endeavor
+endeavours	إِندِفَرز	endeavors
+favour	فِيفَر	favor
+favoured	فِيفَرد	favored
+favourite	فِيفَرِت	favorite
+favourites	فِيفَرِتس	favorites
+favours	فِيفَرز	favors
+fibre	فَايبَر	fiber
+fibres	فَايبَرز	fibers
+flavour	فلِيفَر	flavor
+flavours	فلِيفَرز	flavors
+gynaecology	گَاينَكالَجِي	gynecology
+harbour	هاربَر	harbor
+harbours	هاربَرز	harbors
+honour	انَر	honor
+honourable	انَرَبَل	honorable
+honoured	انَرد	honored
+honours	انَرز	honors
+humour	هيُومَر	humor
+jewellery	جُوَلرِي	jewelry
+judgement	جَجمَنت	judgment
+judgements	جَجمَنتس	judgments
+kerb	كَرب	curb
+labour	لِيبَر	labor
+laboured	لِيبَرد	labored
+labours	لِيبَرز	labors
+licence	لَايسَنس	license
+licences	لَايسَنسِز	licenses
+litre	لِيتَر	liter
+litres	لِيتَرز	liters
+lustre	لَستَر	luster
+manoeuvre	مَنُوفَر	maneuver
+manoeuvred	مَنُوفَرد	maneuvered
+manoeuvres	مَنُوفَرز	maneuvers
+maths	مَث	math
+maximise	مَكسَمَايز	maximize
+maximises	مَكسَمَايزِز	maximizes
+memorise	مِمَرَايز	memorize
+metre	مِيتَر	meter
+metres	مِيتَرز	meters
+minimise	مِنَمَايز	minimize
+minimises	مِنَمَايزَز	minimizes
+modelled	مادَلد	modeled
+modelling	مادَلِن	modeling
+neighbour	نِيبَر	neighbor
+neighbourhood	نِيبَرهُد	neighborhood
+neighbours	نِيبَرز	neighbors
+odour	أُودَر	odor
+odours	أُودَرز	odors
+oesophagus	إِسافَگَس	esophagus
+offence	أَفِنس	offense
+offences	أَفِنسِز	offenses
+optimise	اپتَمَايز	optimize
+optimised	اپتَمَايزد	optimized
+optimising	اپتَمَايزِن	optimizing
+organisation	أُورگَنَزِيشَن	organization
+organisations	أُورگَنَزِيشَنز	organizations
+organise	أُورگَنَايز	organize
+organised	أُورگَنَايزد	organized
+organises	أُورگَنَايزِز	organizes
+organising	أُورگَنَايزِن	organizing
+paediatric	پِيدِيَترِك	pediatric
+plough	پلَاو	plow
+ploughs	پلَاوز	plows
+practise	پرَكتَس	practice
+practised	پرَكتَست	practiced
+practising	پرَكتَسِن	practicing
+pretence	پرِيتِنس	pretense
+prioritise	پرَايُورَتَايز	prioritize
+prioritised	پرَايُورَتَايزد	prioritized
+prioritises	پرَايُورَتَايزِز	prioritizes
+prioritising	پرَايُورَتَايزِن	prioritizing
+programme	پرُوگرَم	program
+programmes	پرُوگرَمز	programs
+realise	رِيَلَايز	realize
+realised	رِيَلَايزد	realized
+realises	رِيَلَايزِز	realizes
+realising	رِيَلَايزِن	realizing
+recognise	رِكَگنَايز	recognize
+recognised	رِكَگنَايزد	recognized
+recognises	رِكَگنَايزَز	recognizes
+recognising	رِكَگنَايزِن	recognizing
+rumour	رُومَر	rumor
+rumours	رُومَرز	rumors
+savour	سِيفَر	savor
+savoury	سِيفَرِي	savory
+sceptic	سكِپتِك	skeptic
+sceptical	سكِپتَكَل	skeptical
+sombre	سامبَر	somber
+specialise	سپِشَلَايز	specialize
+specialised	سپِشَلَايزد	specialized
+specialises	سپِشَلَايزَز	specializes
+specialising	سپِشَلَايزِن	specializing
+spectre	سپِكتَر	specter
+storey	ستُورِي	story
+storeys	ستُورِيز	stories
+summarise	سَمَرَايز	summarize
+summarised	سَمَرَايزد	summarized
+summarises	سَمَرَايزِز	summarizes
+summarising	سَمَرَايزِن	summarizing
+theatre	ثِيَتَر	theater
+theatres	ثِيَتَرز	theaters
+travelled	ترَفَلد	traveled
+traveller	ترَفَلَر	traveler
+travellers	ترَفَلَرز	travelers
+travelling	ترَفَلِن	traveling
+tyre	تَايَر	tire
+tyres	تَايَرز	tires
+utilise	يُوتَلَايز	utilize
+utilised	يُوتَلَايزد	utilized
+utilises	يُوتَلَايزِز	utilizes
+utilising	يُوتَلَايزِن	utilizing
+valour	فَلَر	valor
+vapour	فِيپَر	vapor
+vapours	فِيپَرز	vapors
+whilst	وَايل	while

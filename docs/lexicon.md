@@ -14,6 +14,7 @@ words: one line per word, the spelling the engine should actually say.
 | `lexicon/eg-pron.tsv` | the Egyptian dictionary: the words the episodes use, vocalised | every line passes `tests/test_lexicon_layers.py`; `scripts/build_eg_lexicon.py` prints the entry count |
 | `lexicon/eg-pron.plain.tsv` | words the dictionary knows but leaves to the engine, with no marks at all | a reference covers them, but its reading cannot be written without a mark we know is wrong |
 | `lexicon/en-pron.tsv` | American English (en-US) words the narrator may say inside a sentence, spelled the way an Arabic front end reads them | ARPAbet from CMUdict, mapped to Arabic letters by rule, not by ear |
+| `lexicon/en-bridge.tsv` | the British spellings that are not in `en-pron.tsv`, read the American way | each line carries the American spelling it stands for, and its reading is that word's line in `en-pron.tsv` |
 | `lexicon/en-extra.tsv` | the English words CMUdict does not carry: the brands and tools this show says (TikTok, ChatGPT, GPUs) | written by hand, then phonemised in the forked espeak-ng and compared with the same word in `-v en-us` |
 | `lexicon/lahga-arz.tsv` | single words taken from Lahga, an open Egyptian dialect lexicon | kept in its own file under CC BY-SA 4.0, never merged into `eg-pron.tsv` |
 | `lexicon/eg-pron.unverified.tsv` | words a reference covers but whose marks nobody has checked | not loaded by default; `--lexicon` reads it explicitly |
@@ -187,6 +188,13 @@ same shape as the generated file and checked the same way: phonemised in the for
 (`-v arz`) and compared against the same word in `-v en-us`, consonants lined up once the sounds
 Arabic does not have are folded (p→ب, v→ف, θ→س, dʒ→ج). They are ours, so no licence but this
 repository's applies, and they are read before the generated file.
+
+`lexicon/en-bridge.tsv` closes the gap that dropping the British spellings opened. A script that
+writes «colour» would otherwise reach the engine as Latin letters, which is the one thing the
+English layers exist to prevent. The bridge does not restore the British *reading*: each line says
+what American word the spelling stands for (`colour colour -> color`) and borrows that word's line
+from `en-pron.tsv`. It is the lowest layer of all — read after every other, never overruling one —
+so Arabic, `en-extra.tsv` and `en-pron.tsv` all win over it.
 
 `lexicon/en-pron.tsv` is that mapping, generated from CMUdict (BSD-2-Clause, see `NOTICE`) by
 `scripts/build_en_lexicon.py`: 125,923 words, each one's first pronunciation written as Arabic

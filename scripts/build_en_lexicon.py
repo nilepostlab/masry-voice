@@ -58,14 +58,29 @@ WORD = re.compile(r"^[a-z][a-z'\-]*$")
 # centre, realise, aluminium, tyre …), and a narrator who writes one of those still says the
 # American word. They are dropped here rather than read, so the layer says what it is: en-US.
 # Spellings both countries use -- grey, towards, learnt, dialogue, catalogue, monologue -- stay.
-BRITISH = frozenset(""" + repr(BRITISH).replace("'", '"') + """.split())
-
-# The layer is American English, because the voice is: CMUdict is an American dictionary and the
-# engines read `tomato` the American way. A handful of British spellings sit in it too (colour,
-# centre, realise, aluminium, tyre …), and a narrator who writes one of those still says the
-# American word. They are dropped here rather than read, so the layer says what it is: en-US.
-# Spellings both countries use -- grey, towards, learnt, dialogue, catalogue -- stay.
-BRITISH = frozenset(""" + repr(BRITISH).replace("'", '"') + """.split())
+BRITISH = frozenset("""
+ageing aluminium amongst anaemia analyse analysed analyses analysing
+apologise apologised apologises apologising armour authorise authorised authorises
+authorising behaviour behavioural behaviours calibre cancelled cancelling centre
+centred centres cheque cheques clamour colour coloured colourful
+colouring colours criticise criticised criticises criticising defence diarrhoea
+draught draughts emphasise emphasised emphasises emphasising endeavour endeavours
+favour favoured favourite favourites favours fibre fibres flavour
+flavours gynaecology harbour harbours honour honourable honoured honours
+humour humours jewellery judgement judgements kerb labour laboured
+labours licence licences litre litres lustre manoeuvre manoeuvred
+manoeuvres maths maximise maximises memorise metre metres minimise
+minimises modelled modelling neighbour neighbourhood neighbours odour odours
+oesophagus offence offences optimise optimised optimises optimising organisation
+organisations organise organised organises organising paediatric plough ploughs
+practise practised practising pretence prioritise prioritised prioritises prioritising
+programme programmes realise realised realises realising recognise recognised
+recognises recognising rumour rumours savour savoury sceptic sceptical
+sombre specialise specialised specialises specialising spectre storey storeys
+summarise summarised summarises summarising theatre theatres travelled traveller
+travellers travelling tyre tyres utilise utilised utilises utilising
+valour vapour vapours whilst
+""".split())
 
 
 def pronounce(phones: list[str]) -> str:

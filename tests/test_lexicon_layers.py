@@ -66,6 +66,7 @@ def test_the_merged_table_is_the_union_of_the_layers():
     plain = len(list(entries(paths.find("lexicon", lexicon.PLAIN))))
     english = len(list(entries(paths.find("lexicon", lexicon.ENGLISH))))
     english += len(list(entries(paths.find("lexicon", lexicon.ENGLISH_HAND))))
+    english += len(list(entries(paths.find("lexicon", lexicon.ENGLISH_BRIDGE))))
     imported = len(imported_entries())
     owned = len(owned_entries())
     assert imported > 0, "lexicon/imported/ is where the harvested words live; it is empty"
