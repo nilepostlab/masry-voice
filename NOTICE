@@ -36,3 +36,12 @@ Lexicon sources
   copied, stored or redistributed here, and no article was reproduced.
 - No song lyrics, video transcripts, subtitles or broadcast material are included. The dictionary
   is a list of single words and their vowel marks, authored here.
+
+What this repository's licence covers
+- Code, workflows and documentation: the masry-voice licence (see LICENSE). Free to use, modify and
+  share with credit; commercial use needs written permission.
+- The pronunciation dictionary in `lexicon/` (eg-pron.tsv, eg.tsv, tashkeel-eg.tsv): section 5 of
+  the same licence. Viewing and study only. Any use, commercial or not, needs written permission
+  from the copyright holder, and credit does not replace permission.
+- Model weights, checkpoints and the show's audio: not covered by the permissions in the licence
+  and not stored here. They are proprietary and held privately.
