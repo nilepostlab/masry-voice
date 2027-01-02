@@ -1,0 +1,28 @@
+name: prune-assets
+
+# One-off: keep the show's own masters out of the public working tree.
+# The pipeline is what is public; the episodes are not. Run once from the Actions tab,
+# then delete this workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: drop the episode audio from the tree, and the owner's name from the docs
+        run: |
+          set -euo pipefail
+          git config user.name "nilepostlab"
+          git config user.email "nilepost@tuta.io"
+          git rm -r -q work/final work/space-chunks
+          sed -i 's/يوسف/صاحب الشو/g' docs/voices.md
+          git add docs/voices.md
+          git commit -m "the pipeline is public, the masters are not: drop the episode audio from the tree"
+          git push origin HEAD:master
