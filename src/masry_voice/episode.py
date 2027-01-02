@@ -120,6 +120,12 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
 
     master = speech + bed_mix + sfx_mix
     master = mix.loudness_normalize(master)
+    # render_line() already refuses a bad waveform per line, so this is the second line of defence:
+    # a non-finite sample that gets past it turns into silence in the PCM16 write, i.e. a hole in a
+    # finished episode that nothing else reports.
+    if not np.isfinite(master).all():
+        bad = int((~np.isfinite(master)).sum())
+        raise render.BadWaveform(f"the master has {bad} non-finite sample(s); nothing was written")
     return master, timeline
 
 
