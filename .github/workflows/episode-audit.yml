@@ -1,0 +1,40 @@
+name: episode-audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      wav:
+        default: "work/final/taoon-episode.mp3"
+permissions:
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install faster-whisper numpy
+      - name: transcribe
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          from faster_whisper import WhisperModel
+          wm = WhisperModel("large-v3", device="cpu", compute_type="int8")
+          segs, _ = wm.transcribe("${{ inputs.wav }}", language="ar", beam_size=5)
+          out = [{"start": round(s.start,1), "end": round(s.end,1), "text": s.text} for s in segs]
+          open("work/episode-transcript.json","w",encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
+          print("segments", len(out), "chars", sum(len(x["text"]) for x in out))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: episode-transcript
+          path: work/episode-transcript.json
+          if-no-files-found: warn
