@@ -7,7 +7,7 @@ This is a rule of the show, not a technical limit: a voice is a casting decision
 his. Candidates are labelled as candidates until then. Send samples in one message, not one per
 voice.
 
-الأصوات: مفيش صوت جديد يدخل حلقة قبل ما يوسف يسمع عينة ويوافق. الصوت قرار كاستنج، والكاستنج بتاعه.
+الأصوات: مفيش صوت جديد يدخل حلقة قبل ما صاحب الشو يسمع عينة ويوافق. الصوت قرار كاستنج، والكاستنج بتاعه.
 
 ## What is genuinely a different voice
 
