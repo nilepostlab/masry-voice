@@ -1,0 +1,77 @@
+name: voicetut-score
+
+# Score wavs that already exist in another run's artifact. No synthesis here: a 46-word sample took
+# 65 minutes on CPU, and the number is what is missing, not the audio.
+# Audio is decoded with soundfile and passed to whisper as an array, because faster-whisper's own
+# PyAV decoder breaks on the current PyAV (metadata_errors).
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        default: "53284719469"
+      expected:
+        default: "examples/ep01-spoken.txt"
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: voicetut-sample
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          pip install faster-whisper soundfile
+      - name: transcribe as arrays and score
+        run: |
+          python - <<'PY'
+          import glob, json, subprocess, sys
+          import soundfile as sf
+          sys.path.insert(0, "scripts")
+          from faster_whisper import WhisperModel
+
+          model = WhisperModel("medium", device="cpu", compute_type="int8")
+          rows = []
+          for wav in sorted(glob.glob("voicetut-*.wav")):
+              audio, sr = sf.read(wav, dtype="float32", always_2d=False)
+              if audio.ndim > 1:
+                  audio = audio.mean(axis=1)
+              if sr != 16000:
+                  import numpy as np
+                  n = int(round(len(audio) * 16000 / sr))
+                  audio = np.interp(np.linspace(0, len(audio) - 1, n), np.arange(len(audio)), audio).astype("float32")
+              segs, _ = model.transcribe(audio, language="ar", beam_size=5, vad_filter=False)
+              heard = " ".join(s.text.strip() for s in segs).strip()
+              open(wav + ".txt", "w", encoding="utf-8").write(heard + "\n")
+              out = subprocess.run([sys.executable, "scripts/compare_transcript.py",
+                                    "--expected", "${{ inputs.expected }}",
+                                    "--heard", wav + ".txt", "--json"], capture_output=True, text=True)
+              rep = json.loads(out.stdout) if out.returncode == 0 else {}
+              rows.append(dict(wav=wav, seconds=round(len(audio) / 16000, 1), heard=heard,
+                               errors=rep.get("errors"), words=rep.get("expected_words"),
+                               match_ratio=rep.get("match_ratio"),
+                               differences=rep.get("differences")))
+              print(json.dumps({k: v for k, v in rows[-1].items() if k != "differences"}, ensure_ascii=False), flush=True)
+          open("voicetut-report.json", "w", encoding="utf-8").write(json.dumps(rows, ensure_ascii=False, indent=1))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voicetut-report
+          path: voicetut-report.json
+          if-no-files-found: warn
+          retention-days: 14
