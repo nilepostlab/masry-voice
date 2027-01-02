@@ -30,6 +30,11 @@ Audio assets
   source page and licence for each file. The rest is synthesised with ffmpeg.
 
 Lexicon sources
+- INTERIM, until the imported words are separated into lexicon/imported/: the dictionary files
+  named below contain single words taken from sources under Apache-2.0, CC BY 2.0 and CC BY 4.0.
+  Those words stay under their own licences, and this repository's licence does not narrow them:
+  where the two disagree, the source's licence wins for the words that came from it. This line is
+  removed when the separation lands.
 - lexicon/eg.tsv, lexicon/tashkeel-eg.tsv, lexicon/eg-pron.tsv: written for this repository from
   the show's own scripts, plus single words harvested from the open corpora listed below. What is
   not stored is running text: no sentence, tweet, subtitle line, transcript, dialogue or article
