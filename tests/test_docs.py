@@ -54,16 +54,14 @@ def test_the_asset_count_in_the_docs_matches_the_manifest():
         assert "23 files" not in text, f"{path} still says 23"
 
 
-def dictionary_entries():
-    with open(os.path.join(ROOT, "lexicon", "eg-pron.tsv"), encoding="utf-8") as fh:
-        return sum(1 for line in fh if line.strip() and not line.lstrip().startswith("#"))
-
-
-def test_the_dictionary_count_in_the_docs_matches_the_file():
-    # it said 1,703 while the file held 6,962: nothing read the number out of the file it describes
-    count = f"{dictionary_entries():,}"
-    assert count in read("README.md"), count
-    assert count in read("docs", "lexicon.md"), count
+def test_the_docs_point_at_the_dictionary_and_the_script_that_counts_it():
+    # the docs said 1,703 while the file held 6,962, then 6,962 while it held 19,000: a count copied
+    # into prose goes stale the week a word is added, so the docs name the file and the script that
+    # prints its count, and no page states a size that has to be maintained by hand
+    for parts in (("README.md",), ("docs", "lexicon.md")):
+        text = read(*parts)
+        assert "lexicon/eg-pron.tsv" in text, parts
+        assert "scripts/build_eg_lexicon.py" in text, parts
 
 
 def test_the_manifest_is_well_formed():
