@@ -123,7 +123,10 @@ def test_pyproject_is_valid_and_says_what_the_package_is():
     project = tomllib.loads(read("pyproject.toml"))["project"]
     assert project["name"] == "masry-voice"
     assert project["readme"] == "README.md"
-    assert project["license"]["text"] == "Apache-2.0"
+    # the package ships the repository's own licence, not an OSI one. This assertion used to
+    # demand "Apache-2.0" while LICENSE forbids commercial use, so it locked the contradiction in.
+    assert project["license"] == {"file": "LICENSE"}
+    assert not any("OSI Approved" in c for c in project["classifiers"])
     assert project["urls"]["Homepage"].endswith("masry-voice")
     assert project["scripts"]["masry-voice"] == "masry_voice.cli:main"
 
