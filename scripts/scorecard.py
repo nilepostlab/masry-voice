@@ -28,7 +28,6 @@ from __future__ import annotations
 import argparse
 import glob
 import json
-import math
 import os
 import sys
 
@@ -55,12 +54,19 @@ def transcribe(model, audio, language="ar"):
 
 
 def word_errors(expected, heard):
+    """(expected words, errors, matched words).
+
+    An error is any word the alignment could not pair: a word we missed, a word said wrong, and
+    a word the voice added. Counting only the misses scored a clip that appends nonsense as
+    perfect, which is the one thing this number must not do.
+    """
     import difflib
     exp = [w for w in (norm(x) for x in expected.split()) if w]
     got = [w for w in (norm(x) for x in heard.split()) if w]
     sm = difflib.SequenceMatcher(a=exp, b=got, autojunk=False)
     matched = sum(b.size for b in sm.get_matching_blocks())
-    return len(exp), len(exp) - matched, matched
+    errors = sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != "equal")
+    return len(exp), errors, matched
 
 
 def prosody(audio, sr, expected_words):
@@ -143,6 +149,10 @@ def run_side(name, folder, rows, model, want_prosody=True, speaker_ref=None):
 
 def word_score(words_dir, word_list, model):
     """Share of words the same ASR hears back correctly, one file per word."""
+    if model is None:
+        # nothing to hear the words with: say so instead of failing inside transcribe()
+        return {"words": 0, "correct": 0, "missing": 0, "share": None, "detail": [],
+                "skipped": "no ASR model (--no-asr): the word score needs one"}
     words = [w.strip() for w in open(word_list, encoding="utf-8").read().splitlines() if w.strip()]
     ok, miss, detail = 0, 0, []
     for w in words:
@@ -152,11 +162,13 @@ def word_score(words_dir, word_list, model):
             continue
         audio, _ = load(path)
         heard = transcribe(model, audio)
-        good = norm(heard).find(norm(w)) >= 0
+        wanted = norm(w)
+        good = bool(wanted) and wanted in norm(heard)   # an empty needle matches everything
         ok += int(good)
         detail.append({"word": w, "heard": heard, "ok": good})
+    scored = len(words) - miss
     return {"words": len(words), "correct": ok, "missing": miss,
-            "share": round(ok / max(len(words) - miss, 1), 3), "detail": detail}
+            "share": round(ok / scored, 3) if scored else None, "detail": detail}
 
 
 def verdict(card, bar):
@@ -166,7 +178,7 @@ def verdict(card, bar):
         checks.append({"check": "الوضوح", "ours": ours["wer"], "reference": ref["wer"],
                        "bar": f"≤ {ref['wer'] + bar['wer_margin']:.3f}",
                        "pass": ours["wer"] <= ref["wer"] + bar["wer_margin"]})
-    if bar.get("word_share") is not None and "words" in card:
+    if bar.get("word_share") is not None and card.get("words", {}).get("share") is not None:
         checks.append({"check": "نطق كلمات المعجم", "ours": card["words"]["share"],
                        "bar": bar["word_share"], "pass": card["words"]["share"] >= bar["word_share"]})
     if bar.get("wpm_tolerance") is not None and ours.get("wpm") and ref.get("wpm"):
@@ -238,8 +250,11 @@ def main() -> int:
     if "reference" in card:
         print(line(a.label_reference, card["reference"]))
     if "words" in card:
-        print(f"كلمات المعجم: {card['words']['correct']}/{card['words']['words'] - card['words']['missing']} "
-              f"({card['words']['share']:.0%})")
+        w = card["words"]
+        if w.get("share") is None:
+            print(f"كلمات المعجم: {w.get('skipped', 'مفيش نتيجة')}")
+        else:
+            print(f"كلمات المعجم: {w['correct']}/{w['words'] - w['missing']} ({w['share']:.0%})")
 
     if a.bar:
         bar = json.load(open(a.bar, encoding="utf-8"))
