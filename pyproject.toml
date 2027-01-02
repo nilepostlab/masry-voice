@@ -43,4 +43,5 @@ where = ["src"]
 # the lexicon, the asset manifest and the recipe script are data the package reads and runs at
 # run time, not modules it imports, so an installed wheel has to carry them somewhere findable
 [tool.setuptools.data-files]
-"share/masry-voice" = ["lexicon/eg.tsv", "assets/manifest.json", "assets/sfx-build.sh"]
+"share/masry-voice" = ["lexicon/eg.tsv", "lexicon/tashkeel-eg.tsv", "lexicon/eg-pron.tsv",
+                       "assets/manifest.json", "assets/sfx-build.sh"]
