@@ -26,9 +26,13 @@ DEFAULT = str(paths.find("lexicon", "eg.tsv") or paths.CHECKOUT / "lexicon" / "e
 _warned = False
 
 # a word is a run of Arabic letters; the marks are not part of the boundary, so a key still
-# matches a word that already carries some diacritics
-_BOUND_L = r"(?<![\u0621-\u064A])"
-_BOUND_R = r"(?![\u0621-\u064A])"
+# matches a word that already carries some diacritics.
+# The class has to reach past the core letters: the dialect spellings use پ چ ژ ڤ گ (U+06xx) for
+# sounds Cairene writes another way, and a word carrying one of them is still one word. Left out,
+# a short key like «لب» matches inside «گلب» and the reading comes out wrong.
+LETTERS = "\u0621-\u064A\u0671\u067E\u0686\u0698\u06A4\u06A5\u06AF\u06CC\u06D2"
+_BOUND_L = r"(?<![" + LETTERS + r"])"
+_BOUND_R = r"(?![" + LETTERS + r"])"
 
 
 class Table(dict):
