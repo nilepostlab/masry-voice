@@ -22,12 +22,18 @@ jobs:
         env: { PYTHONPATH: src }
       # a user installs with pip, not from the tree. A wheel has to carry the lexicon and the
       # asset manifest, or the lexicon loads empty and every pronunciation fix is silently off.
+      # The count is compared with the checkout's own count, not with zero: `n >= 1` passed on a
+      # wheel that was missing a whole layer (15,048 entries against 19,963).
       - name: the installed package works outside the tree
         run: |
+          want=$(python -c "import sys; sys.path.insert(0, 'src'); from masry_voice import lexicon; print(len(lexicon.load()))")
           python -m venv /tmp/installed
           /tmp/installed/bin/pip install -q .
           cd /tmp
-          /tmp/installed/bin/python -c "from masry_voice import lexicon; n = len(lexicon.load()); print('lexicon entries:', n); assert n >= 1, 'lexicon loaded empty from the installed package'"
+          got=$(/tmp/installed/bin/python -c "from masry_voice import lexicon; print(len(lexicon.load()))")
+          echo "checkout: $want entries, installed: $got entries"
+          test "$got" = "$want"
+          /tmp/installed/bin/python -c "from masry_voice import lexicon; t = lexicon.load(); assert t['ميت'] == 'مَيِّت', 'a measured reading is missing'"
           /tmp/installed/bin/masry-voice assets --out /tmp/installed-assets
           want=$(/tmp/installed/bin/python -c 'import json; from masry_voice import assets_build; print(len(json.load(open(assets_build.MANIFEST))["assets"]))')
           got=$(ls /tmp/installed-assets | wc -l)

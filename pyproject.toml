@@ -42,7 +42,14 @@ Changelog = "https://github.com/nilepostlab/masry-voice/commits/master"
 where = ["src"]
 
 # the lexicon, the asset manifest and the recipe script are data the package reads and runs at
-# run time, not modules it imports, so an installed wheel has to carry them somewhere findable
+# run time, not modules it imports, so an installed wheel has to carry them somewhere findable.
+# Every layer `lexicon.load()` reads has to be here: a wheel that shipped three of five layers
+# loaded 15,048 entries where a checkout loaded 19,963, and the CI check (n >= 1) passed on both.
+# The dialect layers ship too, because `load(dialect=...)` stacks them on the base.
 [tool.setuptools.data-files]
 "share/masry-voice" = ["lexicon/eg.tsv", "lexicon/tashkeel-eg.tsv", "lexicon/eg-pron.tsv",
+                       "lexicon/eg-pron.plain.tsv", "lexicon/eg-pron.unverified.tsv",
+                       "lexicon/dialects/aswani.tsv", "lexicon/dialects/bahrawi.tsv",
+                       "lexicon/dialects/cairo.tsv", "lexicon/dialects/saidi.tsv",
+                       "lexicon/dialects/sinai.tsv", "lexicon/dialects/wahat.tsv",
                        "assets/manifest.json", "assets/sfx-build.sh"]
