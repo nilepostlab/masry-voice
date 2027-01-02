@@ -35,6 +35,13 @@ Lexicon sources
   check which words are ordinary Egyptian usage, and to rank the words the dictionary was missing
   by how often they are actually written. No Wikipedia text is copied, stored or redistributed
   here, and no article was reproduced; a frequency count leaves no text behind.
+- Four open Egyptian-Arabic text corpora were read only to find words the dictionary was
+  missing and to rank them by how often they are actually written: HeshamHaroon/ArzEn-MultiGenre
+  (CC BY 4.0), amgadhasan/arabic_tweets_dialects (MIT, Egyptian subset), fr3on/egyptian-dialogue
+  (CC BY 4.0) and ebubekr53/organic-egyptian-arabic-dialect-dataset (CC BY 4.0). Only single-word
+  forms and their vowel marks are stored; no sentence, tweet, subtitle line or dialogue is
+  reproduced here. Attribution for the word lists: the four datasets above, as published on
+  Hugging Face.
 - The vowel marks on part of the dictionary were drafted with the help of a general-purpose
   language model, then accepted only if they passed the repository's own rules (same letters, one
   vowel per letter, no numbers, handles or Latin script, no duplicated entry). The rules are in
