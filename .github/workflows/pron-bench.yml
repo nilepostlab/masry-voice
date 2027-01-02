@@ -10,7 +10,9 @@ on:
     inputs:
       ref_url:
         description: "public audio to take the cloning reference from (a published episode)"
-        default: "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3"
+        # no default: this used to be a Spotify preview of our own Gemini-rendered voice,
+        # and cloning or benchmarking against that breaks Google's terms
+        default: ""
         required: true
       ref_start:
         default: "4.5"
@@ -44,6 +46,10 @@ jobs:
           REF_START: ${{ inputs.ref_start }}
           REF_SECONDS: ${{ inputs.ref_seconds }}
         run: |
+          case "$REF_URL" in
+            "") echo "::error::ref_url is empty: give a reference clip we are allowed to clone"; exit 1 ;;
+            *scdn.co*|*spotify.com*|*anchor.fm*) echo "::error::that host serves the show's own Gemini output; cloning it breaks Google's terms. Use a licensed reference."; exit 1 ;;
+          esac
           bash scripts/make_reference.sh "$REF_URL" "$REF_START" "$REF_SECONDS"
           # GITHUB_ENV only reaches later steps, so this step names the file itself
           ref="$RUNNER_TEMP/ref.wav"

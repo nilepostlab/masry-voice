@@ -8,7 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       ref_url:
-        default: "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3"
+        # no default: this used to be a Spotify preview of our own Gemini-rendered voice,
+        # and cloning or benchmarking against that breaks Google's terms
+        default: ""
         required: true
       repo:
         default: "oddadmix/lahgtna-chatterbox-v1"
@@ -34,6 +36,10 @@ jobs:
         env:
           REF_URL: ${{ inputs.ref_url }}
         run: |
+          case "$REF_URL" in
+            "") echo "::error::ref_url is empty: give a reference clip we are allowed to clone"; exit 1 ;;
+            *scdn.co*|*spotify.com*|*anchor.fm*) echo "::error::that host serves the show's own Gemini output; cloning it breaks Google's terms. Use a licensed reference."; exit 1 ;;
+          esac
           bash scripts/make_reference.sh "$REF_URL" 4.5 12
           cp "$RUNNER_TEMP/ref.wav" "$RUNNER_TEMP/ref1.wav"
           bash scripts/make_reference.sh "$REF_URL" 25 12 >/dev/null

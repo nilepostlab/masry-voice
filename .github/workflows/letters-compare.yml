@@ -58,7 +58,9 @@ jobs:
       - name: the same reference the other models got
         run: |
           mkdir -p ref
-          curl -fsSL "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3" -o ref/src.mp3
+          # the reference has to be audio we are allowed to use; the old line pulled a
+          # Spotify preview of our own Gemini-rendered voice, which breaks Google's terms
+          curl -fsSL "${{ inputs.ref_url }}" -o ref/src.mp3
           ffmpeg -v error -y -ss 36 -t 12 -i ref/src.mp3 -ac 1 -ar 24000 ref/ref12.wav
           echo "REF12=$PWD/ref/ref12.wav" >> "$GITHUB_ENV"
       - run: python scripts/letters_compare.py render --engine voxcpm --variant plain --out out
