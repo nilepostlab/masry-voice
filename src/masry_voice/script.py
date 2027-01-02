@@ -4,7 +4,8 @@ A script is plain text. Three kinds of line:
 
     #speaker: narrator        <- switches the voice for the lines that follow
     [amb: village_night 0.25] <- an ambience bed, level 0..1, starts here, runs to the end
-    [sfx: door_slam]          <- a one-shot effect at this point in the timeline
+    [sfx: door_slam]          <- a one-shot effect at this point in the timeline; level 0..1, and
+                                 the default SFX_LEVEL is the level mix.SFX_GAIN is calibrated at
     [pause: 1.5]              <- hold a beat, in seconds; a bare [pause] holds the scene pause
 
 A cue line that does not parse is skipped and reported in `Script.warnings`, not read
@@ -17,6 +18,8 @@ with `# ` (hash space); `#speaker:` is a directive.
 from __future__ import annotations
 import re
 from dataclasses import dataclass, field
+
+from .mix import SFX_LEVEL_REF
 
 # A numeral is cut out and read on its own. The trailing percent sign and a leading minus
 # belong to the numeral: cut them off and normalize() never sees the pair, so «٥٠٪» loses
@@ -32,6 +35,11 @@ PROCLITIC = frozenset({"و", "ب", "ل", "ف", "ك", "ال", "وال", "بال",
 # of zeros allocated up front (an hour-long pause is 350 MB, a day is 8 GB). Anything past this is
 # clamped and reported, the same way an out-of-range level is.
 MAX_PAUSE_S = 60.0
+
+# The level a bare `[sfx: name]` carries. mix.SFX_GAIN is the gain at this level, so a script that
+# names no level mixes exactly as it did before the level was read at all.
+SFX_LEVEL = SFX_LEVEL_REF
+AMB_LEVEL = 0.3
 
 
 @dataclass
@@ -49,6 +57,36 @@ class Script:
     cues: list[Cue] = field(default_factory=list)
     title: str = ""
     warnings: list[str] = field(default_factory=list)   # what the parser tolerated, and where
+
+
+def _value(raw: str) -> float | None:
+    """The number a cue carries, or None when the digits are not a number after all.
+
+    The pattern that finds a value (`[\d.]+`) accepts «1.2.3» and «..», and float() then raised
+    ValueError from inside parse(): one typo in a cue line ended the whole render with a traceback
+    instead of the warning this format promises.
+    """
+    try:
+        return float(raw)
+    except ValueError:
+        return None
+
+
+def _level(raw: str | None, default: float, kind: str, name: str, number: int,
+           warnings: list[str]) -> float | None:
+    """A cue's level, clamped to 0..1, or None when the value is not a number (the cue is skipped)."""
+    if raw is None:
+        return default
+    level = _value(raw)
+    if level is None:
+        warnings.append(f"line {number}: [{kind}: {name} {raw}] is not a number; cue skipped")
+        return None
+    if not 0.0 <= level <= 1.0:
+        clamped = min(1.0, max(0.0, level))
+        warnings.append(f"line {number}: [{kind}: {name} {raw}] level is outside 0..1; "
+                        f"clamped to {clamped:g}")
+        level = clamped
+    return level
 
 
 def parse(text: str, title: str = "") -> Script:
@@ -72,22 +110,27 @@ def parse(text: str, title: str = "") -> Script:
             continue
         m = re.match(r"^\[amb:\s*([\w\-]+)(?:\s+([\d.]+))?\]$", low)
         if m:
-            level = float(m.group(2) or 0.3)
-            if not 0.0 <= level <= 1.0:
-                s.warnings.append(f"line {number}: [amb: {m.group(1)} {level}] level is outside 0..1")
-            s.cues.append(Cue("amb", name=m.group(1), level=level))
+            level = _level(m.group(2), AMB_LEVEL, "amb", m.group(1), number, s.warnings)
+            if level is not None:
+                s.cues.append(Cue("amb", name=m.group(1), level=level))
             continue
         m = re.match(r"^\[sfx:\s*([\w\-]+)(?:\s+([\d.]+))?\]$", low)
         if m:
-            level = float(m.group(2) or 0.7)
-            if not 0.0 <= level <= 1.0:
-                s.warnings.append(f"line {number}: [sfx: {m.group(1)} {level}] level is outside 0..1")
-            s.cues.append(Cue("sfx", name=m.group(1), level=level))
+            level = _level(m.group(2), SFX_LEVEL, "sfx", m.group(1), number, s.warnings)
+            if level is not None:
+                s.cues.append(Cue("sfx", name=m.group(1), level=level))
             continue
         m = re.match(r"^\[pause(?:\s*:\s*([\d.]+))?\]$", low)
         if m:
-            seconds = float(m.group(1)) if m.group(1) else None
-            if seconds is not None and seconds > MAX_PAUSE_S:
+            if m.group(1) is None:
+                s.cues.append(Cue("pause", seconds=None))
+                continue
+            seconds = _value(m.group(1))
+            if seconds is None:
+                s.warnings.append(f"line {number}: [pause: {m.group(1)}] is not a number; "
+                                  f"cue skipped")
+                continue
+            if seconds > MAX_PAUSE_S:
                 s.warnings.append(f"line {number}: [pause: {m.group(1)}] is longer than "
                                   f"{MAX_PAUSE_S:g} s; held for {MAX_PAUSE_S:g} s instead")
                 seconds = MAX_PAUSE_S

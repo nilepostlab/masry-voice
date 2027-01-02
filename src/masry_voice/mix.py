@@ -17,7 +17,18 @@ DUCK_DB = 25.0        # how far the bed drops under dialogue (single config valu
                       # the sound design sheet says 25 dB — audible only in pauses)
 DUCK_FLOOR_DB = -60.0  # below this the bed is silent, not just quiet
 SFX_GAIN = 0.45       # effects sit under the voice, never over it
+SFX_LEVEL_REF = 0.7   # the cue level SFX_GAIN is the gain at: a bare [sfx: name] (see script.py)
 SFX_DUCK_DB = 6.0     # the bed drops a little further while an effect plays
+
+
+def sfx_gain(level: float = SFX_LEVEL_REF) -> float:
+    """The gain for one effect at a cue level, 0..1.
+
+    The format's default level is the reference, so `[sfx: door]` mixes exactly as it did when the
+    level was parsed and then dropped, and `[sfx: door 0.2]` is the quieter effect the script asked
+    for. Before this, `cue.level` never reached the mix: 0.05 and 0.9 rendered identical audio.
+    """
+    return SFX_GAIN * (float(level) / SFX_LEVEL_REF)
 
 
 def load_asset(path: str, sr: int = SR) -> np.ndarray:

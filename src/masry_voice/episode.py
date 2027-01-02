@@ -41,7 +41,7 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
             amb.append((t, cue.name, cue.level))   # starts here, runs to the end
             continue
         if cue.kind == "sfx":
-            timeline.append({"kind": "sfx", "name": cue.name, "at": round(t, 2)})
+            timeline.append({"kind": "sfx", "name": cue.name, "at": round(t, 2), "level": cue.level})
             continue
         if cue.kind == "pause":
             seconds = PAUSE_S["scene"] if cue.seconds is None else cue.seconds
@@ -79,7 +79,8 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
         if not os.path.exists(path):
             log(f"  ! missing sfx {ev['name']} — skipped")
             continue
-        placed.append((int(ev["at"] * render.SR), mix.load_asset(path) * mix.SFX_GAIN))
+        level = ev.get("level", mix.SFX_LEVEL_REF)
+        placed.append((int(ev["at"] * render.SR), mix.load_asset(path) * mix.sfx_gain(level)))
 
     total = max([len(speech)] + [start + len(snd) for start, snd in placed])
     if total > len(speech):

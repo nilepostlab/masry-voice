@@ -79,10 +79,13 @@ def test_an_amb_without_a_name_is_reported():
     assert s.warnings
 
 
-def test_a_level_outside_zero_to_one_is_reported_but_kept():
+def test_a_level_outside_zero_to_one_is_clamped_and_reported():
+    # it used to be reported and then kept: a bed at 5.0 went into the mix five times too loud,
+    # and (see tests/test_cue_values.py) an effect's level never reached the mix at all
     s = parse("[amb: bed_a 5]\n[sfx: fx_a -0.5]\n")
-    assert [c.level for c in s.cues] == [5.0]        # -0.5 does not parse, so the line is skipped
+    assert [c.level for c in s.cues] == [1.0]        # -0.5 does not parse, so the line is skipped
     assert any("outside 0..1" in w for w in s.warnings)
+    assert any("clamped" in w for w in s.warnings)
 
 
 def test_a_speaker_directive_without_a_colon_is_reported_as_a_comment():
