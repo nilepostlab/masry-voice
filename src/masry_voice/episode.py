@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import numpy as np
 from . import mix, render
-from .script import Script, parse
+from .script import Script, parse, read as read_script
 from . import lexicon as lex
 
 PAUSE_S = {"line": 0.35, "scene": 1.2}
@@ -133,7 +133,7 @@ def build(script: Script, engine, voices: dict[str, str], assets_dir: str,
 def run(script_path: str, out_path: str, engine, voices: dict[str, str],
         assets_dir: str = "assets/audio", log=print, lexicon_path: str | None = None,
         duck_db: float | None = None, dialect: str | None = None):
-    text = open(script_path, encoding="utf-8").read()
+    text = read_script(script_path)     # utf-8-sig: a BOM must not turn line 1 into narration
     script = parse(text, title=os.path.basename(script_path))
     for warning in script.warnings:
         log(f"  ! script {warning}")

@@ -58,7 +58,7 @@ def check_voice_map(engine_name: str, known, voices: dict[str, str]) -> None:
 def _read_text_file(path: str) -> str:
     """Read a --text-file line, and say what went wrong instead of raising a traceback."""
     try:
-        with open(path, encoding="utf-8") as fh:
+        with open(path, encoding="utf-8-sig") as fh:   # a BOM is a file marker, not text
             return fh.read().strip()
     except UnicodeDecodeError:
         raise SystemExit(f"masry-voice: {path} is not UTF-8 text")
@@ -167,7 +167,7 @@ def main(argv=None):
     if not os.path.exists(args.script):
         p.error(f"script not found: {args.script}")
     try:
-        with open(args.script, encoding="utf-8") as fh:
+        with open(args.script, encoding="utf-8-sig") as fh:
             fh.read()
     except UnicodeDecodeError:
         raise SystemExit(f"masry-voice: {args.script} is not UTF-8 text "

@@ -59,8 +59,20 @@ class Script:
     warnings: list[str] = field(default_factory=list)   # what the parser tolerated, and where
 
 
+def read(path: str) -> str:
+    """A script file as text.
+
+    utf-8-sig, not utf-8: a script saved by Notepad or Word starts with a byte-order mark, and read
+    as utf-8 that mark is the first character of the first line. `#speaker: elder` on line 1 then
+    stops being a directive — it becomes narration, so the directive is read aloud and every line
+    below it keeps the previous voice. The BOM is a file marker, not text.
+    """
+    with open(path, encoding="utf-8-sig") as fh:
+        return fh.read()
+
+
 def _value(raw: str) -> float | None:
-    """The number a cue carries, or None when the digits are not a number after all.
+    r"""The number a cue carries, or None when the digits are not a number after all.
 
     The pattern that finds a value (`[\d.]+`) accepts «1.2.3» and «..», and float() then raised
     ValueError from inside parse(): one typo in a cue line ended the whole render with a traceback
