@@ -25,17 +25,14 @@ jobs:
           set -euo pipefail
           cutoff=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
           echo "cutoff: $cutoff"
-          page=1
+          # Collect every id first, then delete. Deleting while paging shifts the list under the
+          # pager: page 2 of a shrinking collection starts after artifacts that moved up, and the
+          # sweep walked past them.
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+                  | jq -r --arg c "$cutoff" '.artifacts[] | select(.created_at < $c) | .id')
           deleted=0
-          while :; do
-            json=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100&page=$page")
-            n=$(printf '%s' "$json" | jq '.artifacts | length')
-            [ "$n" -eq 0 ] && break
-            ids=$(printf '%s' "$json" | jq -r --arg c "$cutoff" '.artifacts[] | select(.created_at < $c) | .id')
-            for id in $ids; do
-              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null && deleted=$((deleted+1))
-            done
-            page=$((page+1))
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null && deleted=$((deleted+1))
           done
           echo "deleted: $deleted"
 
