@@ -11,7 +11,7 @@ words: one line per word, the spelling the engine should actually say.
 | --- | --- | --- |
 | `lexicon/eg.tsv` | words the phonemiser was measured on, one line each with its reading in the comments | run through `arz_frontend` (tiny-voca) and written down |
 | `lexicon/tashkeel-eg.tsv` | the hand diacritics that fixed Higgs on the show's own text | rendered, then diffed against the transcript |
-| `lexicon/eg-pron.tsv` | the Egyptian dictionary: 1,477 entries | every line passes `tests/test_lexicon_layers.py` |
+| `lexicon/eg-pron.tsv` | the Egyptian dictionary: 1,596 entries | every line passes `tests/test_lexicon_layers.py` |
 
 `masry_voice.lexicon.load()` merges them in that order, first wins. A measured entry is never
 overruled by a broad list. `load(path)` reads one file and replaces the stack, which is what
@@ -35,9 +35,9 @@ the scripts as written, not anyone's messages), with `scripts/build_eg_lexicon.p
 
 | | before | after |
 | --- | --- | --- |
-| entries | 67 | 1,520 |
-| words of the episode text the dictionary reaches | 4.2% | 80.3% |
-| different words covered | 63 | 1,311 |
+| entries | 67 | 1,639 |
+| words of the episode text the dictionary reaches | 4.2% | 82.1% |
+| different words covered | 63 | 1,429 |
 
 A word the dictionary does not have is left exactly as it was: no marks, the model's own reading.
 That is why the coverage number is the one to grow, and why the script reports the uncovered words
