@@ -1,6 +1,6 @@
 """Speech engines. All of them expose speak(text, voice) -> float32 mono @ 24 kHz.
 
-tiny-voca    5.7M params, Apache-2.0, runs on a CPU at about 60x realtime.
+tiny-voca    5.7M params, Apache-2.0, runs on a CPU at about 38x realtime on one core.
              Two trained speakers (arzcs_male, arzcs_female); everything else is
              derived from them and is honestly labelled as a variation, not a voice.
 voicetut     612M, Apache-2.0, 15 built-in Egyptian voices + cloning. Needs a GPU

@@ -39,8 +39,8 @@ quality reference, not a training target.
 Not "more human than Gemini". The measurable axes where a fine-tuned open model can beat Sadaltager
 are the ones already written into `scripts/scorecard-bar.json`:
 
-- **Egyptian lexicon accuracy** at or above 90%, with Cairene qaf in at least 80% of the 24 qaf
-  words. Gemini reads the text it is given; we control the phonemes.
+- **Egyptian lexicon accuracy** at or above 90%, with Cairene qaf in at least 80% of the qaf words
+  in the evaluation set (`scripts/dialect_eval.py` counts them on every run). Gemini reads the text it is given; we control the phonemes.
 - **Intelligibility** within the 16.1% whisper-medium floor of the reference.
 - **Zero quota**, and weights we own.
 

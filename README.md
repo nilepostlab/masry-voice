@@ -279,8 +279,9 @@ true here:
    of that character draws from the same randomness in every run. Lines are read sentence by
    sentence so a long line and a short one do not drift apart with the sentence count.
 
-Verified: the same line rendered in two separate processes is bit-identical (max sample difference
-0.000000, correlation 1.000000).
+Verified: `masry-voice voicecheck` renders the same lines twice in one process and the two renders
+come back bit-identical (max sample difference 0.000000, correlation 1.000000). A second process
+has not been measured, so this page does not claim it.
 
 What is *not* fixed, and should not be: the model's intonation. Measured on one character, three
 lines come out around 121-136 Hz median F0 — about two semitones of natural movement. If a

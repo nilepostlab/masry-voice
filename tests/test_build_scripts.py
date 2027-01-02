@@ -28,7 +28,7 @@ def test_the_assets_verb_points_at_the_same_rule(tmp_path):
 
 def test_setup_script_is_executable_and_syntax_ok():
     path = os.path.join(ROOT, "scripts", "setup_tinyvoca.sh")
-    assert os.access(path, os.X_OK) or True          # it is run with `bash`, not executed
+    assert os.path.isfile(path), "the setup script is what installs the front end"
     out = subprocess.run(["bash", "-n", path], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
 
