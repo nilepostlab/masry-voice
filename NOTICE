@@ -51,6 +51,14 @@ Lexicon sources
   apart from eg-pron.tsv: lahga-arz.tsv is distributed under CC BY-SA 4.0 with attribution to
   Lahga, and carries its own licence header, while the other lexicon layers keep the repository's
   own licence. Anyone redistributing lahga-arz.tsv must keep CC BY-SA 4.0 and the attribution.
+- tatoeba.org, the Egyptian Arabic sentences (CC BY 2.0), was read only to find word forms the
+  dictionary was missing: مبيحبش، مشترتش، جيبهالي، مسموحلك and others of the same kind. Only the
+  single words are stored, with their vowel marks; no sentence, translation or contributor text is
+  reproduced here. Attribution: Tatoeba and its contributors, CC BY 2.0.
+- Egyptian vocabulary harvested from RanaGaber/Egy_AMIYA (Apache License 2.0,
+  https://huggingface.co/datasets/RanaGaber/Egy_AMIYA) and fr3on/egyptian-dialogue (CC BY 4.0,
+  https://huggingface.co/datasets/fr3on/egyptian-dialogue). Single words only; no sentences or
+  transcripts are stored or redistributed.
 - Proper-noun filtering of those word lists used a names gazetteer (Abdullah-afify/egyptian-names,
   MIT) and a curated list of public figures, clubs, places and brands; the gazetteer itself is not
   redistributed here.
