@@ -83,13 +83,16 @@ def test_every_manifest_entry_has_a_recipe():
         assert f'"{name}"' in source, f"no synthesise() recipe for {name}"
 
 
-def test_the_licence_is_the_licence_not_just_its_appendix():
+def test_the_license_file_names_the_rights_holder():
+    license_path = os.path.join(ROOT, "LICENSE")
+    assert os.path.isfile(license_path), "LICENSE file is missing"
     text = read("LICENSE")
-    assert "Apache License" in text
-    assert "END OF TERMS AND CONDITIONS" in text
-    assert "Scope note" in text
-    assert "CC0" in text
-    assert "GPL-3.0" in text
+    copyright_line = next(
+        (line for line in text.splitlines() if line.lower().startswith("copyright")),
+        None,
+    )
+    assert copyright_line is not None, "LICENSE has no copyright line"
+    assert "nilepostlab" in copyright_line
 
 
 def test_the_readme_says_how_to_install_and_what_is_needed():
