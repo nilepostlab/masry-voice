@@ -11,6 +11,7 @@ A script is plain text. Three kinds of line:
 A cue line that does not parse is skipped and reported in `Script.warnings`, not read
 aloud: a typo in a cue should not end up in the episode.
     الحكاية بدأت سنة ١٩٣١...   <- narration for the current speaker
+    c01 | الراوي (٣٥ سنة) | ... <- a block: the id and the parenthetical are never read aloud
 
 Anything after `#` at the start of a word is a comment line only if it starts the line
 with `# ` (hash space); `#speaker:` is a directive.
@@ -34,6 +35,13 @@ PROCLITIC = frozenset({"و", "ب", "ل", "ف", "ك", "ال", "وال", "بال",
 # A pause is a beat, not a hold: `[pause: 150]` is a typo for 1.5, and taken literally it is 150 s
 # of zeros allocated up front (an hour-long pause is 350 MB, a day is 8 GB). Anything past this is
 # clamped and reported, the same way an out-of-range level is.
+# The block form the studio writes: a block id, the character with a parenthetical note, the text.
+#     c01 | الراوي (٣٥ سنة، هادي) | أول سطر من الحكاية.
+# Neither the id nor the parenthetical is speech: reading "c01" and "35 years old" aloud is what
+# this pattern exists to prevent.
+BLOCK = re.compile(r"^(c\d+)\s*\|\s*([^|]+?)\s*\|\s*(.+)$", re.IGNORECASE)
+NOTE = re.compile(r"\s*\([^)]*\)\s*$")
+
 MAX_PAUSE_S = 60.0
 
 # The level a bare `[sfx: name]` carries. mix.SFX_GAIN is the gain at this level, so a script that
@@ -151,6 +159,18 @@ def parse(text: str, title: str = "") -> Script:
         if low.startswith("["):
             # a cue line that does not parse is a typo, and reading it aloud is worse than dropping it
             s.warnings.append(f"line {number}: {low!r} is not a cue this format knows; skipped")
+            continue
+        if re.match(r"^c\d+\s*\|", low, re.IGNORECASE) and not BLOCK.match(low):
+            s.warnings.append(f"line {number}: {low!r} looks like a block but has no text; skipped")
+            continue
+        m = BLOCK.match(low)
+        if m:
+            block, who, spoken = m.group(1), m.group(2).strip(), m.group(3).strip()
+            name = NOTE.sub("", who).strip() or speaker
+            if not spoken:
+                s.warnings.append(f"line {number}: block {block} has no text; skipped")
+                continue
+            s.cues.append(Cue("line", speaker=name, text=spoken))
             continue
         s.cues.append(Cue("line", speaker=speaker, text=low))
     return s
