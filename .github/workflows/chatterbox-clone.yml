@@ -44,8 +44,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: deps
@@ -66,7 +66,7 @@ jobs:
           bash scripts/make_reference.sh "$src" "$REF_START" "$REF_SECONDS"
       - name: clone and speak the comparison clip
         run: python scripts/chatterbox_clone.py sample --ref "$REF" --out out --repo "${{ inputs.repo }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1
@@ -84,8 +84,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: deps
@@ -106,7 +106,7 @@ jobs:
           bash scripts/make_reference.sh "$src" "$REF_START" "$REF_SECONDS"
       - name: an episode-sized render, timed
         run: python scripts/chatterbox_clone.py long --ref "$REF" --out out --repo "${{ inputs.repo }}" --minutes "${{ inputs.minutes }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

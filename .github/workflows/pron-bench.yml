@@ -32,8 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: deps
@@ -59,7 +59,7 @@ jobs:
           ffmpeg -v error -y -i "$ref" -ac 1 -c:a libmp3lame -b:a 96k out/reference_from_episode.mp3
       - name: six words, four ways
         run: python scripts/pron_bench.py --ref "$REF" --out out --repo "${{ inputs.repo }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: system packages
@@ -61,7 +61,7 @@ jobs:
             --label-ours "tiny-voca ${{ inputs.voice }}" \
             --asr "${{ inputs.asr }}" \
             --out out/scorecard-tinyvoca.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

@@ -38,9 +38,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -142,7 +142,7 @@ jobs:
         if: hashFiles('out/episode.wav') != ''
         run: ffmpeg -v error -y -i out/episode.wav -c:a libmp3lame -b:a 128k out/episode.mp3
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: hashFiles('out/episode.wav') != ''
         with:
           name: episode-${{ inputs.engine }}-${{ github.run_id }}

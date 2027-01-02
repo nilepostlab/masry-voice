@@ -17,8 +17,8 @@ jobs:
       matrix:
         case: [tashkeel-partial, tashkeel-full, letters, neutral]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -37,7 +37,7 @@ jobs:
       - run: |
           export MASRI_DIR=$(cat masri.dir)
           python scripts/higgs_matrix.py render --case "${{ matrix.case }}" --out out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1
@@ -54,8 +54,8 @@ jobs:
       matrix:
         case: [base, base-repeat-1, base-repeat-2]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -74,7 +74,7 @@ jobs:
       - run: |
           export MASRI_DIR=$(cat masri.dir)
           python scripts/higgs_matrix.py render --case "${{ matrix.case }}" --out out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1
@@ -88,20 +88,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install edge-tts numpy
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
       - run: |
           ls -R artifacts | head -40
           python scripts/higgs_matrix.py merge --dir artifacts --out matrix
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

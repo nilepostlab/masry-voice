@@ -27,13 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: voicetut-sample
           run-id: ${{ inputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: |
@@ -70,7 +70,7 @@ jobs:
                                differences=rep.get("differences")))
               print(json.dumps({k: v for k, v in rows[-1].items() if k != "differences"}, ensure_ascii=False), flush=True)
           open("voicetut-report.json", "w", encoding="utf-8").write(json.dumps(rows, ensure_ascii=False, indent=1))
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: voicetut-report

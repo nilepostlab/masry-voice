@@ -32,8 +32,8 @@ jobs:
       indices: ${{ steps.count.outputs.indices }}
       chunks: ${{ steps.count.outputs.chunks }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: the split needs numpy, which the render jobs install with the model
@@ -57,7 +57,7 @@ jobs:
           print(f"chunks={n}")
           print(f"indices={json.dumps(list(range(n)))}")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: plan
           path: |
@@ -75,8 +75,8 @@ jobs:
       matrix:
         index: ${{ fromJson(needs.plan.outputs.indices) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -134,7 +134,7 @@ jobs:
           TAKES: ${{ inputs.takes }}
         run: |
           python scripts/pick_take.py --dir out --index ${{ matrix.index }} --takes "$TAKES"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1
@@ -150,12 +150,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
       - name: one file, and what every chunk cost
@@ -185,7 +185,7 @@ jobs:
               json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
           print(json.dumps([{k: p[k] for k in ("index","chosen","chosen_errors")} for p in picks]))
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -45,7 +45,7 @@ jobs:
           export MASRI_DIR=$(cat masri.dir)
           python scripts/higgs_long.py run --text-file out/seg.txt --lexicon lexicon/tashkeel-eg.tsv \
             --whisper "${{ inputs.whisper }}" --out out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

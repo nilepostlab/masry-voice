@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: install
@@ -80,7 +80,7 @@ jobs:
               print(json.dumps(rows[-1], ensure_ascii=False)[:400], flush=True)
           open("voicetut-report.json", "w", encoding="utf-8").write(json.dumps(rows, ensure_ascii=False, indent=1))
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: voicetut-sample

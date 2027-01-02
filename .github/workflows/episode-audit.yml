@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: |
@@ -32,7 +32,7 @@ jobs:
           open("work/episode-transcript.json","w",encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
           print("segments", len(out), "chars", sum(len(x["text"]) for x in out))
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

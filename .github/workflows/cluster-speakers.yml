@@ -18,14 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: |
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
           pip install datasets soundfile soxr speechbrain scikit-learn
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: data_legal
           key: voice-data-v2
@@ -38,7 +38,7 @@ jobs:
         with:
           path: data_legal
           key: voice-data-clustered-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

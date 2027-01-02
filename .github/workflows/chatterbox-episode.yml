@@ -44,15 +44,15 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - id: plan
         run: |
           python scripts/shard_plan.py "${{ inputs.script }}" --shards "${{ inputs.shards }}" --out plan
           echo "shards=$(python -c 'import json;print(json.dumps([i["shard"] for i in json.load(open("plan/plan.json"))["items"]]))')" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           retention-days: 1
           name: plan
@@ -68,15 +68,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: deps
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install chatterbox-tts soundfile numpy
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: plan
           path: plan
@@ -91,7 +91,7 @@ jobs:
           python scripts/chatterbox_clone.py shard \
             --shard-file "plan/shard-$(printf '%02d' ${{ matrix.shard }}).txt" \
             --ref "$REF" --out out --repo "${{ inputs.repo }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1
@@ -110,22 +110,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install soundfile numpy
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: plan
           path: plan
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: shard-*
           path: artifacts
       - name: put it back together
         run: python scripts/shard_merge.py artifacts --plan plan/plan.json --out out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1

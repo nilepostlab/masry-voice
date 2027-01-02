@@ -32,8 +32,8 @@ jobs:
     outputs:
       slices: ${{ steps.count.outputs.slices }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install numpy
@@ -56,7 +56,7 @@ jobs:
           k = int("${{ inputs.slices }}")
           print(f"slices={json.dumps(list(range(min(k, max(n, 1)))))}")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: plan
           path: |
@@ -74,8 +74,8 @@ jobs:
       matrix:
         slice: ${{ fromJson(needs.plan.outputs.slices) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -119,7 +119,7 @@ jobs:
           HI=$(( A + (S + 1) * M / K ))
           echo "slice $S: chunks $LO..$((HI-1)) of $N"
           python scripts/higgs_long.py bulk --out out --index-from $LO --index-to $HI
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1
@@ -135,12 +135,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
       - name: one file
@@ -164,7 +164,7 @@ jobs:
                                capture_output=True, text=True).stdout.strip()
           print("duration", dur)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           retention-days: 1
