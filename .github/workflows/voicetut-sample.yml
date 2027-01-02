@@ -1,0 +1,87 @@
+name: voicetut-sample
+
+# One sample from VoiceTut-TTS on the same episode text Higgs renders, so the two can be heard
+# side by side instead of argued about. Same words, same file, two voices.
+# CPU on purpose: no GPU quota is being spent on a listening test.
+
+on:
+  workflow_dispatch:
+    inputs:
+      speakers:
+        default: "Mohammed,Yasmin"
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          pip install voicetut-tts faster-whisper soundfile
+      - name: synthesize
+        run: |
+          python - <<'PY'
+          import os, time
+          from voicetut_tts import VoiceTutTTS
+          text = open("examples/ep01-spoken.txt", encoding="utf-8").read().strip()
+          print("text:", text[:80], "...", len(text.split()), "words", flush=True)
+          t0 = time.time()
+          tts = VoiceTutTTS.from_pretrained("mohammedaly22/VoiceTut-TTS")
+          print("model loaded in", round(time.time() - t0, 1), "s", flush=True)
+          for spk in "${{ inputs.speakers }}".split(","):
+              spk = spk.strip()
+              if not spk:
+                  continue
+              out = f"voicetut-{spk.lower()}.wav"
+              t1 = time.time()
+              tts.synthesize(text, speaker=spk, output=out)
+              print(f"{spk}: {out} in {round(time.time()-t1,1)} s", flush=True)
+          PY
+      - name: what did it actually say
+        run: |
+          python - <<'PY'
+          import glob, json, sys
+          sys.path.insert(0, "scripts")
+          from faster_whisper import WhisperModel
+          from compare_transcript import norm
+          import soundfile as sf, subprocess
+
+          model = WhisperModel("medium", device="cpu", compute_type="int8")
+          rows = []
+          for wav in sorted(glob.glob("voicetut-*.wav")):
+              info = sf.info(wav)
+              segs, _ = model.transcribe(wav, language="ar", beam_size=5, vad_filter=False)
+              heard = " ".join(s.text.strip() for s in segs).strip()
+              open(wav + ".txt", "w", encoding="utf-8").write(heard + "\n")
+              out = subprocess.run([sys.executable, "scripts/compare_transcript.py",
+                                    "--expected", "examples/ep01-spoken.txt",
+                                    "--heard", wav + ".txt", "--json"],
+                                   capture_output=True, text=True)
+              rep = json.loads(out.stdout) if out.returncode == 0 else {}
+              rows.append(dict(wav=wav, seconds=round(info.duration, 1), rate=info.samplerate,
+                               heard=heard,
+                               errors=rep.get("errors"), words=rep.get("expected_words"),
+                               match_ratio=rep.get("match_ratio")))
+              print(json.dumps(rows[-1], ensure_ascii=False)[:400], flush=True)
+          open("voicetut-report.json", "w", encoding="utf-8").write(json.dumps(rows, ensure_ascii=False, indent=1))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voicetut-sample
+          path: |
+            voicetut-*.wav
+            voicetut-report.json
+          if-no-files-found: warn
+          retention-days: 14
