@@ -1,4 +1,4 @@
-"""masry-voice — an open pipeline for Egyptian Arabic narration.
+"""masry-voice — a pipeline for Egyptian Arabic narration.
 
 text  ->  numbers spoken out  ->  cut at every numeral, read each alone,
        ->  join with a 30 ms crossfade  ->  per-speaker voices

@@ -1,7 +1,7 @@
 [project]
 name = "masry-voice"
 version = "0.1.0"
-description = "Open pipeline for Egyptian Arabic narration: numbers spoken out, a cast of voices, ambience and effects, one mixed master."
+description = "Pipeline for Egyptian Arabic narration: numbers spoken out, a cast of voices, ambience and effects, one mixed master."
 readme = "README.md"
 requires-python = ">=3.10"
 # not an OSI licence: one licence covers the code, the docs and the dictionary, and it needs

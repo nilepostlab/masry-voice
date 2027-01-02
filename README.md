@@ -1,12 +1,21 @@
-# masry-voice · صوت مصري مفتوح
+# masry-voice · صوت مصري
 
-**An open pipeline that turns a written Egyptian Arabic script into a finished episode:**
-narration in a chosen voice, numbers spoken correctly, ambience and effects underneath, one mixed master.
+**A pipeline that turns a written Egyptian Arabic script into a finished episode:** narration in a
+chosen voice, numbers spoken correctly, ambience and effects underneath, one mixed master.
 
-**خط إنتاج مفتوح يحوّل سكربت مكتوب بالمصري لحلقة جاهزة:** تعليق بصوت مختار، أرقام منطوقة صح،
+**خط إنتاج بيحوّل سكربت مكتوب بالمصري لحلقة جاهزة:** تعليق بصوت مختار، أرقام منطوقة صح،
 خلفية صوتية ومؤثرات، وملف نهائي واحد.
 
-No paid service, no API key, no quota of ours. Runs on a CPU.
+**Published, not open source.** The code is here to be read, studied and run for yourself, and
+that is all the licence gives: commercial use, redistribution, and training or evaluating a model
+on this material need written permission. [LICENSE](LICENSE) has the terms in full; NOTICE and
+[docs/licensing.md](docs/licensing.md) have the third-party ones, and the models this pipeline can
+drive carry licences of their own. If you are looking for something to build a product on, this is
+not it.
+
+The default engines need no paid service, no API key and no quota of ours, and the pipeline runs
+on a CPU. `--engine gemini` is the exception: your own key, your own bill (see
+[docs/engines.md](docs/engines.md)).
 
 **▶ Hear it first:** [docs/audio/sample-episode.mp3](docs/audio/sample-episode.mp3) — 25 seconds
 rendered by this pipeline from [examples/ep01_after_midnight.txt](examples/ep01_after_midnight.txt):
@@ -183,8 +192,11 @@ python -m masry_voice.cli render ep.txt -o out/ep.wav \
 | engine | voices | where it runs |
 |---|---|---|
 | `tinyvoca` (default) | **2 trained speakers**: `arzcs_male`, `arzcs_female` | CPU, ~38x realtime on one core, Apache-2.0 |
-| `voicetut` | 15 built-in Egyptian voices + cloning | **rejected after listening, 2 Jan 2027** |
+| `kemetone` | 1: `kemetone` (Cairene, female) | CPU, 0.55x realtime on 2 cores, Apache-2.0 |
+| `chatterbox` | 1 built-in, or a clone from 6-10 s of reference audio | GPU, or a slow CPU, MIT |
 | `edge` | `ar-EG-ShakirNeural`, `ar-EG-SalmaNeural` | network, no key, no GPU |
+| `gemini` | 30 studio voices, `Sadaltager` among them | network, **your API key, billed per audio token** |
+| `voicetut` | 15 built-in Egyptian voices + cloning | **rejected after listening, 2 Jan 2027** |
 
 Measured here rather than quoted: 282 s of narration rendered in 7.5 s on one core
 (`python -m masry_voice.cli say --text-file`), and the same line at `--speed 1.0 / 1.1 / 0.9`
@@ -399,7 +411,8 @@ The number tests are the important ones: `١٩٣١ → ألف وتسعمية و�
 held privately, proves where a model came from if one turns up outside this repository. The
 sentence itself is not published here.
 
-**One licence for all of it.** The **masry-voice and idea-to-publish licence, version 2.0** in
+**One licence for all of it, and it is not an open-source licence.** The **masry-voice and
+idea-to-publish licence, version 2.0** in
 `LICENSE` covers the code, the workflows, the documentation and the pronunciation dictionary
 together, on the same terms: reading and study are free, a personal non-commercial run is allowed,
 and commercial use, redistribution, or training or evaluating any model on the material need
