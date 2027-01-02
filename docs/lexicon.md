@@ -28,6 +28,19 @@ equivalent or the reverse; a test enforces this on every line.
 
 `alternative` is a second accepted reading, when the word genuinely has one (بقى: بَقَى / بِقَى).
 
+### The article, «ال»
+
+The article is written the way the engine reads it, and the two cases differ:
+
+- A word that starts with a consonant: `ال` carries no vowel at all (البِيت → ʔalbiːt). A vowel on
+  the lam makes the engine insert a whole extra syllable (الِبَطَاطِس → alˌibat̪aːtis, not ʔalbat̪aːtis).
+- A word that starts with a وصل alef: the vowel belongs on the word's own alef, not on the lam
+  (الاِبتِكَار → alʔˈibtikˌaːr). Put it on the lam and the engine reads a long vowel
+  (الِاسْتِقْرَار → aliˈaːstiqraːr); leave the alef bare and it reads the wrong vowel
+  (الارْتِفَاع → alˈartifˌaːʕ instead of alʔˈirtifˌaːʕ).
+
+Both rules were checked against a local build of espeak-ng (`-v ar -q --ipa`), not by eye.
+
 ## How much it covers
 
 Measured on the script text of four written episodes (42,106 words, 5,122 different words —
