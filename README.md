@@ -364,7 +364,7 @@ The number tests are the important ones: `١٩٣١ → ألف وتسعمية و�
 
 ## Licence · الترخيص
 
-Code: **Apache-2.0**, the full licence text plus a scope note in `LICENSE`. Models and audio are
+Code: the **masry-voice licence** in `LICENSE` — free to use, modify and share on one condition: credit «nilepostlab / masry-voice» with a link to this repo and pass the terms along; commercial use needs written permission; the licence ends if the terms are broken. Third-party components and their licences are listed in `NOTICE`. Models and audio are
 not bundled; each has its own licence and is fetched or rebuilt by the pipeline. Every sampled
 ambience file is CC0, verified on its Freesound page, and `assets/manifest.json` records the page
 and licence for each one.

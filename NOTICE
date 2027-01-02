@@ -1,0 +1,28 @@
+NOTICE
+======
+
+masry-voice is licensed under the masry-voice licence (see LICENSE). It uses or fetches
+the following third-party components, each under its own licence:
+
+Models (not stored in this repository; downloaded or fetched by the pipeline)
+- bosonai/higgs-tts-3-4b and the Egyptian fine-tune ehabnegm/masri-higgs-v3-egyptian-tts
+  -- Boson Higgs TTS 3 Research and Non-Commercial License (source-available, not open
+  source). Commercial use requires a licence from Boson AI; the Creator Use Grant allows
+  creators to publish and monetise creative content (podcasts, video) with a visible
+  acknowledgement of Boson AI's Higgs Audio.
+- bosonai/higgs-audio-v2-tokenizer -- Boson Higgs Audio licence (same family as above).
+- tiny-voca-neural-egyptian-code-switching -- Apache-2.0.
+- VoiceTut-TTS (mohammedaly22/VoiceTut-TTS) -- Apache-2.0, optional GPU engine.
+- faster-whisper -- MIT (transcription checks).
+- Whisper large-v3 weights (Systran/faster-whisper-large-v3) -- MIT.
+
+Tools and libraries
+- PyTorch -- BSD-3-Clause.
+- Hugging Face transformers, huggingface_hub, safetensors -- Apache-2.0.
+- ffmpeg -- LGPL-2.1+ / GPL depending on build.
+- espeak-ng (forked build used by tiny-voca) -- GPL-3.0. Neither its source nor a binary
+  is distributed here; scripts/setup_tinyvoca.sh builds it on your machine.
+
+Audio assets
+- Ambience and effects: every sampled file is CC0; assets/manifest.json records the
+  source page and licence for each file. The rest is synthesised with ffmpeg.
