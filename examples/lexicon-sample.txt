@@ -1,0 +1,14 @@
+# The pronunciation sample: the words the model gets wrong, in one paragraph.
+#
+#   python3 -m masry_voice say --engine edge --voice ar-EG-ShakirNeural \
+#       --text-file examples/lexicon-sample.txt --out out/sample-with-lexicon.wav
+#   python3 -m masry_voice say --engine edge --voice ar-EG-ShakirNeural \
+#       --lexicon /dev/null --text-file examples/lexicon-sample.txt --out out/sample-raw.wav
+#
+# It is written to carry the emphatic letters (ض ظ ط ق), the Egyptian vowels that the script does
+# not write, and the words that came back wrong in the audits: قعد، قلت، ميت، خبط، ضلمة، طين.
+الحكاية دي حصلت في قرية صغيرة على طرف الدلتا، سنة ١٩٣١.
+كان في البلد طبيب واحد، وكان بيقعد في أوضة ضلمة، على بابها قفل قديم.
+في الليلة التالتة، سمعوا خبط تحت الأرض: خبط بطيء وتقيل، زي حد بيحفر في الطين.
+الشيخ قال: اللي يفتح الباب ده، هيفضل قاعد جنب القبر لحد الفجر.
+وأنا قلت الكلام ده قبل كده، وقلت إن اللي تحت الأرض مش ميت.
