@@ -293,8 +293,10 @@ readable by anyone who speaks the dialect. `--lexicon path.tsv` points at anothe
 `lexicon/eg-pron.tsv` is the Egyptian dictionary proper: the words the episodes actually use,
 vocalised the way they are said in the dialect, with a second reading where a word has one. It
 grows most weeks, so the count lives in the file, and `scripts/build_eg_lexicon.py` prints it. The
-three files are merged in a fixed order (measured entries first), so the render reads the
-dictionary without being told to. On the text of four written episodes it reached 83.5% of the
+files are merged in a fixed order (measured entries first), so the render reads the dictionary
+without being told to. Words whose reference reading cannot be written without a mark the spelling
+does not support sit in `lexicon/eg-pron.plain.tsv` with no marks at all, at the lowest precedence:
+the engine reads them itself, which beats a mark we know is wrong. On the text of four written episodes it reached 83.5% of the
 words when the dictionary held 1,703 entries, against 4.2% for `eg.tsv` alone; the dictionary has
 grown about four times since, and the coverage has not been measured again:
 
