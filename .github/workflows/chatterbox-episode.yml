@@ -12,8 +12,10 @@ on:
         default: "examples/bench-74min.txt"
         required: true
       ref_url:
-        description: "public audio to take the cloning reference from"
-        default: "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3"
+        # no default: the old default was a Spotify preview of our own Gemini-rendered voice,
+        # and cloning that breaks Google's terms
+        description: "public audio we are allowed to clone (not a published Gemini render)"
+        default: ""
         required: true
       ref_start:
         description: "where in that audio the reference starts, in seconds"
@@ -51,6 +53,7 @@ jobs:
           echo "shards=$(python -c 'import json;print(json.dumps([i["shard"] for i in json.load(open("plan/plan.json"))["items"]]))')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: plan
           path: plan/
 
@@ -90,6 +93,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: shard-${{ matrix.shard }}
           path: |
             out/shard-${{ matrix.shard }}.wav
@@ -122,6 +126,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: episode-master
           path: |
             out/episode.mp3

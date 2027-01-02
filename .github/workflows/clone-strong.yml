@@ -9,7 +9,11 @@ on:
   workflow_dispatch:
     inputs:
       ref_url:
-        default: "https://p.scdn.co/mp3-preview/bacf7c3375cbaea890a9c7708e54fa7562282b7e.mp3"
+        # No default on purpose. The reference used to be a Spotify preview of the show's own
+        # published voice, and that voice is Gemini TTS output: cloning it breaks Google's terms.
+        # The reference has to be audio we are allowed to clone, so it is typed in every time.
+        description: "reference audio we are allowed to clone (not a published Gemini render)"
+        default: ""
         required: true
       only:
         default: ""
@@ -32,11 +36,18 @@ jobs:
       - run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install faster-whisper
-      - name: 60 s of the published voice, plus a clean 12 s slice and its transcript
+      - name: refuse a reference that comes from a published Gemini render
+        run: |
+          case "${{ inputs.ref_url }}" in
+            "") echo "::error::ref_url is empty: give a reference clip we are allowed to clone"; exit 1 ;;
+            *scdn.co*|*spotify.com*|*anchor.fm*) echo "::error::that host serves the show's own Gemini output; cloning it breaks Google's terms. Use a licensed reference."; exit 1 ;;
+          esac
+      - name: 60 s of the reference voice, plus a clean 12 s slice and its transcript
         run: python scripts/clone_strong.py ref --url "${{ inputs.ref_url }}" --out ref
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: ref
           path: ref/
           if-no-files-found: warn
@@ -63,6 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: out-voxcpm
           path: out/
           if-no-files-found: warn
@@ -104,6 +116,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: out-masrihiggs
           path: out/
           if-no-files-found: warn
@@ -130,6 +143,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: out-f5
           path: out/
           if-no-files-found: warn
@@ -156,6 +170,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: out-xtts
           path: out/
           if-no-files-found: warn
@@ -184,6 +199,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: clone-strong
           path: |
             clone-strong/clone-strong.mp3

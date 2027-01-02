@@ -38,6 +38,7 @@ jobs:
           cat work/report.json
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: lexicon-report
           path: |
             work/report.json

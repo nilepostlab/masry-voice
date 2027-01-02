@@ -14,8 +14,10 @@ on:
       chunk_chars:
         default: "300"
       secret_name:
-        description: "which secret holds the text: TAOON_TEXT, TAOON_TEXT_B, TAOON_TEXT_C"
-        default: "TAOON_TEXT"
+        description: "which secret holds the text (fixed list, no free-form name)"
+        type: choice
+        options: [TAOON_TEXT, TAOON_TEXT_B, TAOON_TEXT_C]
+        default: TAOON_TEXT
 permissions:
   contents: read
 env:
@@ -40,6 +42,10 @@ jobs:
         env:
           TAOON_TEXT: ${{ secrets[inputs.secret_name] }}
         run: |
+          case "${{ inputs.secret_name }}" in
+            TAOON_TEXT|TAOON_TEXT_B|TAOON_TEXT_C) ;;
+            *) echo "::error::secret_name must be one of TAOON_TEXT, TAOON_TEXT_B, TAOON_TEXT_C"; exit 1 ;;
+          esac
           if [ -z "${TAOON_TEXT:-}" ]; then echo "::error::${{ inputs.secret_name }} is empty"; exit 1; fi
           mkdir -p out
           printf '%s' "$TAOON_TEXT" > out/seg.txt
@@ -88,6 +94,10 @@ jobs:
         env:
           TAOON_TEXT: ${{ secrets[inputs.secret_name] }}
         run: |
+          case "${{ inputs.secret_name }}" in
+            TAOON_TEXT|TAOON_TEXT_B|TAOON_TEXT_C) ;;
+            *) echo "::error::secret_name must be one of TAOON_TEXT, TAOON_TEXT_B, TAOON_TEXT_C"; exit 1 ;;
+          esac
           if [ -z "${TAOON_TEXT:-}" ]; then echo "::error::${{ inputs.secret_name }} is empty"; exit 1; fi
           mkdir -p out
           printf '%s' "$TAOON_TEXT" > out/seg.txt
@@ -125,6 +135,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: chunk-${{ matrix.index }}
           path: out/
           if-no-files-found: warn
@@ -173,6 +184,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: episode-bestof
           path: |
             artifacts/episode.mp3

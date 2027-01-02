@@ -49,6 +49,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: suite-main
           path: |
             out/*.wav
@@ -73,6 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: suite-runner-b
           path: |
             out/t10_*.wav
@@ -97,6 +99,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: suite-runner-c
           path: |
             out/t10_*.wav
@@ -121,6 +124,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: pron-suite
           path: |
             artifacts/pron-suite.mp3

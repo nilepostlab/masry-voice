@@ -8,6 +8,8 @@ on:
   workflow_dispatch:
     inputs:
       secret_name:
+        type: choice
+        options: [TAOON_TEXT, TAOON_TEXT_B, TAOON_TEXT_C]
         default: "TAOON_TEXT"
       chunk_chars:
         default: "300"
@@ -39,6 +41,10 @@ jobs:
         env:
           TAOON_TEXT: ${{ secrets[inputs.secret_name] }}
         run: |
+          case "${{ inputs.secret_name }}" in
+            TAOON_TEXT|TAOON_TEXT_B|TAOON_TEXT_C) ;;
+            *) echo "::error::secret_name must be one of TAOON_TEXT, TAOON_TEXT_B, TAOON_TEXT_C"; exit 1 ;;
+          esac
           if [ -z "${TAOON_TEXT:-}" ]; then echo "::error::${{ inputs.secret_name }} is empty"; exit 1; fi
           mkdir -p out
           printf '%s' "$TAOON_TEXT" > out/seg.txt
@@ -87,6 +93,10 @@ jobs:
         env:
           TAOON_TEXT: ${{ secrets[inputs.secret_name] }}
         run: |
+          case "${{ inputs.secret_name }}" in
+            TAOON_TEXT|TAOON_TEXT_B|TAOON_TEXT_C) ;;
+            *) echo "::error::secret_name must be one of TAOON_TEXT, TAOON_TEXT_B, TAOON_TEXT_C"; exit 1 ;;
+          esac
           mkdir -p out
           printf '%s' "$TAOON_TEXT" > out/seg.txt
           python scripts/higgs_long.py prep --text-file out/seg.txt \
@@ -110,6 +120,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: slice-${{ matrix.slice }}
           path: out/
           if-no-files-found: warn
@@ -152,6 +163,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: part
           path: |
             artifacts/part.mp3

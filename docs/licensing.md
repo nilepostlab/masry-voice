@@ -24,9 +24,18 @@ licence:
 
 > This audio was created with Boson AI's Higgs Audio — https://www.boson.ai/higgs-audio
 
-It belongs in the episode description or show notes, not buried at the bottom of credits. **This
-repository carries no such line anywhere.** Until it is in the publishing template, every Higgs
-episode is out of compliance.
+It belongs in the episode description or show notes, not buried at the bottom of credits.
+
+**No published episode uses Higgs.** Checked 2 Jan 2027 against the show's own RSS
+(`anchor.fm/s/11c0f8b20`): seven items are live (six on 29 Dec 2026, «الرصد» on 1 Jan 2027) and the
+rest are uploaded but scheduled for later dates. Every one of them was narrated by the built-in
+Gemini voice: episode audio reaches the producers from the main agent under a **30-minute daily
+generation cap**, and that cap belongs to the Gemini voice, not to Higgs. The Higgs renders in this
+repository are runner tests (a 2:39 and a 2:30 take of «الطاعون», the matrix runs) that were never
+uploaded.
+
+So the acknowledgment is owed the first time a Higgs render is published, not before. It goes in
+the publishing template that day, and this paragraph is the thing to update when it happens.
 
 ### Rules this puts on the repo
 
