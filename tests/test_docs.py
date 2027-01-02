@@ -93,7 +93,7 @@ def test_every_manifest_entry_has_a_recipe():
         assert f'"{name}"' in source, f"no synthesise() recipe for {name}"
 
 
-LICENCE_SHA256 = "c1d85ef3b0a39f0911f12af20043cf15f619b2546ea7356015c69fb173feaf59"
+LICENCE_SHA256 = "44a8a1438d02e30184ee11b2b2875a079a246ad812680d3f6bfff72d53b97dcd"
 
 
 def test_the_licence_is_the_one_unified_text():

@@ -11,6 +11,10 @@ scripts, the workflows, the documentation, the pronunciation dictionary in `lexi
 from this pipeline and publish here under this licence rather than under any other.
 It covers them together, on the same terms.
 
+The same licence covers the other repository it names: in idea-to-publish, the eight roles, the
+pipeline pages, the templates and the examples are under these terms too. One licence governs
+both, so a reader of either repository is reading the terms that apply to the whole system.
+
 It does not cover, and does not change the terms of:
   - third-party material listed in NOTICE, which keeps its own licence — in particular
     `lexicon/lahga-arz.tsv` (CC BY-SA 4.0) and the sampled audio assets (CC0);
