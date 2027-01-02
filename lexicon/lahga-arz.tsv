@@ -3,9 +3,10 @@
 #   written<TAB>spoken
 #
 # LICENCE: this file is NOT under the repository's masry-voice licence. The word list in it is
-# derived from Lahga, an open Egyptian dialect lexicon published under CC BY-SA 4.0, and is
-# distributed under the same terms. Attribution: Lahga. Share-alike: any redistribution of this
-# file, or of a work built on it, must keep CC BY-SA 4.0 and this attribution.
+# derived from Lahga (https://lahga.fyi), an open Egyptian dialect lexicon published under
+# CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), and is distributed under the
+# same terms. Attribution: Lahga, lahga.fyi. Share-alike: any redistribution of this file, or of
+# a work built on it, must keep CC BY-SA 4.0 and this attribution.
 #
 # The other lexicon layers (eg-pron.tsv, eg.tsv, tashkeel-eg.tsv) stay under the repository's own
 # licence and are kept separate from this one on purpose.
