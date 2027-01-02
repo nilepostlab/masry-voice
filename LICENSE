@@ -6,7 +6,9 @@ Copyright (c) 2027 nilepostlab (بعد نص الليل). All rights reserved.
 0. WHAT THIS LICENCE COVERS
 
 This licence covers every file in this repository that its authors wrote: the code, the
-scripts, the workflows, the documentation and the pronunciation dictionary in `lexicon/`.
+scripts, the workflows, the documentation, the pronunciation dictionary in `lexicon/`, and the
+25-second sample at `docs/audio/sample-episode.mp3`, which the authors recorded and rendered
+from this pipeline and publish here under this licence rather than under any other.
 It covers them together, on the same terms.
 
 It does not cover, and does not change the terms of:
