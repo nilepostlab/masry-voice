@@ -31,9 +31,14 @@ Lexicon sources
 - lexicon/eg.tsv, lexicon/tashkeel-eg.tsv, lexicon/eg-pron.tsv: written for this repository from
   the show's own scripts. No third-party text is stored in them; they hold words and their
   pronunciation, nothing else.
-- arz.wikipedia.org (Egyptian Arabic Wikipedia) -- CC BY-SA 4.0. Read only to check which words
-  are ordinary Egyptian usage while the dictionary was being written. No Wikipedia text is
-  copied, stored or redistributed here, and no article was reproduced.
+- arz.wikipedia.org (Egyptian Arabic Wikipedia) -- CC BY-SA 4.0. Read only, for two things: to
+  check which words are ordinary Egyptian usage, and to rank the words the dictionary was missing
+  by how often they are actually written. No Wikipedia text is copied, stored or redistributed
+  here, and no article was reproduced; a frequency count leaves no text behind.
+- The vowel marks on part of the dictionary were drafted with the help of a general-purpose
+  language model, then accepted only if they passed the repository's own rules (same letters, one
+  vowel per letter, no numbers, handles or Latin script, no duplicated entry). The rules are in
+  tests/test_lexicon_layers.py, and a mark that fails them is dropped rather than shipped.
 - No song lyrics, video transcripts, subtitles or broadcast material are included. The dictionary
   is a list of single words and their vowel marks, authored here.
 
