@@ -130,6 +130,13 @@ def load(path: str | None = None, include_unverified: bool = False,
         return _read(path)
     base = os.path.dirname(DEFAULT)          # a checkout and a wheel both keep the layers together
     table = Table()
+    # Words that came from someone else's corpus live in lexicon/imported/, one file per source,
+    # each under that source's licence. They are read first so a reading written here always wins.
+    imported = os.path.join(base, "imported")
+    if os.path.isdir(imported):
+        for name in sorted(os.listdir(imported)):
+            if name.endswith(".tsv"):
+                table.update(_read(os.path.join(imported, name)))
     for name in reversed(LAYERS):            # lowest precedence first, so eg.tsv lands last
         table.update(_read(os.path.join(base, name)))
     if dialect:

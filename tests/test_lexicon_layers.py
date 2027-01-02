@@ -40,13 +40,26 @@ def test_every_layer_is_there_and_parses():
         assert list(entries(found)), name
 
 
+def imported_entries():
+    """The words that came from someone else's corpus, one file per source."""
+    here = paths.find("lexicon", lexicon.LAYERS[0]).parent / "imported"
+    if not here.is_dir():
+        return []
+    out = []
+    for path in sorted(here.glob("*.tsv")):
+        out.extend(entries(path))
+    return out
+
+
 def test_the_merged_table_is_the_union_of_the_layers():
     merged = lexicon.load()
     total = sum(len(list(entries(paths.find("lexicon", n)))) for n in lexicon.LAYERS)
     plain = len(list(entries(paths.find("lexicon", lexicon.PLAIN))))
     english = len(list(entries(paths.find("lexicon", lexicon.ENGLISH))))
+    imported = len(imported_entries())
+    assert imported > 0, "lexicon/imported/ is where the harvested words live; it is empty"
     assert len(merged) > max(len(list(entries(paths.find("lexicon", n)))) for n in lexicon.LAYERS)
-    assert len(merged) <= total + plain + english
+    assert len(merged) <= total + plain + english + imported
 
 
 def test_a_plain_line_is_the_word_and_nothing_more():

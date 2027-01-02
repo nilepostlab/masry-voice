@@ -48,7 +48,7 @@ where = ["src"]
 # The dialect layers ship too, because `load(dialect=...)` stacks them on the base.
 [tool.setuptools.data-files]
 "share/masry-voice" = ["lexicon/eg.tsv", "lexicon/tashkeel-eg.tsv", "lexicon/eg-pron.tsv",
-                       "lexicon/eg-pron.plain.tsv", "lexicon/eg-pron.unverified.tsv",
+                       "lexicon/eg-pron.plain.tsv", "lexicon/eg-pron.unverified.tsv", "lexicon/imported/*.tsv",
                        "lexicon/en-pron.tsv",
                        "lexicon/dialects/aswani.tsv", "lexicon/dialects/bahrawi.tsv",
                        "lexicon/dialects/cairo.tsv", "lexicon/dialects/saidi.tsv",
