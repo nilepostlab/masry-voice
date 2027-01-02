@@ -1,0 +1,19 @@
+# Egyptian pronunciation dictionary — CANDIDATE entries, not verified.
+#
+# Nothing here has been checked against the front end's own phoneme reference. Each line is a
+# best reading from a language model or a human, with no independent source to confirm it.
+#
+# This file is NOT loaded by default. Ask for it explicitly:
+#     lexicon.load(include_unverified=True)
+# or pass the file with --lexicon. Running with it is the responsibility of whoever runs it.
+#
+# A word moves from here into eg-pron.tsv once a reference confirms its reading.
+#
+#   written	spoken	alternative
+التمثليه	التَّمْثِيلِيَّة	
+ازعر	أَزْعَر	
+الصيعين	الصِّيعِين	
+تسال	تِسْأَل	
+حره	حَرَه	
+ناسه	نَاسُه	
+يماشي	يِمَاشِي	
