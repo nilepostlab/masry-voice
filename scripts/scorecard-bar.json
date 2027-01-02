@@ -1,0 +1,9 @@
+{
+ "_note": "الشرط مكتوب قبل أي قياس. تغييره بعد نتيجة = غش. المصدر: اتفاق ٢ يناير ٢٠٢٧.",
+ "wer_margin": 0.161,
+ "word_share": 0.9,
+ "qaf_share": 0.8,
+ "wpm_tolerance": 0.15,
+ "f0_iqr_min": 3.0,
+ "listening_win_share": 0.4
+}
