@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+
+# masters, split parts and rendered chunks: big, private, and out of the repo on purpose
+# (they were committed once and had to be cut back out of the whole history)
+work/
