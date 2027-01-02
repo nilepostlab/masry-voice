@@ -112,7 +112,8 @@ def test_the_single_pass_matcher_agrees_with_one_regex_per_word():
     text = "ميت و ميتة و اللي و لي و a.b و axb، واللي مش ميت"
     one_by_one = text
     for written, spoken in table.items():
-        one_by_one = re.sub(r"(?<![\u0621-\u064A])" + re.escape(written) + r"(?![\u0621-\u064A])",
+        one_by_one = re.sub(r"(?<![" + lexicon.LETTERS + r"])" + re.escape(written)
+                            + r"(?![" + lexicon.LETTERS + r"])",
                             spoken, one_by_one)
     assert lexicon.apply(text, table) == one_by_one
 
