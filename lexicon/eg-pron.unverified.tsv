@@ -9,6 +9,9 @@
 #
 # A word moves from here into eg-pron.tsv once a reference confirms its reading.
 #
+# A line whose spoken column is empty is a word that still has no reading: the word is recorded
+# so it is not lost, and nothing is claimed about how it is pronounced.
+#
 #   written	spoken	alternative
 التمثليه	التَّمْثِيلِيَّة	
 ازعر	أَزْعَر	
@@ -17,3 +20,19 @@
 حره	حَرَه	
 ناسه	نَاسُه	
 يماشي	يِمَاشِي	
+نسام		
+بتسبله		
+اهله		
+اترسم		
+مدفعوش		
+مندافع		
+الجوازه		
+اطمن		
+بالصبح		
+للستات		
+ازعل		
+احبك		
+خاطبتك		
+هسمحك		
+جريب		
+بتكلمه		
