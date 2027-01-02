@@ -150,3 +150,15 @@ def test_a_confirmed_line_beats_a_candidate_for_the_same_word():
     table = lexicon.load(include_unverified=True)
     for word in shared:
         assert table[word] == confirmed[word]
+
+
+def test_a_word_that_already_carries_marks_still_finds_its_entry():
+    """Text that arrives vocalised must not slip past the dictionary unread."""
+    table = lexicon.load()
+    word = "كتاب"
+    assert word in table, "the dictionary should still carry a plain everyday word"
+    spoken = table[word]
+    assert lexicon.apply(word, table) == spoken
+    marked = "".join(ch + "\u064E" for ch in word)      # a mark after every letter
+    assert lexicon.apply(marked, table) == spoken
+    assert lexicon.apply(word[0] + "\u0650" + word[1:], table) == spoken
