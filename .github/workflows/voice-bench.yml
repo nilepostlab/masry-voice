@@ -163,3 +163,5 @@ jobs:
             docs/voice-bench.mp3
           if-no-files-found: warn
           retention-days: 30
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

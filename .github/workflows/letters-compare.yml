@@ -100,3 +100,5 @@ jobs:
             cmp/letters-compare.mp3
             cmp/letters-compare.json
           if-no-files-found: warn
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

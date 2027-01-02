@@ -111,3 +111,5 @@ jobs:
           retention-days: 1
           name: vits-probe
           path: vits-probe.json
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

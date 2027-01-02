@@ -136,3 +136,5 @@ jobs:
             artifacts/pron-suite.mp3
             artifacts/pron-suite.json
           if-no-files-found: warn
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

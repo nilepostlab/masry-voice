@@ -38,3 +38,5 @@ jobs:
             page=$((page+1))
           done
           echo "deleted: $deleted"
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

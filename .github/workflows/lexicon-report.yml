@@ -43,3 +43,5 @@ jobs:
           path: |
             work/report.json
             work/next-words.tsv
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

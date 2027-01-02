@@ -46,3 +46,5 @@ jobs:
           path: |
             data_legal/speakers.json
             data_legal/manifest.csv
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

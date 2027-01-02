@@ -55,3 +55,5 @@ jobs:
             out/silma_*.mp3
             out/silma_bench.json
           if-no-files-found: warn
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

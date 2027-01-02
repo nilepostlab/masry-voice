@@ -33,3 +33,5 @@ jobs:
           got=$(ls /tmp/installed-assets | wc -l)
           echo "built $got of $want from the installed manifest"
           test "$got" = "$want"
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

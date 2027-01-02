@@ -72,3 +72,5 @@ jobs:
       - name: remove the reference
         if: always()
         run: rm -f "$RUNNER_TEMP/ref.wav" "$RUNNER_TEMP/ref-source"
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

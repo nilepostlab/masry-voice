@@ -77,3 +77,5 @@ jobs:
           retention-days: 1
           name: yt-cc-report
           path: yt-cc-report.json
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

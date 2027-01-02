@@ -37,3 +37,5 @@ jobs:
           name: audit
           path: work/audit.json
           if-no-files-found: warn
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

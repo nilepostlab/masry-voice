@@ -205,3 +205,5 @@ jobs:
             clone-strong/clone-strong.mp3
             clone-strong/clone-strong.json
           if-no-files-found: warn
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

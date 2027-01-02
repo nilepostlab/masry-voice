@@ -78,3 +78,5 @@ jobs:
         run: python scripts/edge_reliability_summary.py artifacts | tee summary.md
       - run: |
           { echo "### edge reliability"; echo; cat summary.md; } >> "$GITHUB_STEP_SUMMARY"
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file

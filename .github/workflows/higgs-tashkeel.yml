@@ -52,3 +52,5 @@ jobs:
           name: higgs-tashkeel
           path: out/
           if-no-files-found: warn
+
+# registration probe: a comment-only change, re-pushed so GitHub indexes this file
