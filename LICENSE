@@ -3,24 +3,50 @@ masry-voice licence
 
 Copyright (c) 2027 nilepostlab (بعد نص الليل). All rights reserved.
 
-This licence covers the code, scripts, lexicon and documentation in this repository.
-It does not cover model weights or audio, which are not stored here and keep their own
-licences (see NOTICE).
+This licence covers the code, scripts, workflows and documentation in this repository.
+The pronunciation dictionary in `lexicon/`, any trained model weights or checkpoints, and the
+show's audio are covered by section 5 instead: they may be read here, but not used.
+Third-party components keep their own licences (see NOTICE).
 
-1. You may use, copy, modify and distribute this software, in source or built form,
-   provided that:
+1. The code: what you may do
+
+   You may use, copy, modify and distribute the code, in source or built form, provided that:
+
    a. you credit the source: the name "nilepostlab / masry-voice" and a link to
-      https://github.com/nilepostlab/masry-voice, in the product, documentation or
-      distribution;
-   b. you include a copy of this licence with any copy or redistribution of the
-      software or of a work built from it.
+      https://github.com/nilepostlab/masry-voice, in the product, documentation or distribution;
+   b. you include a copy of this licence with any copy or redistribution of the code or of a work
+      built from it.
 
-2. Commercial use (any use primarily intended for commercial advantage or monetary
-   compensation, including selling the software, or offering it as a hosted or paid
-   service) requires prior written permission from the copyright holder.
+2. The code: commercial use
 
-3. This licence ends automatically if you break any of its terms. On termination you
-   must stop using and distributing the software.
+   Commercial use (any use primarily intended for commercial advantage or monetary compensation,
+   including selling the software, or offering it as a hosted or paid service) requires prior
+   written permission from the copyright holder.
 
-4. The software is provided "as is", without warranty of any kind. The copyright
-   holder is not liable for any claim or damage arising from its use.
+3. The code: termination
+
+   This licence for the code ends automatically if you break any of its terms. On termination you
+   must stop using and distributing the code.
+
+4. The code: no warranty
+
+   The code is provided "as is", without warranty of any kind. The copyright holder is not liable
+   for any claim or damage arising from its use.
+
+5. The dictionary, the models and the audio: viewing and study only
+
+   The following are NOT covered by the permissions in sections 1 and 2:
+
+   - `lexicon/eg-pron.tsv`, `lexicon/eg.tsv`, `lexicon/tashkeel-eg.tsv` — the pronunciation
+     dictionary;
+   - any trained model weights or checkpoints, including anything built from this pipeline;
+   - the show's audio.
+
+   For these:
+
+   a. you may read, view and study them here, in this repository, as published;
+   b. any use beyond that, commercial or not, needs prior written permission from the copyright
+      holder. That includes copying them into another project, repository or product; using them
+      in or with another model; training, fine-tuning, evaluating, distilling or benchmarking any
+      model with them; and redistributing them, in whole or in part, alone or bundled;
+   c. credit does not replace permission.
