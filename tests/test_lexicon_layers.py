@@ -43,8 +43,47 @@ def test_every_layer_is_there_and_parses():
 def test_the_merged_table_is_the_union_of_the_layers():
     merged = lexicon.load()
     total = sum(len(list(entries(paths.find("lexicon", n)))) for n in lexicon.LAYERS)
+    plain = len(list(entries(paths.find("lexicon", lexicon.PLAIN))))
     assert len(merged) > max(len(list(entries(paths.find("lexicon", n)))) for n in lexicon.LAYERS)
-    assert len(merged) <= total
+    assert len(merged) <= total + plain
+
+
+def test_a_plain_line_is_the_word_and_nothing_more():
+    """The plain layer records a word the engine should read itself: no mark, no reading."""
+    found = paths.find("lexicon", lexicon.PLAIN)
+    assert found and found.exists()
+    lines = list(entries(found))
+    assert lines, "the plain layer should hold the words left to the engine"
+    for written, spoken, alt in lines:
+        assert written and spoken, written
+        assert not (set(written) & DIACRITICS), f"the key carries marks: {written}"
+        assert not (set(spoken) & DIACRITICS), f"a plain entry carries marks: {written} {spoken}"
+        assert spoken == written, f"a plain entry says something: {written} {spoken}"
+        assert not alt, f"a plain entry has an alternative: {written}"
+
+
+def test_no_word_is_both_vocalised_and_left_plain():
+    vocalised = {w for w, _, _ in entries(paths.find("lexicon", "eg-pron.tsv"))}
+    plain = {w for w, _, _ in entries(paths.find("lexicon", lexicon.PLAIN))}
+    assert not (vocalised & plain), sorted(vocalised & plain)[:5]
+
+
+def test_the_plain_layer_reaches_the_table_without_overruling_a_reading():
+    table = lexicon.load()
+    measured = {}
+    for name in lexicon.LAYERS:
+        for written, spoken, _ in entries(paths.find("lexicon", name)):
+            measured.setdefault(written, spoken)
+    plain = [w for w, _, _ in entries(paths.find("lexicon", lexicon.PLAIN))]
+    assert plain, "the plain layer should not be empty"
+    left_to_engine = [w for w in plain if w not in measured]
+    assert left_to_engine, "the plain layer should hold words no other layer reads"
+    for word in left_to_engine[:200]:
+        assert table[word] == word, word
+    # a reading from a higher layer always wins over a plain line
+    for word in [w for w in plain if w in measured][:50]:
+        assert table[word] == measured[word], word
+    assert table["ميت"] == "مَيِّت"
 
 
 def test_a_measured_entry_beats_a_broad_list():
