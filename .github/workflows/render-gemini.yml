@@ -40,6 +40,9 @@ concurrency:
   group: render-gemini-${{ github.ref }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   render:
     runs-on: ubuntu-latest
